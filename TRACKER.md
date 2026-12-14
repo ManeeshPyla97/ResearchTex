@@ -149,6 +149,24 @@ line and cuts old edits to their changed lines. The ten thesis builds
 stopped at 120 s were 4.54.4's, and the forced stop of 18 November, the
 store burst and the collaborators chip were already fixed. Two browser
 specs that failed only on this host now hold at its load.
+Reviewed again on 13 December, for 30 November to 13 December, on
+dak-n4: no crash, no server error, no failed agent turn, and no `hot`
+line, so the idle core of November did not come back. The lint route
+answered in 2.4 s at the median: the copy-editing check counted lines
+from the top of each file for every word, 1.3 s on the thesis and 3.4 s
+on the interface paper, now 0.21 s and 0.42 s with identical rows, and a
+paragraph opening with "Figure" no longer counts as mid-sentence. The
+worst stall, 2.2 s, was the heartbeat's fsync on the loop, now on a
+thread under one lock with the goodbye. The CLI refused four resumes on
+9 December: with remote control on it names a session at connect, before
+its file exists, and NextTex kept that id; it now keeps one only inside
+a turn and logs `session-gone`. One CodeMirror crash in the comments
+pane did not reproduce, so what CodeMirror catches is now logged and the
+crash is in the backlog. The other 456 stalls came with host loads of 20
+to 270 on eight cores; memory climbed to 760 MB while in use and then held
+flat, the backlog's high-water mark; the collaborators chip failed only
+on a sleeping laptop; the weekly install workflow's macOS jobs had found
+no runner on 7 December and passed when run again.
 
 Before it, on 12 October 2026, at 4.33.0, the run on the page
 losing the writing in a reflowing thesis closed, at the writer's request.
