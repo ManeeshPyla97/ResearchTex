@@ -250,12 +250,19 @@ def _compounds(masked: dict[str, str], path: str) -> list[dict]:
 
 
 def _sentence_start(text: str, offset: int) -> bool:
-    # Back over the white space before the word, rather than slicing the
-    # text up to it, which copied the file's head for every match.
+    """Whether the word at `offset` starts a sentence: nothing before it,
+    a full stop, question or exclamation mark, or a blank line, which is a
+    paragraph's start. The blank line was meant from the first, but was
+    tested after the white space had been stripped, so a paragraph opening
+    with "Figure" after a heading counted as mid-sentence until December
+    2026. Back over the white space, rather than slicing the text up to
+    the word, which copied the file's head for every match."""
     i = offset - 1
+    breaks = 0
     while i >= 0 and text[i].isspace():
+        breaks += text[i] == "\n"
         i -= 1
-    return i < 0 or text[i] in ".!?"
+    return i < 0 or breaks >= 2 or text[i] in ".!?"
 
 
 def _abbreviations(masked: dict[str, str], path: str) -> list[dict]:

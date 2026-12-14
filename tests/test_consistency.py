@@ -152,8 +152,21 @@ def test_a_sentence_start_looks_back_past_white_space_only():
     assert start("Done.  \n Figure", 9)
     assert start("Why?\tFigure", 5)
     assert not start("as in Figure", 6)
-    # A blank line alone is not a sentence's end, as before.
-    assert not start("Results\n\nFigure", 9)
+    assert start("Results\n\nFigure", 9)
+    assert start("Results\n  \t\n  Figure", 13)
+    assert not start("Results\nFigure", 8)
+
+
+def test_a_paragraph_that_opens_with_the_full_word_is_not_a_mix():
+    # The blank-line test ran after the white space was stripped, so it
+    # never held, and this paragraph's opening "Figure" was marked beside
+    # the "Fig." used mid-sentence everywhere else.
+    text = doc(
+        "\\section{Results}\n\nFigure~\\ref{f:a} shows it. As Fig.~\\ref{f:a} and Fig.~\\ref{f:b} show."
+    )
+    assert consistency.check({"a.tex": text}, "a.tex") == []
+    mixed = doc("As Fig.~\\ref{f:a} and Figure~\\ref{f:b} show.")
+    assert kinds(consistency.check({"a.tex": mixed}, "a.tex")) == [("abbreviation", 3)] * 2
 
 
 def test_an_unchanged_file_is_masked_once(monkeypatch):
