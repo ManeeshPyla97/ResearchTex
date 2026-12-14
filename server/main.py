@@ -6991,7 +6991,7 @@ async def lint(project_id: str, path: str):
         texts = await asyncio.to_thread(_project_texts, session)
         texts.update({name: body for name, body in live.items() if name in texts})
         relative = session.project.relative(target)
-        style = await asyncio.to_thread(consistency.check, texts, relative)
+        style = await asyncio.to_thread(consistency.check, texts, relative, project_id)
     if not shutil.which("chktex"):
         return {"diagnostics": style}
     rcfile = Path(__file__).resolve().parent.parent / ".chktexrc"

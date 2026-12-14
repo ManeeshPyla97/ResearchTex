@@ -33,9 +33,10 @@ names where.
 from __future__ import annotations
 
 import re
+import threading
 from collections import defaultdict
 
-from .prose import line_of, mask
+from .prose import line_at, mask, newlines
 
 #: Words that make a two-word phrase that is also a word in its own right,
 #: "in to" and "into", "may be" and "maybe", and are left alone.
@@ -82,6 +83,8 @@ COMMON_ACRONYMS = {
 }
 ACRONYM = re.compile(r"\b([A-Z][A-Z0-9]{1,6})s?\b")
 DEFINED = re.compile(r"((?:[A-Za-z][\w-]*\s+){1,8})\(\s*([A-Z][A-Za-z0-9]{1,7})s?\s*\)")
+#: The bracketed acronym every `DEFINED` match ends with, found first.
+PAREN = re.compile(r"\(\s*([A-Z][A-Za-z0-9]{1,7})s?\s*\)")
 WORD = re.compile(r"[A-Za-z]+(?:-[A-Za-z]+)*")
 
 EXPLAIN = {
@@ -132,32 +135,43 @@ def _row(kind: str, message: str, path: str, line: int, other: str = "") -> dict
     return row
 
 
-#: Each file's last text and its masked form.  This was an lru_cache of
-#: 256 texts, keyed on the text, so every keystroke's version of a chapter
-#: was a new entry, each held twice: on a thesis, tens of megabytes kept
-#: for nothing, which the memory probe of 29 October 2026 found growing
-#: by one entry a build.  One entry per file is all a check reuses.
-_MASKED: dict[str, tuple[str, str]] = {}
+#: Each file's last text, its masked form and where its newlines are, by
+#: project and file.  This was an lru_cache of 256 texts, keyed on the
+#: text, so every keystroke's version of a chapter was a new entry, each
+#: held twice: on a thesis, tens of megabytes kept for nothing, which the
+#: memory probe of 29 October 2026 found growing by one entry a build.
+#: One entry per file is all a check reuses.  Keyed by file name alone, two
+#: open projects' `main.tex` replaced each other at every lint and each
+#: project's sweep dropped the other's files, so the key names the project
+#: too.  Locked, since the lint runs checks on worker threads at once.
+_MASKED: dict[tuple[str, str], tuple[str, str, list[int]]] = {}
+_MASKED_LOCK = threading.Lock()
 
 
-def _masked(name: str, text: str) -> str:
-    kept = _MASKED.get(name)
+def _masked(scope: str, name: str, text: str) -> tuple[str, list[int]]:
+    """The file's prose and where its newlines are, for `line_at`."""
+    with _MASKED_LOCK:
+        kept = _MASKED.get((scope, name))
     if kept is not None and kept[0] == text:
-        return kept[1]
+        return kept[1], kept[2]
     masked = mask(text)
-    _MASKED[name] = (text, masked)
-    return masked
+    lines = newlines(masked)
+    with _MASKED_LOCK:
+        _MASKED[(scope, name)] = (text, masked, lines)
+    return masked, lines
 
 
-def check(texts: dict[str, str], path: str) -> list[dict]:
+def check(texts: dict[str, str], path: str, scope: str = "") -> list[dict]:
     """Every row `path` earns, reading the prose of every `.tex` in
-    `texts`, path to text."""
+    `texts`, path to text.  `scope` names the project, so its files are
+    remembered apart from another project's files of the same names."""
     sources = {name: body for name, body in texts.items() if name.lower().endswith(".tex")}
     if path not in sources:
         return []
-    masked = {name: _masked(name, body) for name, body in sources.items()}
-    for gone in set(_MASKED) - set(sources):
-        _MASKED.pop(gone, None)
+    masked = {name: _masked(scope, name, body) for name, body in sources.items()}
+    with _MASKED_LOCK:
+        for key in [key for key in _MASKED if key[0] == scope and key[1] not in sources]:
+            del _MASKED[key]
     rows: list[dict] = []
     rows += _compounds(masked, path)
     rows += _abbreviations(masked, path)
@@ -206,11 +220,11 @@ def _compounds(masked: dict[str, str], path: str) -> list[dict]:
         # words that make a phrase with a meaning of its own.
         return len(word) >= 3 and word not in FUNCTION_WORDS
 
-    for name, text in masked.items():
+    for name, (text, lines) in masked.items():
         words = list(WORD.finditer(text))
         for index, match in enumerate(words):
             low = match.group(0).lower()
-            place = (name, match.start(), line_of(text, match.start()))
+            place = (name, match.start(), line_at(lines, match.start()))
             if "-" in low:
                 parts = low.split("-")
                 if len(parts) == 2 and all(part(w) for w in parts):
@@ -236,21 +250,25 @@ def _compounds(masked: dict[str, str], path: str) -> list[dict]:
 
 
 def _sentence_start(text: str, offset: int) -> bool:
-    before = text[:offset].rstrip()
-    return not before or before[-1] in ".!?" or before.endswith("\n\n")
+    # Back over the white space before the word, rather than slicing the
+    # text up to it, which copied the file's head for every match.
+    i = offset - 1
+    while i >= 0 and text[i].isspace():
+        i -= 1
+    return i < 0 or text[i] in ".!?"
 
 
 def _abbreviations(masked: dict[str, str], path: str) -> list[dict]:
     short: dict[str, list[Place]] = defaultdict(list)
     full: dict[str, list[Place]] = defaultdict(list)
-    for name, text in masked.items():
+    for name, (text, lines) in masked.items():
         for match in ABBREVIATED.finditer(text):
             word = match.group(1)
             if _sentence_start(text, match.start()):
                 continue
             kind = next(k for k in ABBREVIATIONS if word.lower().startswith(k[:2]))
             (short if word.endswith(".") else full)[kind].append(
-                (name, match.start(), line_of(text, match.start())),
+                (name, match.start(), line_at(lines, match.start())),
             )
     rows = []
     for kind, (abbreviated, written) in ABBREVIATIONS.items():
@@ -268,11 +286,11 @@ def _spellings(masked: dict[str, str], path: str) -> list[dict]:
         lookup[us] = (us, 0)
         lookup[uk] = (us, 1)
     found: dict[str, tuple[list[Place], list[Place]]] = defaultdict(lambda: ([], []))
-    for name, text in masked.items():
+    for name, (text, lines) in masked.items():
         for match in WORD.finditer(text):
             hit = lookup.get(match.group(0).lower())
             if hit:
-                found[hit[0]][hit[1]].append((name, match.start(), line_of(text, match.start())))
+                found[hit[0]][hit[1]].append((name, match.start(), line_at(lines, match.start())))
     rows = []
     british = dict(SPELLINGS)
     for us, (american, uk) in found.items():
@@ -302,25 +320,54 @@ def _initials_fit(long_form: str, acronym: str) -> bool:
     return letters[0] in initials and k == len(letters)
 
 
+def _definitions(text: str):
+    """What `DEFINED.finditer(text)` finds, without trying the pattern at
+    every position of the file.
+
+    Tried everywhere, the pattern reads up to eight words forward from
+    each letter before it can fail, which was most of a lint's time on a
+    long paper. A definition always ends at a bracketed acronym, so each
+    one is found first and the pattern is tried only in a window before
+    it. The window starts no earlier than the last match ended, as
+    `finditer` does, and is widened while the match reaches its edge, so a
+    run of long words gives the same match the full scan would.
+    """
+    pos = 0
+    while True:
+        paren = PAREN.search(text, pos)
+        if paren is None:
+            return
+        reach = 400
+        while True:
+            start = max(pos, paren.start() - reach)
+            match = DEFINED.search(text, start, paren.end())
+            if match is None or start == pos or match.start() - start > 100:
+                break
+            reach *= 4
+        if match is not None:
+            yield match
+        pos = paren.end()
+
+
 def _acronyms(masked: dict[str, str], path: str) -> list[dict]:
     defined: dict[str, tuple[str, int, int]] = {}
-    for name, text in masked.items():
-        for match in DEFINED.finditer(text):
+    for name, (text, lines) in masked.items():
+        for match in _definitions(text):
             acronym = match.group(2)
             # "(CIs)" defines CI, used as CIs and as CI.
             if len(acronym) > 2 and acronym.endswith("s") and acronym[:-1].isupper():
                 acronym = acronym[:-1]
             if acronym in COMMON_ACRONYMS or not _initials_fit(match.group(1)[-80:], acronym):
                 continue
-            defined.setdefault(acronym, (name, match.start(2), line_of(text, match.start(2))))
+            defined.setdefault(acronym, (name, match.start(2), line_at(lines, match.start(2))))
     uses: dict[str, list[tuple[str, int, int]]] = defaultdict(list)
-    for name, text in masked.items():
+    for name, (text, lines) in masked.items():
         for match in ACRONYM.finditer(text):
             acronym = match.group(1)
             # Its own definition is not a use.
             if acronym in defined and defined[acronym][:2] == (name, match.start(1)):
                 continue
-            uses[acronym].append((name, match.start(1), line_of(text, match.start(1))))
+            uses[acronym].append((name, match.start(1), line_at(lines, match.start(1))))
     rows = []
     for acronym, (where, _, line) in defined.items():
         if where == path and not uses.get(acronym):

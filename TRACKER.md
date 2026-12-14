@@ -589,6 +589,14 @@ OpenAI provider against OpenAI itself.
       matters on a smaller machine, where `malloc_trim` after a big build
       is the first thing to measure.
 
+- [ ] **The copy-editing check rereads every file at each lint.** Since
+      13 December 2026 a call is 0.21 s on the thesis and 0.42 s on a
+      1.2 MB paper, most of it the compound pass's walk over every word.
+      Caching each file's scan would leave only the changed file, but would
+      hold every word and word pair of every open project for the server's
+      life, and memory is already watched. Revisit if a review finds the
+      lint route's median above half a second.
+
 - [ ] **The log parser stays Python.** Asked on 24 October 2026 what a
       Rust rewrite would buy: the build is TeX's time, and the parser,
       the one hot Python loop, now reads a real 0.14 MB thesis log in

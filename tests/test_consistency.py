@@ -105,3 +105,78 @@ def test_only_the_file_asked_about_gets_rows():
     texts = {"a.tex": doc("The data set."), "b.tex": "The dataset.\n", "c.tex": "Nothing.\n"}
     assert consistency.check(texts, "c.tex") == []
     assert consistency.check(texts, "notes.md") == []
+
+
+# The lint read every word's line by counting newlines from the top of its
+# file, which made a pass quadratic: 3.4 s a lint on a 1.2 MB paper in
+# December 2026. These hold the faster reading to what the slow one said.
+
+def test_a_line_is_counted_from_one_at_either_end_of_a_file():
+    from nexttex.prose import line_at, newlines
+
+    text = "first\nsecond\n\nlast"
+    lines = newlines(text)
+    for offset in range(len(text) + 1):
+        assert line_at(lines, offset) == text.count("\n", 0, offset) + 1
+    assert line_at(newlines(""), 0) == 1
+    assert line_at(newlines("no newline"), 9) == 1
+
+
+def test_rows_far_down_a_long_file_name_their_own_line():
+    filler = "Plain words in a sentence.\n" * 3000
+    texts = {"a.tex": doc(filler + "The data set here."), "b.tex": filler + "The dataset there.\n"}
+    rows = consistency.check(texts, "a.tex")
+    assert kinds(rows) == [("compound", 3003)]
+    assert rows[0]["other"] == {"file": "b.tex", "line": 3001}
+
+
+def test_definitions_are_found_where_the_full_scan_finds_them():
+    from nexttex.prose import mask
+
+    long_word = "x" * 900
+    text = doc(
+        "Surface hopping (SH) and (XY) alone, then two at once: ab cd (AB) ef gh (EF). "
+        "One two three four five six seven eight nine ten (OTTF). "
+        f"A {long_word} {long_word} word (AWW). Not here(NH), nor here, (NH2). "
+        "Conical intersections (CIs) and ( TDDFT ) and (Toolong12345)."
+    )
+    masked = mask(text)
+    full = [(m.span(), m.group(1), m.group(2)) for m in consistency.DEFINED.finditer(masked)]
+    fast = [(m.span(), m.group(1), m.group(2)) for m in consistency._definitions(masked)]
+    assert fast == full and len(full) >= 5
+
+
+def test_a_sentence_start_looks_back_past_white_space_only():
+    start = consistency._sentence_start
+    assert start("Figure", 0)
+    assert start("Done.  \n Figure", 9)
+    assert start("Why?\tFigure", 5)
+    assert not start("as in Figure", 6)
+    # A blank line alone is not a sentence's end, as before.
+    assert not start("Results\n\nFigure", 9)
+
+
+def test_an_unchanged_file_is_masked_once(monkeypatch):
+    seen = []
+    real = consistency.mask
+    monkeypatch.setattr(consistency, "mask", lambda text: (seen.append(text), real(text))[1])
+    texts = {"a.tex": doc("The data set."), "b.tex": "The dataset.\n"}
+    consistency.check(texts, "a.tex", "one-unchanged")
+    consistency.check(texts, "b.tex", "one-unchanged")
+    assert len(seen) == 2
+    consistency.check({**texts, "b.tex": "The dataset, changed.\n"}, "a.tex", "one-unchanged")
+    assert len(seen) == 3
+
+
+def test_two_projects_files_of_one_name_are_remembered_apart(monkeypatch):
+    # Keyed by name alone, each project's main.tex replaced the other's at
+    # every lint, and each project's sweep dropped the other's files.
+    seen = []
+    real = consistency.mask
+    monkeypatch.setattr(consistency, "mask", lambda text: (seen.append(text), real(text))[1])
+    one = {"main.tex": doc("The data set."), "intro.tex": "The dataset.\n"}
+    two = {"main.tex": doc("Something else entirely.")}
+    for _ in range(3):
+        consistency.check(one, "main.tex", "project-one")
+        consistency.check(two, "main.tex", "project-two")
+    assert len(seen) == 3
