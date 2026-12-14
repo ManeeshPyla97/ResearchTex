@@ -1006,9 +1006,33 @@ class RegistryEntry:
     # active, which is what it was.
     state: str = "active"
     state_at: float = 0.0
+    # The id of the folder the projects screen shows it in, or "" for none.
+    # A folder is NextTex's own grouping, kept in `folders.json`; nothing
+    # moves on disk. An id no folder has any more reads as none.
+    folder: str = ""
 
 
 PROJECT_STATES = ("active", "archived", "trashed")
+
+#: What a folder's id looks like: made here, never typed.
+FOLDER_ID = re.compile(r"^f[0-9a-f]{10}$")
+FOLDER_NAME_LIMIT = 80
+
+
+class FolderRefused(ValueError):
+    """A folder name that cannot be kept, said the way the screen says it."""
+
+
+def clean_folder_name(name: str) -> str:
+    """A folder's name as it is kept: runs of whitespace as one space,
+    nothing empty and nothing past the limit, by the rule a project's
+    name follows."""
+    clean = " ".join(str(name).split())
+    if not clean:
+        raise FolderRefused("A folder needs a name.")
+    if len(clean) > FOLDER_NAME_LIMIT:
+        raise FolderRefused(f"A folder's name is at most {FOLDER_NAME_LIMIT} characters.")
+    return clean
 
 
 def id_for(root: Path | str) -> str:
@@ -1037,6 +1061,10 @@ class Registry:
     def __init__(self, path: Path | None = None):
         self.path = path or (state_home() / "projects.json")
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        # The folders have a file of their own rather than a key in this
+        # one: `projects.json` is a list, and making it an object would
+        # leave an older NextTex unable to read the projects at all.
+        self.folders_path = self.path.with_name("folders.json")
 
     def _read(self) -> list[RegistryEntry]:
         if not self.path.exists():
@@ -1063,22 +1091,118 @@ class Registry:
         return entries
 
     def _write(self, entries: list[RegistryEntry]) -> None:
+        self._replace(self.path, [asdict(e) for e in entries])
+
+    @staticmethod
+    def _replace(path: Path, value: object) -> None:
         # Written via a temporary file so an interrupted write cannot leave
         # the registry truncated and lose every project the user added.
         # A name of its own per write: two writers sharing one temporary
         # name, the open route's touch and a rename, had the second's
         # replace find the file already moved, and the open answered 500.
-        temp = self.path.with_name(f"{self.path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+        temp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
         try:
-            temp.write_text(
-                json.dumps([asdict(e) for e in entries], indent=2), encoding="utf-8"
-            )
-            temp.replace(self.path)
+            temp.write_text(json.dumps(value, indent=2), encoding="utf-8")
+            temp.replace(path)
         finally:
             temp.unlink(missing_ok=True)
 
+    # -- folders ------------------------------------------------------------
+
+    def folders(self) -> list[dict]:
+        """Every folder, as `{id, name, created}`, oldest first. A file
+        that is missing or unreadable is no folders, and its projects read
+        as loose: losing the grouping loses nothing else."""
+        try:
+            raw = json.loads(self.folders_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return []
+        result, seen = [], set()
+        for item in raw if isinstance(raw, list) else []:
+            if not isinstance(item, dict):
+                continue
+            folder_id, name = item.get("id"), item.get("name")
+            if not isinstance(folder_id, str) or not FOLDER_ID.match(folder_id) or folder_id in seen:
+                continue
+            if not isinstance(name, str) or not name.strip():
+                continue
+            created = item.get("created")
+            seen.add(folder_id)
+            result.append({
+                "id": folder_id,
+                "name": name,
+                "created": float(created) if isinstance(created, (int, float)) else 0.0,
+            })
+        return result
+
+    def _write_folders(self, folders: list[dict]) -> None:
+        self._replace(self.folders_path, folders)
+
+    def _name_free(self, folders: list[dict], name: str, but: str = "") -> None:
+        taken = {f["name"].casefold() for f in folders if f["id"] != but}
+        if name.casefold() in taken:
+            raise FolderRefused(f"A folder called {name} is already there.")
+
+    def add_folder(self, name: str) -> dict:
+        """Make a folder and answer it. Two folders never share a name,
+        whatever its case, since the screen tells them apart by it."""
+        clean = clean_folder_name(name)
+        folders = self.folders()
+        self._name_free(folders, clean)
+        folder = {"id": "f" + uuid.uuid4().hex[:10], "name": clean, "created": time.time()}
+        self._write_folders(folders + [folder])
+        return folder
+
+    def rename_folder(self, folder_id: str, name: str) -> dict | None:
+        """Rename a folder; None when there is no such folder."""
+        clean = clean_folder_name(name)
+        folders = self.folders()
+        for folder in folders:
+            if folder["id"] == folder_id:
+                self._name_free(folders, clean, but=folder_id)
+                if folder["name"] != clean:
+                    folder["name"] = clean
+                    self._write_folders(folders)
+                return folder
+        return None
+
+    def remove_folder(self, folder_id: str) -> bool:
+        """Take a folder away; its projects stay, in no folder.
+
+        The projects are let go first and the folder dropped second, so a
+        stop between the two writes leaves a folder with nothing in it,
+        never a project pointing at a folder that is gone (which would in
+        any case read as loose)."""
+        folders = self.folders()
+        if not any(f["id"] == folder_id for f in folders):
+            return False
+        entries = self._read()
+        if any(e.folder == folder_id for e in entries):
+            for entry in entries:
+                if entry.folder == folder_id:
+                    entry.folder = ""
+            self._write(entries)
+        self._write_folders([f for f in folders if f["id"] != folder_id])
+        return True
+
+    def set_folder(self, root: Path | str, folder_id: str) -> bool:
+        """Put a project in a folder, or in none with "". Answers whether
+        an entry was there; a folder that does not exist is refused."""
+        if folder_id and not any(f["id"] == folder_id for f in self.folders()):
+            raise FolderRefused("That folder is not there any more.")
+        target = Path(root).expanduser().resolve()
+        entries = self._read()
+        for entry in entries:
+            if Path(entry.path) == target:
+                if entry.folder != folder_id:
+                    entry.folder = folder_id
+                    self._write(entries)
+                return True
+        return False
+
     def list(self) -> list[dict]:
         entries = self._read()
+        folders = {f["id"] for f in self.folders()}
         result = []
         # Most recently opened first; two opened in the same moment, which
         # a hand-written registry or a seeded one can hold, by name and
@@ -1094,6 +1218,7 @@ class Registry:
                 "lastOpened": entry.last_opened,
                 "state": entry.state if entry.state in PROJECT_STATES else "active",
                 "stateAt": entry.state_at,
+                "folder": entry.folder if entry.folder in folders else "",
                 # A project whose directory has gone is shown, not silently
                 # dropped: the user moved it, and should be told so.
                 "missing": not exists,
@@ -1119,10 +1244,10 @@ class Registry:
         makes it active, as it is from the archive's own view.
         """
         project = Project.open(root)
-        entries, state, state_at = [], "active", 0.0
+        entries, state, state_at, folder = [], "active", 0.0, ""
         for entry in self._read():
             if Path(entry.path) == project.root:
-                state, state_at = entry.state, entry.state_at
+                state, state_at, folder = entry.state, entry.state_at, entry.folder
                 continue
             entries.append(entry)
         entries.append(RegistryEntry(
@@ -1131,6 +1256,7 @@ class Registry:
             last_opened=time.time(),
             state=state,
             state_at=state_at,
+            folder=folder,
         ))
         self._write(entries)
         return project
@@ -1148,14 +1274,15 @@ class Registry:
         """
         project = Project.open(new)
         target = Path(old).expanduser().resolve()
-        kept, when = [], None
+        kept, when, folder = [], None, ""
         state, state_at = "active", 0.0
         for entry in self._read():
             here = Path(entry.path)
             if here == target:
                 when = entry.last_opened
-                # The folder moved; the project did not leave the archive.
-                state, state_at = entry.state, entry.state_at
+                # The folder moved; the project did not leave the archive,
+                # nor the folder the projects screen shows it in.
+                state, state_at, folder = entry.state, entry.state_at, entry.folder
                 continue
             # An entry already pointing at the destination is replaced by
             # this one rather than duplicated: two entries at one path share
@@ -1169,6 +1296,7 @@ class Registry:
             last_opened=time.time() if when is None else when,
             state=state,
             state_at=state_at,
+            folder=folder,
         ))
         self._write(kept)
         return project

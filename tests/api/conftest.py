@@ -104,6 +104,7 @@ def client(tmp_path):
         session.events._subscribers.clear()
     server_main.SESSIONS.clear()
     server_main.REGISTRY._write([])
+    server_main.REGISTRY._write_folders([])
 
 
 @pytest.fixture

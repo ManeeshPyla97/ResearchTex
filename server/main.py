@@ -82,6 +82,7 @@ from nexttex.project import (
     Project, ProjectConfig, Registry, id_for, instance_name, is_control_path,
     ignored_directory, is_ours, kind_of_file, under_ignored_directory,
     PROJECT_STATES, clean_hidden_warnings, clean_limits, clean_not_shared,
+    FOLDER_ID, FolderRefused,
 )
 from nexttex.symbols import walk_project
 from nexttex import bibcheck, bibfix, bundle, consistency, deps, figures, published, reply, export, lint_explain, prompts, search, texstyles, updates, usage, venues
@@ -2836,6 +2837,9 @@ async def list_projects():
     # window goes back to the list or closes.
     return {
         "projects": projects,
+        # The projects screen's own grouping. A project names its folder by
+        # id; one that names none, or a folder since removed, is loose.
+        "folders": REGISTRY.folders(),
         "open": list(SESSIONS),
         "watched": [id for id, s in SESSIONS.items() if s.events.watchers],
         "home": str(Path.home()),
@@ -3012,7 +3016,13 @@ async def duplicate_project(project_id: str):
     except OSError as error:
         shutil.rmtree(target, ignore_errors=True)
         raise HTTPException(400, f"could not copy the project: {error}")
-    return REGISTRY.add(str(target)).as_dict()
+    copy = REGISTRY.add(str(target))
+    # The copy starts beside the original on the projects screen too: in
+    # the folder the original is in, if it is in one.
+    folder = next((p["folder"] for p in REGISTRY.list() if p["id"] == project_id), "")
+    if folder:
+        REGISTRY.set_folder(copy.root, folder)
+    return copy.as_dict()
 
 
 @app.post("/api/projects/{project_id}/state")
@@ -3075,6 +3085,74 @@ async def rename_project(project_id: str, name: str = Body(..., embed=True)):
     if session:
         await session.events.publish({"type": "project_changed", **_project_settings(session)})
     return {"ok": True, "name": clean}
+
+
+def _folder_id(folder_id: str) -> str:
+    if not FOLDER_ID.match(folder_id):
+        raise HTTPException(404, "no such folder")
+    return folder_id
+
+
+@app.post("/api/folders")
+async def make_folder(
+    name: str = Body(..., embed=True),
+    project: str = Body("", embed=True),
+):
+    """Make a folder on the projects screen, with a project in it when one
+    is named: New folder in a row's menu makes the folder and moves that
+    project into it at once, so there is never an empty folder to fill.
+    A folder is NextTex's own grouping; nothing on disk moves."""
+    root = None
+    if project:
+        root = REGISTRY.path_for(project)
+        if root is None:
+            raise HTTPException(404, "unknown project")
+    try:
+        folder = REGISTRY.add_folder(name)
+    except FolderRefused as refused:
+        raise HTTPException(400, str(refused))
+    if root is not None:
+        REGISTRY.set_folder(root, folder["id"])
+    return folder
+
+
+@app.post("/api/folders/{folder_id}/name")
+async def rename_folder(folder_id: str, name: str = Body(..., embed=True)):
+    """Rename a folder, by the rules a project's name follows; two folders
+    never share a name."""
+    try:
+        folder = REGISTRY.rename_folder(_folder_id(folder_id), name)
+    except FolderRefused as refused:
+        raise HTTPException(400, str(refused))
+    if folder is None:
+        raise HTTPException(404, "no such folder")
+    return folder
+
+
+@app.delete("/api/folders/{folder_id}")
+async def remove_folder(folder_id: str):
+    """Take a folder away. Its projects stay, in no folder, so nothing is
+    lost and nothing asks first."""
+    if not REGISTRY.remove_folder(_folder_id(folder_id)):
+        raise HTTPException(404, "no such folder")
+    return {"ok": True}
+
+
+@app.post("/api/projects/{project_id}/folder")
+async def move_project_to_folder(project_id: str, folder: str = Body(..., embed=True)):
+    """Put a project in a folder, or in none with an empty folder. A
+    project keeps its folder while archived or in the trash, so Restore
+    puts it back where it was."""
+    root = REGISTRY.path_for(project_id)
+    if root is None:
+        raise HTTPException(404, "unknown project")
+    if folder:
+        _folder_id(folder)
+    try:
+        REGISTRY.set_folder(root, folder)
+    except FolderRefused as refused:
+        raise HTTPException(404, str(refused))
+    return {"ok": True, "folder": folder}
 
 
 @app.post("/api/projects/{project_id}/relocate")

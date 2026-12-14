@@ -381,6 +381,11 @@ OpenAI provider against OpenAI itself.
 
 ### Known gaps, with a cost somebody will eventually pay
 
+- [ ] **An older NextTex that writes the projects list drops each
+      project's folder.** Folders are kept in `folders.json`, and a
+      project names its folder in `projects.json`, which a NextTex before
+      4.55.0 reads but rewrites without that key. Going back a version
+      loses the grouping and nothing else, so nothing was built for it.
 - [ ] **An older member's save drops `[project.hide_warnings]`.**
       `ProjectConfig.save` writes only the keys it knows, so a co-author
       on NextTex before 4.54.0 who changes any project setting erases the
