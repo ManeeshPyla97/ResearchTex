@@ -215,3 +215,63 @@ def test_remote_control_reopens_on_the_continued_conversation(tmp_path, monkeypa
     assert built[0].resume == "kept-id"
     assert {"subtype": "remote_control", "enabled": True,
             "name": "thesis: Chapter 3 figures"} in built[0]._query.sent
+
+
+def test_a_session_named_between_turns_is_not_kept(tmp_path, monkeypatch):
+    """With remote control on, the CLI names a new session as it connects,
+    before anything is asked, and writes its file only when a message
+    arrives. Kept, the next client resumed a session the CLI never had:
+    the thesis showed the gone notice three times on 9 December 2026
+    before its first question."""
+    from claude_agent_sdk import SystemMessage
+
+    built: list = []
+    monkeypatch.setattr(agent_module, "ClaudeSDKClient", fake_cli({"unwritten"}, built))
+    subject = make_agent(tmp_path)
+
+    async def go():
+        await subject._system(SystemMessage(subtype="init", data={"session_id": "unwritten"}))
+        assert subject._load_session() is None
+        await subject.ask("Where were we?")
+        return await until_done(subject)
+
+    events = asyncio.run(go())
+    assert built[0].resume is None
+    assert not [e for e in events if e.get("message") == CLAUDE_GONE_NOTICE]
+
+
+def test_a_session_named_inside_a_turn_is_kept_with_where_it_came_from(tmp_path):
+    from claude_agent_sdk import SystemMessage
+
+    subject = make_agent(tmp_path)
+
+    async def go():
+        subject._turn = asyncio.get_running_loop().create_future()
+        await subject._system(SystemMessage(subtype="init", data={"session_id": "written"}))
+        subject._turn.cancel()
+
+    asyncio.run(go())
+    saved = json.loads((tmp_path / "state" / "session.json").read_text())
+    assert saved["session_id"] == "written" and saved["saved_by"] == "system"
+    assert isinstance(saved["saved_at"], int)
+    # An older NextTex reads only the id, and so does this one.
+    assert subject._load_session() == "written"
+
+
+def test_a_session_the_cli_lost_is_written_to_the_diagnostics_log(tmp_path, monkeypatch):
+    built: list = []
+    seen: list = []
+    monkeypatch.setattr(agent_module, "ClaudeSDKClient", fake_cli({"old-id"}, built))
+    monkeypatch.setattr(agent_module.diag, "event", lambda kind, **fields: seen.append((kind, fields)))
+    subject = make_agent(tmp_path)
+    subject._save_session("old-id", "restore")
+
+    async def go():
+        await subject.ask("Where were we?")
+        await until_done(subject)
+
+    asyncio.run(go())
+    gone = [fields for kind, fields in seen if kind == "session-gone"]
+    assert len(gone) == 1
+    assert gone[0]["project"] == "thesis" and gone[0]["saved_by"] == "restore"
+    assert 0 <= gone[0]["age_s"] < 60

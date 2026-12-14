@@ -50,6 +50,8 @@ def test_the_review_summarises_a_log(tmp_path):
                    full_because=["structure changed in chapters/intro.tex"])
         diag.event("turn", project="thesis", agent="ClaudeAgent", ended="success",
                    ms=42000, first_ms=3000, tools=4, errors=0)
+        diag.event("session-gone", project="thesis", saved_by="system", age_s=18000)
+        diag.event("session-gone", project="thesis", saved_by="system", age_s=3600)
         diag.event("client", error_kind="rejection", message="boom in /projects/abc/tree")
         diag.event("client-perf", long_tasks=2, long_task_max_ms=700,
                    slow=[{"path": "/projects/abc/search", "ms": 4100, "status": 200}],
@@ -74,6 +76,8 @@ def test_the_review_summarises_a_log(tmp_path):
     assert "Why 1 full passes were full:" in out
     assert "1x  structure changed in chapters/intro.tex  (36.0 s)" in out
     assert "stopped 1x: restarting for an update" in out
+    assert "2 sessions Claude Code no longer had:" in out
+    assert "2x  thesis, id saved by system, saved 1.0 to 5.0 h before" in out
     assert "2x  exception (event loop): KeyError: 'x'" in out
     assert "at session.py:12 spawn" in out
     assert "HTTP 500: POST /api/projects/{project_id}/file" in out

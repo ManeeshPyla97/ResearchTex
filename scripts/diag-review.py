@@ -313,6 +313,20 @@ def work(rows: list[dict]) -> None:
         print(f"\n{len(turns)} agent turns: median {percentile(ms, .5) / 1000:.1f} s, "
               f"p95 {percentile(ms, .95) / 1000:.1f} s; first word median "
               f"{percentile(first, .5) / 1000:.1f} s; endings {dict(Counter(r['ended'] for r in turns))}")
+    # A session the CLI did not have when a client resumed it, and where
+    # its id had come from: four on one December day, with no other
+    # record, were what found ids saved before the CLI had written them.
+    gone = [r for r in rows if r["kind"] == "session-gone"]
+    if gone:
+        print(f"\n{len(gone)} sessions Claude Code no longer had:")
+        for (project, by), count in Counter(
+            (r.get("project"), r.get("saved_by")) for r in gone
+        ).most_common():
+            ages = [r["age_s"] for r in gone
+                    if r.get("project") == project and r.get("saved_by") == by
+                    and isinstance(r.get("age_s"), (int, float))]
+            age = f", saved {min(ages) / 3600:.1f} to {max(ages) / 3600:.1f} h before" if ages else ""
+            print(f"  {count:>4}x  {project}, id saved by {by}{age}")
     slow_sync = [r for r in rows if r["kind"] == "sync-slow"]
     if slow_sync:
         print(f"\n{len(slow_sync)} slow editing messages, worst {max(r['ms'] for r in slow_sync)} ms")

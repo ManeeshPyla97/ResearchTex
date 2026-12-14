@@ -24,6 +24,9 @@ What it holds, by `kind`:
 - `build`, `turn`, `socket`, `sync-slow`, `client`: a finished build, a
   finished agent turn, an editing socket's end, a slow editing message,
   and what the browser reported.
+- `session-gone`: a conversation's session that Claude Code no longer
+  had when a client resumed it, with the project and where the id had
+  been saved from.
 
 Nothing is written until `install` is called, which `server/run.py` does
 and the tests do only where they mean to, so importing the app writes

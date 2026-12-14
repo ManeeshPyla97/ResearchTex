@@ -51,6 +51,7 @@ from .claude_auth import claude_binary
 from .lines import document_ends_at, first_changed_line
 from .modes import DEFAULT_MODE, MODES
 from . import comment_tools
+from . import diag
 from . import page_icons
 from . import permission_gate as gate
 from .project import is_control_path
@@ -766,16 +767,29 @@ class ProjectAgent:
         except (OSError, json.JSONDecodeError):
             return None
 
-    def _save_session(self, session_id: str) -> None:
+    def _save_session(self, session_id: str, by: str = "turn") -> None:
         # Written through a temporary file: an interrupted write here would
         # otherwise leave unparseable JSON and silently lose the whole
-        # conversation history on the next start.
+        # conversation history on the next start. `saved_by` and
+        # `saved_at` say where the id came from, so a session the CLI
+        # turns out not to have can be traced (`session-gone`); an older
+        # NextTex reads only `session_id`.
         try:
             temp = self._session_path.with_suffix(".json.tmp")
-            temp.write_text(json.dumps({"session_id": session_id}), encoding="utf-8")
+            temp.write_text(json.dumps({
+                "session_id": session_id, "saved_by": by, "saved_at": round(time.time()),
+            }), encoding="utf-8")
             temp.replace(self._session_path)
         except OSError:
             pass
+
+    def _session_saved(self) -> dict:
+        """What `_save_session` wrote, or nothing."""
+        try:
+            data = json.loads(self._session_path.read_text())
+        except (OSError, json.JSONDecodeError):
+            return {}
+        return data if isinstance(data, dict) else {}
 
     @property
     def _auto_path(self) -> Path:
@@ -3018,8 +3032,14 @@ class ProjectAgent:
             # again would fail the same way on every question, which is
             # what a project left for a month used to do, so it starts a
             # fresh one and the next question is pointed at the record.
+            saved = self._session_saved()
             log.info("the CLI no longer has session %s; starting a fresh one",
-                     self._session_id or self._load_session())
+                     self._session_id or saved.get("session_id"))
+            at = saved.get("saved_at")
+            diag.event(
+                "session-gone", project=self.root.name, saved_by=saved.get("saved_by", "unknown"),
+                age_s=round(time.time() - at) if isinstance(at, (int, float)) else None,
+            )
             self._forget_session_id()
             self._from_record = True
             await self._emit({"type": "notice", "message": GONE_NOTICE, "tone": "continued"})
@@ -3117,7 +3137,7 @@ class ProjectAgent:
         session_id = str(state.get("session_id") or "")
         if session_id:
             self._session_id = session_id
-            self._save_session(session_id)
+            self._save_session(session_id, "restore")
         else:
             self._forget_session_id()
         self._from_record = not session_id
@@ -3260,9 +3280,17 @@ class ProjectAgent:
         """A system message, in a turn or between turns."""
         data = getattr(message, "data", {}) or {}
         session_id = data.get("session_id")
-        if session_id and session_id != self._session_id:
+        # Only inside a turn. With remote control on, the CLI names a new
+        # session as soon as it connects, before anything has been asked,
+        # and writes that session's file only when a message arrives. Kept
+        # from between turns, the id was resumed by the next client, which
+        # the CLI did not have: the thesis showed "no longer had this
+        # session" three times in a day in December 2026, before its first
+        # question, each fresh client saving another unwritten id. A turn's
+        # result saves the id the conversation really has.
+        if session_id and session_id != self._session_id and self.busy:
             self._session_id = session_id
-            self._save_session(session_id)
+            self._save_session(session_id, "system")
         subtype = getattr(message, "subtype", "") or data.get("subtype", "")
         if subtype == "compact_boundary":
             meta = data.get("compact_metadata") or {}
@@ -3833,7 +3861,7 @@ class ProjectAgent:
                     session_id = getattr(message, "session_id", None)
                     if session_id and session_id != self._session_id:
                         self._session_id = session_id
-                        self._save_session(session_id)
+                        self._save_session(session_id, "turn")
                     cost = self._record_usage(message)
                     await self._refresh_context(client)
                     if self._injected_turn:
