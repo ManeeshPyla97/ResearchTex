@@ -157,8 +157,12 @@ function flash(
   mark.className = "nx-flash";
   mark.style.left = `${box.left * zoom}px`;
   mark.style.top = `${box.top * zoom}px`;
-  mark.style.width = `${Math.max(box.width * zoom, 12)}px`;
-  mark.style.height = `${Math.max(box.height * zoom, 10)}px`;
+  // The smallest mark is a short line's shape, so on a turned page it is
+  // turned too: a lookup that answers a point, which a busy machine's
+  // SyncTeX sometimes does, drew it lying flat across a standing page.
+  const turned = view.rotation % 180 !== 0;
+  mark.style.width = `${Math.max(box.width * zoom, turned ? 10 : 12)}px`;
+  mark.style.height = `${Math.max(box.height * zoom, turned ? 12 : 10)}px`;
   view.container.appendChild(mark);
   window.setTimeout(() => (mark.style.opacity = "0"), 250);
   window.setTimeout(() => mark.remove(), 950);
