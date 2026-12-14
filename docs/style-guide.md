@@ -55,6 +55,7 @@ surface moves the inks with it, so that `--ink-3` keeps 4.5:1 on
 | `--line` | the one hairline, where an edge is information |
 | `--wash` | what a row, a menu item or a bar button takes under the pointer or when chosen |
 | `--float`, `--lift`, `--page-shadow` | the three shadows: what floats, what is lifted a step, the page |
+| `--tile-page-dim` | a page shown small on the projects screen's tiles: none in the light theme, `brightness(0.86)` in the dark, where a screen of white sheets would glare; the page in the editor is never dimmed, since it is the light source there |
 | `--paper` | the white of the typeset page, and the editor's white ground |
 
 There is no second accent and no blue.
@@ -246,8 +247,31 @@ else.
 - A drop target is the hint's wash with a 1.5 px hint edge, shown only
   while something it takes is over it, and a sentence where the target
   has room for one says what a drop does: the file tree ("Drop to add
-  them to the project") and the Claude composer ("Drop to send it with
-  your question"). Nothing is drawn at rest.
+  them to the project"), the Claude composer ("Drop to send it with
+  your question") and a folder on the projects screen ("Drop to put it
+  in Grants"). Nothing is drawn at rest. A target with children of its
+  own clears only when the pointer leaves the target itself, not when it
+  crosses onto one of them (`leftFor` in `ProjectFolders.tsx`), or it
+  flickers as the pointer crosses its words.
+- A container is not drawn as one more of the things it holds. On the
+  projects screen a folder is a line on `--surround` with no plane: a
+  chevron, the folder glyph, its name at 15/20 weight 600 and how many
+  projects it holds in the second ink, its date at the end giving way to
+  its More button as a row's does. Its projects follow as the same cards,
+  indented 28 px. In the tiles a folder's tile has no card either, its
+  projects' first pages stacked, the newest in front (`nx-folder-line`,
+  `nx-tile-folder`).
+- A tile is a row's card with the top of the project's first page above
+  its name, 150 px of it under `--page-shadow`, then the name at 15/20
+  weight 600 and a line with the shared mark and the date. A tile leaves
+  out the path, which the list has; under the pointer Share and More join
+  the date rather than replace it, because a tile has the room. A project
+  with no picture shows a quiet `--surface-2` place saying why, "Not
+  built yet" or "No picture of the page" (`nx-tile`, `nx-tile-page`).
+- A choice between two ways of showing one list is a `Segmented` `sm` of
+  two glyphs, each named by its title and its accessible name, at the end
+  of the line after the sort: the projects screen's List and Tiles
+  (`ListViewIcon`, `TilesViewIcon`).
 - A turn the agent began without the writer asking is introduced by one
   line in the tool line's shape and third ink, naming where it came from
   with the sender's name in the second ink at 500 and the time at its

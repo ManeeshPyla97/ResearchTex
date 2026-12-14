@@ -386,6 +386,10 @@ OpenAI provider against OpenAI itself.
       project names its folder in `projects.json`, which a NextTex before
       4.55.0 reads but rewrites without that key. Going back a version
       loses the grouping and nothing else, so nothing was built for it.
+- [ ] **A folder's tile stacks a blank sheet for a project never built.**
+      The tile cannot say "Not built yet" for each of three small sheets,
+      so it leaves them white. Worth a look if writers keep folders of
+      unbuilt projects.
 - [ ] **An older member's save drops `[project.hide_warnings]`.**
       `ProjectConfig.save` writes only the keys it knows, so a co-author
       on NextTex before 4.54.0 who changes any project setting erases the

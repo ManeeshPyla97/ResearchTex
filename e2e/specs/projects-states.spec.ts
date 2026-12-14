@@ -176,7 +176,7 @@ test("a right-click on a row offers what that row's buttons do, in every view", 
   await rowNamed("aims").click({ button: "right", position: { x: 24, y: 12 } });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Rename", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash",
+    "Rename", "Move to a folder", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash",
   ]);
   await menu.getByRole("menuitem", { name: "Archive" }).click();
   await expect(page.getByTestId("project-row")).toHaveCount(1);

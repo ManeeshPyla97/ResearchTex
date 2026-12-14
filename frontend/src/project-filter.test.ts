@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { LONG_LIST, matches, sortKeyFrom, sortProjects, viewCounts, visibleProjects } from "./project-filter";
+import {
+  LONG_LIST, arrange, arrangedProjects, layoutFrom, matches, openFoldersFrom, sortKeyFrom, sortProjects, viewCounts, visibleProjects,
+} from "./project-filter";
 import { rowAfterKey } from "./project-row";
 
 const thesis = { name: "thesis", path: "/home/d/writing/Thesis-2027" };
@@ -104,5 +106,76 @@ describe("the three views", () => {
   it("count each view for its own header line", () => {
     expect(viewCounts(rows)).toEqual({ active: 1, archived: 2, trashed: 1 });
     expect(viewCounts([])).toEqual({ active: 0, archived: 0, trashed: 0 });
+  });
+});
+
+describe("the arrangement of folders and projects", () => {
+  const p = (name: string, lastOpened: number, folder = "", state = "active") =>
+    ({ name, path: `/w/${name}`, lastOpened, folder, state });
+  const papers = { id: "fpapers0000", name: "Papers", created: 5 };
+  const grants = { id: "fgrants0000", name: "Grants", created: 6 };
+  const empty = { id: "fempty00000", name: "Empty", created: 50 };
+  const projects = [
+    p("Thesis", 100),
+    p("Conical", 90, papers.id),
+    p("Methanol", 70, papers.id),
+    p("Aims", 60, grants.id),
+    p("Resume", 40),
+    p("Old letter", 10, grants.id, "archived"),
+  ];
+  const label = (items: ReturnType<typeof arrange>) =>
+    items.map((i) => (i.kind === "folder" ? `[${i.folder.name}: ${i.projects.map((x) => x.name).join(", ")}]` : i.project.name));
+
+  it("puts a folder where its newest project would be, under Last opened", () => {
+    expect(label(arrange(projects, [papers, grants], "", "recent"))).toEqual([
+      "Thesis", "[Papers: Conical, Methanol]", "[Grants: Aims]", "Resume",
+    ]);
+  });
+
+  it("puts an empty folder where it was made", () => {
+    expect(label(arrange(projects, [papers, grants, empty], "", "recent"))).toEqual([
+      "Thesis", "[Papers: Conical, Methanol]", "[Grants: Aims]", "[Empty: ]", "Resume",
+    ]);
+  });
+
+  it("orders folders by their own names under Name, and their projects inside them", () => {
+    expect(label(arrange(projects, [papers, grants], "", "name"))).toEqual([
+      "[Grants: Aims]", "[Papers: Conical, Methanol]", "Resume", "Thesis",
+    ]);
+  });
+
+  it("flattens to the matching projects while something is typed", () => {
+    expect(label(arrange(projects, [papers, grants], "m", "recent"))).toEqual(["Methanol", "Aims", "Resume"]);
+  });
+
+  it("keeps the archive and the trash flat", () => {
+    expect(label(arrange(projects, [papers, grants], "", "recent", "archived"))).toEqual(["Old letter"]);
+  });
+
+  it("reads a project naming a folder that is gone as loose", () => {
+    expect(label(arrange(projects, [papers], "", "recent"))).toEqual([
+      "Thesis", "[Papers: Conical, Methanol]", "Aims", "Resume",
+    ]);
+  });
+
+  it("walks the projects in drawn order, leaving a closed folder's out", () => {
+    const items = arrange(projects, [papers, grants], "", "recent");
+    expect(arrangedProjects(items).map((x) => x.name)).toEqual(["Thesis", "Conical", "Methanol", "Aims", "Resume"]);
+    expect(arrangedProjects(items, (id) => id !== papers.id).map((x) => x.name)).toEqual(["Thesis", "Aims", "Resume"]);
+  });
+});
+
+describe("the screen's kept choices", () => {
+  it("reads the view, list unless it says tiles", () => {
+    expect(layoutFrom("tiles")).toBe("tiles");
+    expect(layoutFrom("grid")).toBe("list");
+    expect(layoutFrom(null)).toBe("list");
+  });
+
+  it("reads the open folders, and nothing from a garbled value", () => {
+    expect([...openFoldersFrom('["fa", 3, "fb"]')]).toEqual(["fa", "fb"]);
+    expect(openFoldersFrom("{not json").size).toBe(0);
+    expect(openFoldersFrom('{"a": 1}').size).toBe(0);
+    expect(openFoldersFrom(null).size).toBe(0);
   });
 });

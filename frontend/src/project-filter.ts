@@ -76,6 +76,88 @@ export function visibleProjects<T extends { name: string; path: string; state?: 
   return sortProjects(kept, key);
 }
 
+/** A folder on the screen, for `arrange`: an id, a name, and when it was
+ *  made, in seconds. */
+export type FolderLike = { id: string; name: string; created: number };
+
+/** One thing the list or the tiles draw: a project on its own, or a
+ *  folder with its projects in order. `newest` is when the folder's most
+ *  recently opened project was opened, or when it was made if it holds
+ *  none. */
+export type Arranged<T> =
+  | { kind: "project"; project: T }
+  | { kind: "folder"; folder: FolderLike; projects: T[]; newest: number };
+
+type Arrangeable = { name: string; path: string; state?: string; folder?: string; lastOpened: number };
+
+/** The one order the list and the tiles share.
+ *
+ *  Folders and loose projects take places in one order, not two sections:
+ *  under Last opened a folder stands where its newest project would, and
+ *  an empty one where it was made; under Name it goes by its own name.
+ *  Its projects are in the same order inside it. Something typed in Find
+ *  flattens the list to the projects that match, and the archive and the
+ *  trash are always flat: a folder belongs to the projects view. A project
+ *  naming a folder that is not in `folders` is loose. */
+export function arrange<T extends Arrangeable>(
+  projects: T[],
+  folders: FolderLike[],
+  query: string,
+  key: SortKey,
+  view: ProjectView = "active",
+): Arranged<T>[] {
+  const shown = visibleProjects(projects, query, key, view);
+  if (view !== "active" || query.trim()) {
+    return shown.map((project) => ({ kind: "project", project }));
+  }
+  const known = new Map(folders.map((folder) => [folder.id, folder]));
+  const inside = new Map<string, T[]>(folders.map((folder) => [folder.id, []]));
+  const items: Arranged<T>[] = [];
+  for (const project of shown) {
+    const into = project.folder ? inside.get(project.folder) : undefined;
+    if (into) into.push(project);
+    else items.push({ kind: "project", project });
+  }
+  for (const [id, members] of inside) {
+    const folder = known.get(id)!;
+    const newest = members.reduce((most, p) => Math.max(most, p.lastOpened), members.length ? 0 : folder.created);
+    items.push({ kind: "folder", folder, projects: members, newest });
+  }
+  const nameOf = (item: Arranged<T>) => (item.kind === "folder" ? item.folder.name : item.project.name);
+  const tieOf = (item: Arranged<T>) => (item.kind === "folder" ? item.folder.id : item.project.path);
+  const when = (item: Arranged<T>) => (item.kind === "folder" ? item.newest : item.project.lastOpened);
+  return items.sort((a, b) =>
+    (key === "recent" ? when(b) - when(a) : 0) ||
+    byName.compare(nameOf(a), nameOf(b)) ||
+    byName.compare(tieOf(a), tieOf(b)));
+}
+
+/** Every project in the order the screen draws them, a closed folder's
+ *  left out: the list the arrow keys walk. */
+export function arrangedProjects<T>(items: Arranged<T>[], open: (id: string) => boolean = () => true): T[] {
+  return items.flatMap((item) =>
+    item.kind === "project" ? [item.project] : open(item.folder.id) ? item.projects : []);
+}
+
+/** Rows or tiles, kept per browser beside the sort. */
+export type ProjectLayout = "list" | "tiles";
+export const LAYOUT_STORAGE = "nexttex.projects.view";
+export function layoutFrom(raw: string | null | undefined): ProjectLayout {
+  return raw === "tiles" ? "tiles" : "list";
+}
+
+/** Which folders are open in the list, kept per browser as a JSON list
+ *  of ids. Anything unreadable is none open. */
+export const OPEN_FOLDERS_STORAGE = "nexttex.projects.openFolders";
+export function openFoldersFrom(raw: string | null | undefined): Set<string> {
+  try {
+    const parsed = JSON.parse(raw ?? "[]");
+    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
 /** Which list the screen shows: the projects, the archived ones, or the
  *  trash.  A project's `state` names the view it belongs to. */
 export type ProjectView = "active" | "archived" | "trashed";

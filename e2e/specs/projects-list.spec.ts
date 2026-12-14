@@ -115,9 +115,9 @@ test("a row says when it was opened, and its actions are there without a hover",
   await actions.getByRole("button", { name: "More" }).click();
   const menu = page.getByTestId("row-menu");
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Rename", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash",
+    "Rename", "Move to a folder", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash",
   ]);
-  // Rename leads after its own rule; the trash is last, after a rule, in
+  // Rename and Move to a folder lead, after their own rule; the trash is last, after a rule, in
   // the error ink.
   await expect(menu.getByRole("separator")).toHaveCount(2);
   await expect(menu.getByRole("menuitem", { name: "Move to the trash" })).toHaveAttribute("data-danger", "true");

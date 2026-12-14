@@ -35,6 +35,9 @@ function icon(paths: ReactNode) {
 
 export const FileIcon = icon(<><path d="M4 2h6l3 3v9H4z" /><path d="M10 2v3h3" /></>);
 export const FolderIcon = icon(<path d="M2 4h4l1.5 1.5H14v8H2z" />);
+/** The projects screen's two views: rows, and a grid of pages. */
+export const ListViewIcon = icon(<><path d="M5.5 4h8M5.5 8h8M5.5 12h8" /><path d="M2.5 4h.01M2.5 8h.01M2.5 12h.01" /></>);
+export const TilesViewIcon = icon(<><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" /><rect x="9" y="9" width="4.5" height="4.5" rx="1" /></>);
 export const FolderOpenIcon = icon(<><path d="M2 4h4l1.5 1.5H13v2" /><path d="M2 13l1.6-5.5H14.5L13 13z" /></>);
 export const UploadIcon = icon(<><path d="M8 11V3" /><path d="M5 6l3-3 3 3" /><path d="M3 13h10" /></>);
 export const SearchIcon = icon(<><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5" /></>);

@@ -13057,3 +13057,65 @@ text, drawn only when something is hidden: each document and warning as a
 removable mono chip, cut short with an ellipsis, its whole text in the
 tooltip, and the note "Warnings like these are left out of this project's
 builds. Errors never are."
+
+## 133. Folders and tiles on the projects screen
+
+13 December 2026, at the writer's request: folders that hold projects, with a
+project in a folder or on its own, and then a choice between the list and a
+view of tiles. Both were drawn first on the direction page, under Folders and
+tiles on the projects screen, and the writer approved the drawing before it
+was built.
+
+**In the list, a folder is a line, not a card.** It sits on the screen's
+ground with a chevron, the folder glyph, its name at 15 px weight 600 and how
+many projects it holds, and at its end the date of its newest project, which
+gives way to its More button under the pointer. Its projects follow as the
+same cards, indented 28 px. A container drawn as a card would read as one more
+document. A press, Enter or Space opens and closes it, the right and left
+arrows do the same as in a tree, the right arrow on an open folder steps onto
+its first row and the left arrow from a row inside goes back to the line.
+Which folders are open is kept per browser.
+
+**One order for both.** Folders and loose projects share the list and its
+sort. Under Last opened a folder stands where its newest project would, and an
+empty one where it was made; under Name it goes by its own name. Finding
+flattens the list to the projects that match, each in a folder naming it
+before its path. The archive and the trash are flat, a project there naming
+its folder the same way, and Restore puts it back in that folder.
+
+**Putting a project in.** A row's More menu gains Move to a folder after
+Rename, which turns the menu into the list of places, headed "Move Methanol
+dication to": each folder as a radio, the current one chosen, then Not in a
+folder, and last New folder. New folder makes the folder with the project in
+it, where the project was, its name a field with the words selected; Enter
+keeps the name and Escape takes the folder away again and puts the project
+back. A row dragged onto a folder's line goes in, the line taking the hint's
+wash and edge and saying "Drop to put it in Grants"; dropped on the list's
+ground, a project leaves its folder. A folder's own menu holds Rename, New
+project in this folder, and last after a rule Remove the folder, not in the
+danger colour, since its projects stay, out of any folder. Two folders never
+share a name.
+
+**Tiles.** Two glyphs at the end of the line, after the sort, choose List or
+Tiles, kept per browser and holding in the archive, the trash and while
+finding. A tile is a row's card with the top of the project's first page above
+its name, then the shared mark and the date; it leaves out the path, and under
+the pointer Share and More join the date rather than replace it. A project
+never built says "Not built yet" where its page would be, and on a machine
+without poppler's `pdftocairo` the tile says "No picture of the page". The
+page is the reason for tiles at all: without it a tile would be a row in a
+grid. In the dark theme the pages are dimmed a step, `--tile-page-dim`, so a
+screen of white sheets does not glare; the page in the editor is untouched.
+
+**In tiles, a folder opens into its own view.** A folder's tile has no card,
+its projects' pages stacked with the newest in front. A press opens it in
+place of the grid, the title becoming "Projects › Papers"; Projects in the
+title, Backspace, or Alt with the left arrow goes back. A tile dragged onto a
+folder's tile goes in, and inside a folder one dragged onto Projects in the
+title comes out. A folder does not open in place in the tiles, because a band
+of tiles pushed into a grid breaks the rows around it.
+
+**What it added and removed.** A line or a tile per folder, one menu item and
+the two view buttons; tiles leave out the path. With folders closed the list
+is shorter. Nothing moves on disk: a folder is NextTex's own grouping, kept in
+`folders.json` beside the list of projects.

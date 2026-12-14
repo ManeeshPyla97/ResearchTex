@@ -24,7 +24,7 @@ test("Back names the project it returns to, and a project can be duplicated", as
   await row.getByTestId("row-more").click();
   // The order drawn: Rename, a rule, the downloads, Duplicate, a rule, Archive, the trash.
   const items = await tab.getByTestId("row-menu").getByRole("menuitem").allTextContents();
-  expect(items).toEqual(["Rename", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash"]);
+  expect(items).toEqual(["Rename", "Move to a folder", "Download as a zip", "Download the PDF", "Duplicate", "Archive", "Move to the trash"]);
   await tab.getByTestId("row-duplicate").click();
   await tab.locator(".cm-editor").waitFor({ timeout: 30_000 });
   await tab.getByTestId("switch-project").click();

@@ -264,6 +264,9 @@ ACM, IEEE, Springer, Elsevier, AMS, REVTeX, Oxford, a thesis or a CV, each
 on the publisher's own class, which NextTex installs if your TeX lacks it.
 For the conference kits nobody may pass on, it says where to get them.
 
+Keep your projects in folders on the projects screen, or loose, and see
+them as a list or as tiles showing each one's first page.
+
 [More on templates →](docs/guide.md#a-project-on-disk)
 
 </td>

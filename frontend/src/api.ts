@@ -521,9 +521,16 @@ export type ProjectSummary = {
   state?: ProjectState;
   /** When the state was last set; 0 for a project that was never moved. */
   stateAt?: number;
+  /** The id of the folder the projects screen shows it in, or "" for
+   *  none.  Kept through archive, trash and Restore. */
+  folder?: string;
 };
 
 export type ProjectState = "active" | "archived" | "trashed";
+
+/** A folder on the projects screen: NextTex's own grouping, nothing on
+ *  disk.  `created` is in seconds, like a project's `lastOpened`. */
+export type ProjectFolder = { id: string; name: string; created: number };
 
 export type ContextDocument = {
   id: string;
@@ -766,7 +773,13 @@ function json(body: unknown): RequestInit {
 
 const api = {
   projects: () =>
-    request<{ projects: ProjectSummary[]; open: string[]; watched: string[]; home: string }>("/projects"),
+    request<{
+      projects: ProjectSummary[];
+      folders?: ProjectFolder[];
+      open: string[];
+      watched: string[];
+      home: string;
+    }>("/projects"),
   /** Who this server is.  Answered while it is shutting down, and its
    *  `boot` nonce changes when the process does -- which is how a page
    *  waiting out a restart knows the wait is over. */
@@ -818,6 +831,20 @@ const api = {
    *  Nothing on disk moves. */
   setProjectState: (id: string, state: ProjectState) =>
     request<{ ok: boolean; state: ProjectState }>(`/projects/${id}/state`, json({ state })),
+  /** Make a folder on the projects screen, with a project in it when one
+   *  is named. */
+  makeFolder: (name: string, project = "") =>
+    request<ProjectFolder>("/folders", json({ name, project })),
+  renameFolder: (id: string, name: string) =>
+    request<ProjectFolder>(`/folders/${id}/name`, json({ name })),
+  /** Its projects stay, in no folder. */
+  removeFolder: (id: string) =>
+    request<{ ok: boolean }>(`/folders/${id}`, { method: "DELETE" }),
+  /** Put a project in a folder, or in none with "". */
+  moveToFolder: (id: string, folder: string) =>
+    request<{ ok: boolean; folder: string }>(`/projects/${id}/folder`, json({ folder })),
+  /** The top of a project's first page, for its tile. */
+  firstPageUrl: (id: string) => `/api/projects/${id}/first-page`,
   /** A copy of the project's folder beside it, registered: "Thesis copy". */
   duplicateProject: (id: string) =>
     request<{ id: string; name: string; root: string }>(`/projects/${id}/duplicate`, { method: "POST" }),
