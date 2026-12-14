@@ -264,9 +264,6 @@ ACM, IEEE, Springer, Elsevier, AMS, REVTeX, Oxford, a thesis or a CV, each
 on the publisher's own class, which NextTex installs if your TeX lacks it.
 For the conference kits nobody may pass on, it says where to get them.
 
-Keep your projects in folders on the projects screen, or loose, and see
-them as a list or as tiles showing each one's first page.
-
 [More on templates →](docs/guide.md#a-project-on-disk)
 
 </td>
@@ -291,6 +288,20 @@ theme as NextTex. Open it, or copy the link.
 [More on pages →](docs/guide.md#it-publishes-a-page-you-can-send)
 
 </td>
+</tr>
+<tr>
+<td>
+
+### Your projects, in folders or as pages
+
+Keep projects in folders, or loose beside them. Move one in from its menu
+or drag it onto a folder. Switch the list to tiles to find a project by
+the look of its first page.
+
+[More on projects →](docs/guide.md#a-project-on-disk)
+
+</td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-tiles-dark.png"><img src="docs/screenshot-tiles-light.png" alt="The projects screen as tiles: each project shows the top of its first page above its name, and the Papers and Grants folders show their projects' pages stacked." width="380"></picture></td>
 </tr>
 </table>
 

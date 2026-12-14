@@ -1091,9 +1091,9 @@ project's.
 A project is registered, not imported, so NextTex never deletes a folder.
 A row's **Archive** puts a project that is finished, a thesis submitted or
 an application sent, out of the way and keeps it; **Trash** puts one on
-the way out. **Archived** and **Trash**, two quiet links beside the
-Projects heading, open their views, always there whether or not anything
-is in them, where **Restore** brings a project back, opening one makes it
+the way out. **Archived** and **Trash**, beside **Projects** in the
+switch under the heading, open their views, always there whether or not
+anything is in them, where **Restore** brings a project back, opening one makes it
 active again, and **Delete** in the trash, or **Empty the trash**, forgets
 the entry and leaves the files exactly where they are.
 
@@ -1101,6 +1101,30 @@ A row's **Duplicate** copies a project's folder beside it, as "Thesis
 copy", and opens the copy: the way to start the next job application from
 the last. The copy is your writing and settings; the build, the version
 history, the comments and `.git` stay with the original.
+
+Projects can be kept in folders, or loose beside them. A row's **Move to
+a folder** puts one in a folder, or in a new one named on the spot, and a
+row dragged onto a folder's line goes in; dragged onto the list's empty
+ground, it comes out. A folder opens and closes with a press or the arrow
+keys, and its own menu renames it, starts a project in it, or removes it,
+which leaves its projects loose. Archive and Restore keep a project's
+folder. Folders are NextTex's own grouping: nothing moves on disk.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-projects-dark.png">
+  <img alt="The projects screen as a list: loose projects as cards, the Papers folder open with its three projects indented under its line, and the Grants folder closed." src="screenshot-projects-light.png">
+</picture>
+
+The two buttons at the end of the line switch the list to tiles, and the
+choice is remembered. A tile shows the top of the project's first page,
+drawn by poppler's `pdftocairo` after each build; a project never built
+says so. A folder's tile stacks its projects' pages and opens into its
+own view of them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="screenshot-tiles-dark.png">
+  <img alt="The same projects as tiles: each project's first page above its name, and the two folders as stacks of their projects' pages." src="screenshot-tiles-light.png">
+</picture>
 
 Renaming or moving a chapter or a figure in the Files drawer asks, once,
 under the row, whether to change the `\input`, `\include`,

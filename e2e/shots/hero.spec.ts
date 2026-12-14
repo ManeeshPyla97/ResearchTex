@@ -1,6 +1,7 @@
 import { test as base, expect, openProject } from "../fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ROOT, startServer, type Instance } from "../server";
@@ -16,11 +17,12 @@ import { plot } from "../png";
  *
  *      cd e2e && node_modules/.bin/playwright test --config shots.config.ts shots/hero.spec.ts
  *
- *  Fifteen pictures come out of it: the three hero shots of the
- *  workspace, and five pairs (light and dark) of the surfaces the README
- *  talks about, the projects screen, the settings sheet, the Claude column
- *  mid-turn, the two hover cards, and the share sheet, and a pair of the
- *  hover cards' corner cut close for the README's tour. */
+ *  Seventeen pictures come out of it: the three hero shots of the
+ *  workspace, and six pairs (light and dark) of the surfaces the README
+ *  talks about, the projects screen as a list with its folders and as
+ *  tiles, the settings sheet, the Claude column mid-turn, the two hover
+ *  cards, and the share sheet, and a pair of the hover cards' corner cut
+ *  close for the README's tour. */
 
 /** The projects live under a home directory made for the run, so a row's
  *  location reads `~/papers/...` in the picture rather than the path of a
@@ -149,28 +151,63 @@ test("a white page in a dark shell", async ({ tab }) => {
   await tab.screenshot({ path: shot("white-page") });
 });
 
+const api = (app: Instance, path: string, body?: object) =>
+  fetch(`${app.base}/api${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { "content-type": "application/json", "x-nexttex-token": app.token },
+    body: body ? JSON.stringify(body) : undefined,
+  }).then((r) => r.json());
+
 /** Back to the list from inside the project, with a few more projects
- *  registered so the list is a list, and one in each of the two states so
- *  the quiet line under it has something to count. */
+ *  registered so the list is a list: one in each of the two states so the
+ *  switch has something to count, and two folders, Papers holding the
+ *  project the shots open and Grants two more. Each project is given its
+ *  own title and built, so every tile shows a first page of its own rather
+ *  than "Not built yet". */
 async function toProjects(tab: Page, app: Instance, home: string) {
-  const more: [string, string, "active" | "archived" | "trashed"][] = [
-    ["group-meeting-october", "Group meeting, October", "active"],
-    ["fellowship-application", "Fellowship application", "active"],
-    ["masters-thesis", "Master's thesis", "archived"],
-    ["aims-2023-abstract", "AIMS 2023 abstract", "trashed"],
+  const more: [string, string, "active" | "archived" | "trashed", string][] = [
+    // Registered oldest first, so under Last opened the folders stand
+    // among the loose projects rather than after them.
+    ["group-meeting-october", "Group meeting, October", "active", ""],
+    ["thesis", "Thesis", "active", ""],
+    ["fellowship-application", "Fellowship application", "active", "Grants"],
+    ["equipment-request", "Equipment request", "active", "Grants"],
+    ["seminar-talk", "Seminar talk", "active", ""],
+    ["excited-state-benchmarks", "Excited-state benchmarks", "active", "Papers"],
+    ["ring-opening-dynamics", "Ring-opening dynamics", "active", "Papers"],
+    ["referee-report", "Referee report", "active", ""],
+    ["masters-thesis", "Master's thesis", "archived", ""],
+    ["aims-2023-abstract", "AIMS 2023 abstract", "trashed", ""],
   ];
-  for (const [folder, name, state] of more) {
+  const folders: Record<string, string> = {};
+  for (const name of ["Papers", "Grants"]) folders[name] = (await api(app, "/folders", { name })).id;
+  for (const [folder, name, state, into] of more) {
     if (existsSync(join(home, "papers", folder))) continue;
-    await seed(app, home, folder, name);
-    if (state === "active") continue;
-    const listed = await (await fetch(`${app.base}/api/projects`, { headers: { "x-nexttex-token": app.token } })).json();
+    const root = await seed(app, home, folder, name);
+    const tex = join(root, "main.tex");
+    writeFileSync(tex, readFileSync(tex, "utf8").replace("\\title{A Working Title}", `\\title{${name}}`));
+    if (state === "active") {
+      // latexmk answers an error when biber does, run from outside the
+      // build folder, and the PDF is made all the same; a tile shows only
+      // the top of the first page, so the PDF is what is asked for.
+      try {
+        execFileSync("latexmk", ["-pdf", "-interaction=nonstopmode", "-outdir=build", "main.tex"], { cwd: root, stdio: "ignore", timeout: 90_000 });
+      } catch {
+        if (!existsSync(join(root, "build", "main.pdf"))) throw new Error(`${name} did not build`);
+      }
+    }
+    const listed = await api(app, "/projects");
     const entry = listed.projects.find((p: { path: string }) => p.path.endsWith(folder));
-    await fetch(`${app.base}/api/projects/${entry.id}/state`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-nexttex-token": app.token },
-      body: JSON.stringify({ state }),
-    });
+    if (into) await api(app, `/projects/${entry.id}/folder`, { folder: folders[into] });
+    if (state !== "active") await api(app, `/projects/${entry.id}/state`, { state });
   }
+  const listed = await api(app, "/projects");
+  const opened = listed.projects.find((p: { path: string }) => p.path.endsWith("nonadiabatic-dynamics-review"));
+  await api(app, `/projects/${opened.id}/folder`, { folder: folders.Papers });
+  await tab.evaluate((open) => {
+    window.localStorage.setItem("nexttex.projects.openFolders", JSON.stringify([open]));
+    window.localStorage.setItem("nexttex.projects.view", "list");
+  }, folders.Papers);
   await tab.getByTestId("switch-project").click();
   await tab.getByText("Projects", { exact: true }).waitFor();
   await tab.getByTestId("view-archived").waitFor();
@@ -182,10 +219,21 @@ for (const theme of ["light", "dark"] as const) {
     await dress(tab, theme, 1280, 800);
     await expect(tab.locator(".cm-editor")).toBeVisible({ timeout: 30_000 });
     await toProjects(tab, app, home);
-    // One row under the pointer, so its actions show.
-    await tab.getByTestId("project-row").first().hover();
+    // One row inside the open folder under the pointer, so its actions show.
+    await tab.getByTestId("folder").getByTestId("project-row").first().hover();
     await tab.waitForTimeout(300);
     await tab.screenshot({ path: shot(`projects-${theme}`) });
+
+    // The same projects as tiles, every first page drawn and nothing under
+    // the pointer.
+    await tab.getByTestId("layout-tiles").click();
+    await tab.mouse.move(2, 2);
+    await expect(tab.getByTestId("project-tile").first()).toBeVisible();
+    await expect.poll(async () => tab.getByTestId("tile-page").evaluateAll(
+      (imgs) => imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0),
+    ), { timeout: 60_000 }).toBe(true);
+    await tab.waitForTimeout(300);
+    await tab.screenshot({ path: shot(`tiles-${theme}`) });
   });
 
   test(`the settings sheet, ${theme}`, async ({ tab }) => {
