@@ -589,6 +589,17 @@ OpenAI provider against OpenAI itself.
       matters on a smaller machine, where `malloc_trim` after a big build
       is the first thing to measure.
 
+- [ ] **The comments pane's dispatch once failed inside CodeMirror.** On
+      6 December 2026 `setComments` threw "Cannot destructure property
+      'tile' of 'o.pop(...)'" from `TilePointer.advance` in
+      `@codemirror/view` 6.43.11: the update walked past the end of a
+      layout tree shorter than the document. The marks are clamped to the
+      document, so they cannot cause it; an earlier update that failed half
+      way can, and that failure went only to the console. No release up to
+      6.44.3 names it and it did not reproduce. The `editor` kind now
+      records what CodeMirror catches; revisit when a review finds one
+      before a recurrence.
+
 - [ ] **The copy-editing check rereads every file at each lint.** Since
       13 December 2026 a call is 0.21 s on the thesis and 0.42 s on a
       1.2 MB paper, most of it the compound pass's walk over every word.

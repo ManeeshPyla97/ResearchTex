@@ -21,7 +21,9 @@
  *  failed send cannot record an error that schedules another send.
  */
 
-export type Kind = "error" | "rejection" | "boundary" | "api";
+/** `editor` is what CodeMirror caught, through `editorExceptions` in
+ *  `panes/editor-setup.ts`. */
+export type Kind = "error" | "rejection" | "boundary" | "api" | "editor";
 
 export type Recorded = { at: string; kind: Kind; message: string; stack: string };
 

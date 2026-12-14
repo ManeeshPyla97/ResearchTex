@@ -47,6 +47,7 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { foldEnclosing, latexFolding } from "../folds";
+import { record } from "../errors";
 import { tags } from "@lezer/highlight";
 import type { StreamParser } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
@@ -729,8 +730,22 @@ function renameKey(onSymbol: OnSymbol): Extension {
   }]);
 }
 
+/** CodeMirror catches what a plugin, a listener or its own update throws
+ *  and, with no sink, only prints it to the console, where no review ever
+ *  sees it. On 6 December 2026 the comments pane's dispatch failed inside
+ *  the view's update, walking past the end of a layout tree shorter than
+ *  the document, which is what an earlier update that failed half way
+ *  leaves; that earlier failure went to the console. The sink sends it to
+ *  the diagnostics log as `editor`, and still prints it. */
+export const editorExceptions = EditorView.exceptionSink.of((exception: unknown) => {
+  const error = exception instanceof Error ? exception : null;
+  record("editor", error ? error.message : exception, error?.stack ?? "");
+  console.error("CodeMirror plugin crashed:", exception);
+});
+
 function base(): Extension[] {
   return [
+    editorExceptions,
     keymapCompartment.of([]),
     commentCompartment.of([]),
     swapCompartment.of([]),
