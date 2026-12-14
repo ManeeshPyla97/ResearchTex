@@ -263,10 +263,9 @@ async def serve(settings: Settings) -> None:
 
     async def keep_beating() -> None:
         """The heartbeat, every minute while serving; see nexttex/lifeline.py."""
-        life = lifeline.current
-        while life is not None and not any(server.should_exit for server in servers):
-            life.beat()
-            await asyncio.sleep(lifeline.EVERY)
+        await lifeline.keep_beating(
+            lifeline.current, lambda: any(server.should_exit for server in servers),
+        )
 
     async def say_when_answering() -> None:
         while not all(server.started for server in servers):

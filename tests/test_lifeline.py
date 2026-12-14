@@ -56,6 +56,58 @@ def test_the_end_is_marked_once_and_the_beat_stops_after_it(tmp_path):
     assert json.loads((tmp_path / lifeline.FILE).read_text())["stopped"] == "restarting for an update"
 
 
+def test_the_beat_is_written_off_the_event_loop(tmp_path):
+    # Its fsync held every request for 2.2 s on a loaded host in December
+    # 2026 while it ran on the loop.
+    import asyncio
+    import threading
+
+    life = lifeline.Lifeline(tmp_path)
+    seen: list[int] = []
+    beat = life.beat
+    life.beat = lambda: (seen.append(threading.get_ident()), beat())
+
+    async def main():
+        await lifeline.keep_beating(life, lambda: len(seen) >= 2, every=0)
+        return threading.get_ident()
+
+    loop_thread = asyncio.run(main())
+    assert len(seen) == 2 and loop_thread not in seen
+    assert "alive" in json.loads((tmp_path / lifeline.FILE).read_text())
+
+
+def test_a_beat_caught_mid_write_never_lands_after_the_goodbye(tmp_path, monkeypatch):
+    # With the beat on a thread, one that had passed its check could write
+    # after `stopped`, and the next start would report a server that never
+    # said goodbye.
+    import threading
+
+    life = lifeline.Lifeline(tmp_path)
+    writing, release = threading.Event(), threading.Event()
+    real = lifeline.write_atomically
+
+    def slow(target, data, *args, **kwargs):
+        if "stopped" not in data:
+            writing.set()
+            release.wait(5)
+        return real(target, data, *args, **kwargs)
+
+    monkeypatch.setattr(lifeline, "write_atomically", slow)
+    beating = threading.Thread(target=life.beat)
+    beating.start()
+    assert writing.wait(5)
+    stopping = threading.Thread(target=life.stopped, args=("exited",))
+    stopping.start()
+    stopping.join(0.2)
+    assert stopping.is_alive()          # the goodbye waits for the beat
+    release.set()
+    beating.join(5)
+    stopping.join(5)
+    assert json.loads((tmp_path / lifeline.FILE).read_text())["stopped"] == "exited"
+    life.beat()
+    assert json.loads((tmp_path / lifeline.FILE).read_text())["stopped"] == "exited"
+
+
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))

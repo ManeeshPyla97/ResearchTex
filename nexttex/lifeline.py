@@ -20,6 +20,7 @@ the machine rather than leaving NextTex under suspicion.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -30,6 +31,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 from . import diag
 from .atomic import write_atomically
@@ -183,26 +185,45 @@ class Lifeline:
         self.started = time.time()
         self.version = version
         self.ended = False
+        # The beat is written from a worker thread, since its fsync held the
+        # event loop for 2.2 s on a loaded host in December 2026. A beat
+        # that had passed its check could then land after the goodbye and
+        # wipe it, and the next start would report a server that stopped
+        # without saying why. The check and the write are one step for
+        # both, so the goodbye is always the last thing written. Reentrant,
+        # because a signal can call `stopped` on a thread already beating.
+        self._lock = threading.RLock()
 
     def beat(self) -> None:
-        if self.ended:
-            return
-        _write(self.state, {
-            "pid": os.getpid(), "version": self.version,
-            "started": self.started, "alive": time.time(),
-        })
+        with self._lock:
+            if self.ended:
+                return
+            _write(self.state, {
+                "pid": os.getpid(), "version": self.version,
+                "started": self.started, "alive": time.time(),
+            })
 
     def stopped(self, why: str) -> None:
         """Mark the end, once, with the reason this process saw."""
-        if self.ended:
-            return
-        self.ended = True
-        diag.event("stopped", why=why, pid=os.getpid(), version=self.version,
-                   up_s=round(time.time() - self.started))
-        _write(self.state, {
-            "pid": os.getpid(), "version": self.version,
-            "started": self.started, "alive": time.time(), "stopped": why,
-        })
+        with self._lock:
+            if self.ended:
+                return
+            self.ended = True
+            diag.event("stopped", why=why, pid=os.getpid(), version=self.version,
+                       up_s=round(time.time() - self.started))
+            _write(self.state, {
+                "pid": os.getpid(), "version": self.version,
+                "started": self.started, "alive": time.time(), "stopped": why,
+            })
+
+
+async def keep_beating(life: Lifeline | None, done: Callable[[], bool], every: float = EVERY) -> None:
+    """Beat every `every` seconds until `done()`, each beat on a worker
+    thread: the write ends in an fsync of the state folder, which held
+    every request for 2.2 s on a loaded host when it ran on the loop."""
+    while life is not None and not done():
+        await asyncio.to_thread(life.beat)
+        await asyncio.sleep(every)
 
 
 #: The running server's, once `run.py` has made it, so the restart route
