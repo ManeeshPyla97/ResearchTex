@@ -85,6 +85,7 @@ from nexttex.project import (
     FOLDER_ID, FolderRefused,
 )
 from nexttex.symbols import walk_project
+from nexttex import first_page
 from nexttex import bibcheck, bibfix, bundle, consistency, deps, figures, published, reply, export, lint_explain, prompts, search, texstyles, updates, usage, venues
 from nexttex.install.ui import child_env
 from server.session import CLOSED, DocumentState, ProjectSession, spawn
@@ -2846,6 +2847,36 @@ async def list_projects():
     }
 
 
+# At most two first pages are drawn at once: the tile view asks for every
+# project's at the same moment, and forty `pdftocairo`s together would hold
+# the machine for the time it takes one to draw them all.
+_PAGE_DRAWS = asyncio.Semaphore(2)
+
+
+@app.get("/api/projects/{project_id}/first-page")
+async def project_page(project_id: str, request: Request):
+    """The top of a project's first page, as a PNG, for its tile.
+
+    Drawn from the last build and kept per install, so an unchanged PDF is
+    a file served from disk (`nexttex/first_page.py`). 404 says why there
+    is no picture, nothing built yet or no `pdftocairo`, so the tile can
+    say which."""
+    root = REGISTRY.path_for(project_id)
+    if root is None:
+        raise HTTPException(404, "unknown project")
+    if not root.is_dir():
+        raise HTTPException(404, first_page.NOTHING_BUILT)
+    async with _PAGE_DRAWS:
+        picture, why = await asyncio.to_thread(first_page.picture, root, project_id)
+    if picture is None:
+        raise HTTPException(404, why)
+    etag = f'W/"{picture.stem}"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    return FileResponse(picture, media_type="image/png",
+                        headers={"ETag": etag, "Cache-Control": "no-cache"})
+
+
 @app.post("/api/projects")
 async def add_project(path: str = Body(..., embed=True)):
     try:
@@ -2979,6 +3010,7 @@ async def forget_project(project_id: str):
     # Registry removal does not depend on the project being open: the
     # projects most likely to be removed are the ones nobody has opened.
     REGISTRY.remove(root)
+    first_page.forget(project_id)
     return {"ok": True}
 
 
