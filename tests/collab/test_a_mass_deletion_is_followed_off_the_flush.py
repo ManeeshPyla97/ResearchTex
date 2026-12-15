@@ -72,7 +72,11 @@ async def test_a_hundred_deletions_leave_the_loop_turning(tmp_path, monkeypatch)
     done = True
     await ticker
 
-    assert max(gaps) < 0.5, f"the loop was held for {max(gaps):.2f} s"
+    # Following them inline holds the loop for 2 s; off the flush the
+    # longest turn is about 0.1 s here, three of the slow moves. The limit
+    # sits between, at 1 s, since a CI runner once took 0.68 s for a turn
+    # that is 0.1 s on dak-n4 and the 0.5 s it used to be failed the run.
+    assert max(gaps) < 1.0, f"the loop was held for {max(gaps):.2f} s"
     for _ in range(3):
         bob.store.flush()
         bob.store.adopt()
