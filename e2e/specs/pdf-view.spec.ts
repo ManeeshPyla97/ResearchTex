@@ -154,7 +154,9 @@ test("two pages sit side by side", async ({ app, project, tab }) => {
   // SyncTeX both ways on the right-hand page.
   await tab.locator(".cm-content").getByText("The second page.", { exact: true }).click();
   await tab.keyboard.press("Control+Enter");
-  const mark = tab.locator(".nx-page").nth(1).locator(".nx-flash");
+  // The first of them: a lookup flashes every place SyncTeX names, and a
+  // line can be several, which made this a strict-mode failure.
+  const mark = tab.locator(".nx-page").nth(1).locator(".nx-flash").first();
   await expect(mark).toBeVisible({ timeout: 20_000 });
   await tab.keyboard.press("Control+Home");
   const word = await tab.evaluate(() => {
