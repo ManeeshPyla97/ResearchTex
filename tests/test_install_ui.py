@@ -26,6 +26,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from nexttex.install import ui  # noqa: E402
 
 
+def _drain(parent: int) -> str:
+    """Everything the console wrote to the pty, not the first read of it.
+
+    One `read` of a pty's parent end returns what the line discipline has
+    passed on so far, which can stop short of what was written: a failed
+    step's last lines, drawn after its cross, were missing from one run in
+    ten, and the test failed with the cross and nothing under it.
+    """
+    os.set_blocking(parent, False)
+    seen = ""
+    try:
+        while True:
+            chunk = os.read(parent, 65536)
+            if not chunk:
+                break
+            seen += chunk.decode("utf-8", "replace")
+    except (BlockingIOError, OSError):
+        pass
+    return seen
+
+
 def quiet_console(log: Path | None = None) -> ui.Console:
     return ui.Console(stream=io.StringIO(), plain=True, log=log)
 
@@ -99,11 +120,7 @@ def test_with_a_terminal_the_line_is_redrawn_in_place(monkeypatch):
         assert console.animate is True
         console.run("Installing", ["sh", "-c", "echo one; sleep 0.3; echo two"])
         stream.flush()
-        os.set_blocking(parent, False)
-        try:
-            seen = os.read(parent, 65536).decode("utf-8", "replace")
-        except BlockingIOError:
-            seen = ""
+        seen = _drain(parent)
     finally:
         os.close(parent)
     assert "\r" in seen, "an animated run never redrew its line"
@@ -124,11 +141,7 @@ def test_on_a_terminal_a_failed_step_leaves_its_last_lines_under_the_cross(monke
                     "echo 'tlmgr itself needs to be updated.'; echo; "
                     "echo '  tlmgr update --self'; exit 1"])
         stream.flush()
-        os.set_blocking(parent, False)
-        try:
-            seen = os.read(parent, 65536).decode("utf-8", "replace")
-        except BlockingIOError:
-            seen = ""
+        seen = _drain(parent)
     finally:
         os.close(parent)
     settled = seen.rsplit("Adding biber", 1)[-1]
@@ -276,11 +289,7 @@ def test_the_output_is_truncated_to_the_width_of_the_terminal(monkeypatch):
         console = ui.Console(stream=stream)
         console.run("Installing", ["sh", "-c", f"echo {'x' * 400}; sleep 0.3"])
         stream.flush()
-        os.set_blocking(parent, False)
-        try:
-            seen = os.read(parent, 262144).decode("utf-8", "replace")
-        except BlockingIOError:
-            seen = ""
+        seen = _drain(parent)
     finally:
         os.close(parent)
     assert seen, "nothing was drawn"
