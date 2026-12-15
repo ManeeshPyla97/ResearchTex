@@ -381,16 +381,23 @@ OpenAI provider against OpenAI itself.
 
 ### Known gaps, with a cost somebody will eventually pay
 
-- [ ] **Opening a project walks its files on the event loop.**
-      `CollabStore.adopt` lists the project from the loop at every
-      session open and every watch start. On a laptop whose projects
-      live on an rclone mount of OneDrive a cold listing was about 7 s
-      a project (14 December 2026), so a server starting six projects
-      pauses that long for each. The watch start no longer costs this,
-      since its own listing in a thread warms the cache first. It is
-      short of the minute that drops a collaborator's link, so the walk
-      was left on the loop. Move it to a thread if a slow mount makes it
-      worse.
+- [ ] **Opening a project still reads its files from the event loop.**
+      The folders are listed in a thread first, so on a slow mount the
+      reads meet rclone's cache, but the reads themselves, `adopt`'s walk
+      among them, stay on the loop, as a session's documents must. The
+      `project-open` lines in `diagnostics.log` time both halves; if the
+      opening half is still long on a cold mount, the walk is the next
+      thing to split into a part read in a thread and a part folded on the
+      loop.
+- [ ] **Only the start and the open route list a project first.** Every
+      other route that opens a project on demand, through `session_for`,
+      still opens it cold on the loop. On a slow mount that is the same
+      pause as before, for a request that reached a project nobody had
+      opened since the start, which is rare enough to leave for now.
+- [ ] **The start lists and opens shared projects one at a time.** Six
+      projects on a cold mount make the last one wait for all the others
+      before its collaborators can reach it. Listing them together, and
+      opening each as its list finishes, would shorten that.
 - [ ] **`paper-pdfs.spec.ts` "without hyperref the page menu offers the
       entry's paper" fails about one run in eight.** Seen on dak-n4 on
       14 December 2026, with and without that day's watcher change: the

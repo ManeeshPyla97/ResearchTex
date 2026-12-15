@@ -250,6 +250,8 @@ async def _start_background() -> None:
     _BACKGROUND.append(asyncio.create_task(_reap_idle()))
     if SETTINGS.host:
         await _serve_host(True)
+    global REJOIN_PASSES
+    REJOIN_PASSES = 0
     _BACKGROUND.append(asyncio.create_task(_rejoin_shared_projects()))
     _BACKGROUND.append(asyncio.create_task(_warm_the_agent()))
     _BACKGROUND.append(asyncio.create_task(_settle_an_update()))
@@ -321,18 +323,83 @@ async def _rejoin_shared_projects() -> None:
     private project still costs nothing and contacts nothing.
     """
     await asyncio.sleep(0.5)          # let the sockets bind first
-    for entry in REGISTRY.list():
+    # The disk is read in a thread and each project's folders listed there
+    # before it is opened on the loop, which cannot be moved: a session's
+    # documents belong to the thread that made them. On a laptop whose
+    # projects lived on an rclone mount of OneDrive, opening six shared
+    # projects from a cold cache held the loop for 502 s, every page and
+    # every collaborator waiting (15 December 2026); listed first, the
+    # open meets folders rclone has just fetched.
+    for entry in await asyncio.to_thread(REGISTRY.list):
         if entry.get("missing"):
             continue
         root = Path(entry["path"])
-        if not (root / ".nexttex" / "collab" / "share.json").is_file():
+        shared = root / ".nexttex" / "collab" / "share.json"
+        if not await asyncio.to_thread(shared.is_file):
             continue
         try:
-            session_for(Project.open(root).id, quiet=_is_kept(root))
+            await _open_listed(root, quiet=_is_kept(root))
         except Exception:
             # A project that has been moved or deleted since. The projects
             # screen already says so; this is not the place to complain.
             continue
+    global REJOIN_PASSES
+    REJOIN_PASSES += 1
+
+
+#: How many times the start's pass over the shared projects has finished,
+#: so a test can wait for the app's own pass before making its own.
+REJOIN_PASSES = 0
+
+
+def _list_project_folders(root: Path) -> int:
+    """Read what opening a project reads first, and count the folders.
+
+    Run in a thread before a project is opened on the loop. Opening walks
+    the project's tree, sniffing the head of each file whose name does not
+    say whether it is text, and reads its `.nexttex/` state, all from the
+    loop; on a mount that fetches a listing over the network the first
+    read of each folder is a round trip. So this runs the same `tree()`,
+    with the same skips, which fills the sniffing cache as well as the
+    mount's, and then lists `.nexttex`, which the tree leaves out. A
+    project that cannot be read is left for the open to report.
+    """
+    count = 0
+
+    def folders(node: dict) -> int:
+        return sum(
+            1 + folders(child) for child in node.get("children") or []
+            if child.get("type") == "dir"
+        )
+
+    try:
+        count = 1 + folders(Project.open(root).tree())
+        for _here, _subs, _files in os.walk(root / ".nexttex"):
+            count += 1
+    except Exception:
+        pass
+    return count
+
+
+async def _open_listed(root: Path, **options) -> ProjectSession:
+    """Open a project after listing its folders in a thread.
+
+    A project already open is handed back as it is. The time each half
+    took goes to the diagnostics log, so a slow open says which half.
+    """
+    project_id = id_for(root)
+    if project_id in SESSIONS:
+        return session_for(project_id, **options)
+    started = time.monotonic()
+    folders = await asyncio.to_thread(_list_project_folders, root)
+    listed = time.monotonic()
+    session = session_for(project_id, **options)
+    diag.event(
+        "project-open", project=project_id, folders=folders,
+        listed_ms=round((listed - started) * 1000),
+        opened_ms=round((time.monotonic() - listed) * 1000),
+    )
+    return session
 
 
 #: How long a file read empty over a document that is not waits before it
@@ -3455,7 +3522,12 @@ async def open_project(project_id: str):
     # loop as well.  The bench measured it at 125 ms on a thesis, every open,
     # during which no other request could be served and no autosave, event
     # stream or collaborator socket could make progress.
-    session = session_for(project_id)
+    root = REGISTRY.path_for(project_id) if project_id not in SESSIONS else None
+    if root is not None:
+        # Listed in a thread first; see `_open_listed`.
+        session = await _open_listed(Path(root))
+    else:
+        session = session_for(project_id)
     REGISTRY.touch(session.project.root)
     # Opening is the one rule and the way back: an archived project that
     # turns out to be live, or one fished out of the trash, is active

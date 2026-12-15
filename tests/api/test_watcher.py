@@ -244,3 +244,35 @@ def test_an_outside_edit_before_the_watch_exists_is_folded(
     versions = client.get(f"/api/projects/{project['id']}/history",
                           params={"path": "references.bib"}).json()["versions"]
     assert versions and versions[0]["why"] == "changed outside NextTex", versions
+
+
+def test_a_file_removed_in_a_terminal_is_called_deleted_within_seconds(
+    client, opened, project_dir,
+):
+    """Through the real watch, not `ingest` called by hand: a laptop on
+    4.55.1 took 107 s to tell the desktop that a file had gone, where it
+    had taken four on the release before."""
+    project_id = opened["id"]
+    assert _wait(lambda: project_id in server_main.WATCHING, 5.0)
+    session = server_main.SESSIONS[project_id]
+    spare = project_dir / "spare.tex"
+    spare.write_text("Spare.\n", encoding="utf-8")
+
+    def seen():
+        async def look():
+            return session.collab.file_id_for("spare.tex")
+        return client.portal.call(look)
+
+    assert _wait(lambda: seen() is not None, 5.0), "the file was never seen"
+    file_id = seen()
+
+    def trashed() -> bool:
+        async def look():
+            return bool(session.collab.files[file_id].get("trashed"))
+        return client.portal.call(look)
+
+    assert not trashed()
+    spare.unlink()
+    started = time.monotonic()
+    assert _wait(trashed, 10.0), "the file was never called deleted"
+    assert time.monotonic() - started < 5.0
