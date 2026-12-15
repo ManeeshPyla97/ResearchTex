@@ -406,6 +406,12 @@ OpenAI provider against OpenAI itself.
       failure first; that locator now takes the first mark. Something
       about this machine changed what SyncTeX answers, and nothing in CI
       runs the spec, so it needs a look on the machine itself.
+- [ ] **`submit.spec.ts` "the panel lists what a venue would send
+      back" fails four runs in six on dak-n4.** Seen on 14 December 2026
+      on 9eae651 as well: the panel's rows carry no `page 2: ` line, only
+      the source-line findings. Likely the same change on this machine as
+      the side-by-side spec above, since both read where things land on
+      the page; nothing in CI runs it.
 - [ ] **An older NextTex that writes the projects list drops each
       project's folder.** Folders are kept in `folders.json`, and a
       project names its folder in `projects.json`, which a NextTex before
