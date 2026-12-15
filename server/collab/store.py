@@ -1594,6 +1594,11 @@ class CollabStore:
         except OSError:
             pass
 
+    def walked_mtimes(self) -> dict[str, float]:
+        """Each file's modification time at the last walk, `adopt`'s,
+        by path. A copy: the next walk replaces the store's own."""
+        return dict(self._mtimes)
+
     def _not_utf8(self, relative: str, size: int) -> bool:
         """Whether a file the tree calls text is not UTF-8, so a share
         carries its bytes rather than an empty document. Asked once per

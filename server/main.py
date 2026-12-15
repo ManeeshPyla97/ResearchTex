@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 import zipfile
@@ -105,12 +106,9 @@ diag.gauges.update({
 # One folder-read per project at a time.  A second would race the first
 # over the same .bib file for no benefit -- the network is the bottleneck.
 LIBRARY_JOBS: dict[str, Scan] = {}
-# Stop events for the running file watch.  Setting one makes the watcher
-# restart against the current set of open projects.
-WATCH_RESTART: list[asyncio.Event] = []
-#: Set by `_restart_watch` while the watcher is idle with nothing to watch,
-#: so a project opened into an idle watcher is watched at once rather than
-#: after the second the idle loop used to sleep.
+#: Set by `_restart_watch` when a project opens, closes or moves, so the
+#: watcher matches its watches to the open projects at once rather than
+#: after the second its idle loop used to sleep.
 WATCH_WAKE: asyncio.Event | None = None
 SETTINGS = Settings.load()
 REGISTRY = Registry()
@@ -539,127 +537,311 @@ async def _fold_tick(session: ProjectSession, paths: set[str]) -> None:
     await asyncio.to_thread(record)
 
 
+#: Linux's inotify watches one folder, never a tree, so a recursive watch
+#: there is a walk that adds a watch to every folder under the root, and
+#: watchfiles makes that walk while holding the interpreter lock: nothing
+#: else in the server runs until it ends, whichever thread starts it. On a
+#: local disk that is milliseconds. On a laptop whose projects live on an
+#: rclone mount of OneDrive each folder is a round trip, and the walk over
+#: six projects took eleven minutes, in which no page loaded and every
+#: collaborator's link went silent and was dropped (14 December 2026).
+#: So on Linux the watcher lists the folders itself, in a thread, leaving
+#: out what it would ignore anyway, and watches each one on its own.
+#: Windows and macOS watch a tree natively and keep the recursive watch.
+_WATCH_LISTS_FOLDERS = sys.platform.startswith("linux")
+
+
+def _folders_to_watch(root: Path, build_dir: str) -> list[Path]:
+    """The folders under `root` whose changes the watcher would report.
+
+    Not the ones whose changes it drops anyway: `.nexttex/`, `.git/` and
+    the build folder at the top, and every `ignored_directory` at any
+    depth. Those held almost all of the folders: on the machine this was
+    written on, 1,622 of six projects' folders became 135, `.git/objects`
+    and `.nexttex/history` being most of the rest. A linked folder is
+    followed, as the tree follows it, and a link back into a folder
+    already listed is not, or a loop would never end. Run in a thread.
+    """
+    skipped_at_top = {".nexttex", ".git", build_dir}
+    folders: list[Path] = []
+    seen: set[str] = set()
+    for here, subs, _files in os.walk(root, followlinks=True):
+        try:
+            real = os.path.realpath(here)
+        except OSError:
+            real = here
+        if real in seen:
+            subs[:] = []
+            continue
+        seen.add(real)
+        folders.append(Path(here))
+        top = Path(here) == root
+        subs[:] = [
+            name for name in subs
+            if not (top and name in skipped_at_top)
+            and not ignored_directory(Path(here) / name)
+        ]
+    return folders
+
+
+class _FolderWatch:
+    """A watchfiles watch of one project's folders, in a thread of its own.
+
+    The thread lists the folders, see `_folders_to_watch`, builds the watch
+    and runs it, and says what happens by putting `(kind, watch, payload)`
+    on the project's queue: `ready` once the watch exists, `changes` with a
+    set of changes, `gone` if the folder is not there, and `ended` with the
+    error, if any, when it stops.
+
+    A thread of its own rather than `awatch`, for two reasons. `awatch`
+    holds one of anyio's worker threads, forty for the whole server and
+    shared with file responses, for as long as it watches, and a watch per
+    open project would take a host's share of them. And `awatch` builds
+    its watch at its first step, so nothing outside it could tell when the
+    watch existed; `ready` here is the watch's first answer, which it gives
+    within `rust_timeout` even with nothing to report.
+    """
+
+    def __init__(self, root: Path, build_dir: str, queue: asyncio.Queue) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._queue = queue
+        self._stop = threading.Event()
+        threading.Thread(
+            target=self._run, args=(root, build_dir),
+            name=f"nexttex-watch {root.name}", daemon=True,
+        ).start()
+
+    def close(self) -> None:
+        self._stop.set()
+
+    def _say(self, kind: str, payload=None) -> None:
+        with contextlib.suppress(RuntimeError):  # the loop closed first
+            self._loop.call_soon_threadsafe(self._queue.put_nowait, (kind, self, payload))
+
+    def _run(self, root: Path, build_dir: str) -> None:
+        from watchfiles import watch
+
+        error: BaseException | None = None
+        try:
+            if _WATCH_LISTS_FOLDERS:
+                folders = _folders_to_watch(root, build_dir)
+            else:
+                folders = [root] if root.is_dir() else []
+            if not folders or folders[0] != root:
+                self._say("gone")
+                return
+            told = False
+            for changes in watch(
+                *folders, step=120, debounce=300, stop_event=self._stop,
+                rust_timeout=200, yield_on_timeout=True, raise_interrupt=False,
+                recursive=not _WATCH_LISTS_FOLDERS,
+            ):
+                if not told:
+                    told = True
+                    self._say("ready")
+                if changes:
+                    self._say("changes", changes)
+        except Exception as failed:
+            error = failed
+        self._say("ended", error)
+
+
+#: The open projects whose watch is in place, by id, each with the event
+#: that stops it. A test waits on this to know a project is being watched.
+WATCHING: dict[str, asyncio.Event] = {}
+
+
 async def _watch_projects() -> None:
-    """Tell the browser when files change underneath it.
+    """Keep one file watch for each open project.
+
+    One watch per project rather than one over every root: opening or
+    closing any project used to stop the single watch and start it again
+    over all of them, so each of six projects joined in a row walked all
+    six again. Now a project's watch starts when it opens and stops when
+    it closes, and the others carry on. This loop only matches the
+    watches to `SESSIONS`, woken by `_restart_watch`.
+    """
+    global WATCH_WAKE
+    WATCH_WAKE = asyncio.Event()
+    running: dict[str, tuple[ProjectSession, Path, asyncio.Task]] = {}
+    try:
+        while True:
+            WATCH_WAKE.clear()
+            wanted = {
+                project_id: (session, Path(session.project.root))
+                for project_id, session in list(SESSIONS.items())
+            }
+            for project_id, (session, root, task) in list(running.items()):
+                # A watch that ended on its own, its folder gone, is left
+                # ended: the session is closing, and starting it again
+                # would only find the folder gone again, as fast as the
+                # loop could turn.
+                if wanted.get(project_id) != (session, root):
+                    stop = WATCHING.pop(project_id, None)
+                    if stop is not None:
+                        stop.set()
+                    task.cancel()
+                    del running[project_id]
+            for project_id, (session, root) in wanted.items():
+                if project_id not in running:
+                    task = asyncio.create_task(_watch_one(session, root))
+                    running[project_id] = (session, root, task)
+            await WATCH_WAKE.wait()
+    finally:
+        for project_id, (_session, _root, task) in running.items():
+            stop = WATCHING.pop(project_id, None)
+            if stop is not None:
+                stop.set()
+            task.cancel()
+
+
+async def _watch_one(session: ProjectSession, root: Path) -> None:
+    """Tell the browser when files change underneath one project.
 
     An external edit -- a git pull, a checkout, the user's own editor -- has
     to reach the open tab, or it will save over changes it never saw.  Our
     *own* writes must not: the browser would then be told to reload the
     buffer it just sent us, discarding whatever was typed in the meantime.
-    """
-    from watchfiles import awatch
 
-    global WATCH_WAKE
-    WATCH_WAKE = asyncio.Event()
-    while True:
-        roots = []
-        watched = []
-        for session in list(SESSIONS.values()):
-            root = Path(session.project.root)
-            if root.is_dir():
-                roots.append(root)
-                watched.append(session)
-            else:
-                # A folder that went while nothing was watching it. Never
-                # handed to the watcher: `awatch` refuses to start on a
-                # path that is not there, and the retry below then failed
-                # once a second for every other project as well.
+    On Linux the watch is of a list of folders, see `_folders_to_watch`,
+    and a list does not grow by itself. A folder that appears starts a
+    second watch over a new list while the first goes on reporting, and
+    the second takes over once it is in place, so no moment is unwatched;
+    the new folders are then folded as the tick that saw them would have
+    been, which catches what was written into them meanwhile.
+    """
+    from watchfiles import Change
+
+    project_id = session.project.id
+    queue: asyncio.Queue = asyncio.Queue()
+    stop = asyncio.Event()
+    current = _FolderWatch(root, session.project.config.build_dir, queue)
+    pending: _FolderWatch | None = None
+    # Folders that appeared since the list `current` watches was made, and
+    # those of them that appeared before `pending`'s list was begun.
+    grown: set[str] = set()
+    asked: set[str] = set()
+
+    async def tell(paths: set[str]) -> None:
+        if paths and SESSIONS.get(project_id) is session:
+            await _fold_tick(session, paths)
+            await session.events.publish(
+                {"type": "files_changed", "paths": sorted(paths)}
+            )
+
+    try:
+        while True:
+            kind, watch, payload = await queue.get()
+            if watch is not current and watch is not pending:
+                continue  # one already closed, still draining
+            if kind == "gone":
+                if watch is pending:
+                    pending = None
+                    continue
+                # A folder that went while nothing was watching it.
                 session.note_root_lost()
-        if not roots:
-            # Woken by `_restart_watch` rather than by a timer: a project
-            # opened into an idle watcher used to go unwatched for up to a
-            # second, and a file written in that second was never adopted.
-            WATCH_WAKE.clear()
-            with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(WATCH_WAKE.wait(), 1.0)
-            continue
-        stop = asyncio.Event()
-        WATCH_RESTART.append(stop)
-        # What appeared between a session opening and this watch starting.
-        # `adopt()` at the session's opening is before the gap, and the
-        # watcher reports only what happens after it.
-        await _adopt_what_appeared(watched)
-        try:
-            # `step` is the poll interval; `debounce` is the window over which
-            # changes are coalesced, and its default of 1600 ms would make an
-            # external edit take nearly two seconds to appear.
-            async for changes in awatch(
-                *roots, step=120, debounce=300, recursive=True, stop_event=stop
-            ):
-                touched: dict[str, set[str]] = {}
-                for _change, raw in changes:
-                    path = Path(raw)
-                    for session in SESSIONS.values():
-                        root = session.project.root
-                        if path == root:
-                            # The folder itself. A move reports only this,
-                            # with no word about the files inside it, and
-                            # a removal reports it beside them.
-                            if not root.is_dir():
-                                session.note_root_lost()
-                            continue
-                        if root not in path.parents:
-                            continue
-                        # Build output and our own state churn constantly and
-                        # are not the user's files.
-                        rel = path.relative_to(root)
-                        if rel.parts and rel.parts[0] in {
-                            session.project.config.build_dir, ".nexttex", ".git"
-                        }:
-                            continue
-                        # And whatever the tree would not show: a virtual
-                        # environment inside the project churns thousands
-                        # of files that are nobody's writing.
-                        if under_ignored_directory(root, rel):
-                            continue
-                        if is_ours(path.name) or path.suffix in {
-                            ".nexttex-tmp", ".part", ".swp"
-                        }:
-                            continue
-                        # The agent SDK writes through its own temp files,
-                        # named like main.tex.tmp.31337.abcdef.  Announcing
-                        # those as changes tells the browser to reload a
-                        # file that has never existed.
-                        if ".tmp." in path.name or path.name.endswith("~"):
-                            continue
-                        if session.is_own_write(path):
-                            continue
-                        touched.setdefault(session.project.id, set()).add(rel.as_posix())
-                for project_id, paths in touched.items():
-                    session = SESSIONS.get(project_id)
-                    if not session:
-                        continue
-                    await _fold_tick(session, paths)
-                    await session.events.publish(
-                        {"type": "files_changed", "paths": sorted(paths)}
-                    )
-        except (asyncio.CancelledError, GeneratorExit):
-            raise
-        except Exception:
-            # Said once, not once a second. The watcher is what makes a
-            # `git pull`, an agent's write and an editor in another
-            # terminal appear in the tree, and it retried in complete
-            # silence: a project whose watch could not start looked like a
-            # project where nothing outside the app ever changes, and
-            # nothing anywhere said otherwise.
-            global _WATCHER_COMPLAINED
-            if not _WATCHER_COMPLAINED:
-                _WATCHER_COMPLAINED = True
-                log.warning(
-                    "the file watcher stopped and is retrying every second; "
-                    "changes made outside NextTex may not appear",
-                    exc_info=True,
-                )
-            await asyncio.sleep(1.0)
-        finally:
-            if stop in WATCH_RESTART:
-                WATCH_RESTART.remove(stop)
+                return
+            if kind == "ended":
+                if watch is pending:
+                    pending = None
+                    continue
+                if payload is not None:
+                    # Said once, not once a second. The watcher is what
+                    # makes a `git pull`, an agent's write and an editor in
+                    # another terminal appear in the tree, and it retried
+                    # in complete silence: a project whose watch could not
+                    # start looked like a project where nothing outside the
+                    # app ever changes, and nothing anywhere said otherwise.
+                    # The retry lists the folders again, since the usual
+                    # cause is one that went between being listed and being
+                    # watched.
+                    global _WATCHER_COMPLAINED
+                    if not _WATCHER_COMPLAINED:
+                        _WATCHER_COMPLAINED = True
+                        log.warning(
+                            "the file watcher stopped and is retrying every second; "
+                            "changes made outside NextTex may not appear",
+                            exc_info=payload,
+                        )
+                if WATCHING.get(project_id) is stop:
+                    del WATCHING[project_id]
+                await asyncio.sleep(1.0)
+                current = _FolderWatch(root, session.project.config.build_dir, queue)
+                continue
+            if kind == "ready":
+                if watch is pending:
+                    current.close()
+                    current, pending = pending, None
+                    caught, grown = asked, grown - asked
+                    await tell(caught)
+                    if grown:
+                        asked = set(grown)
+                        pending = _FolderWatch(root, session.project.config.build_dir, queue)
+                elif project_id not in WATCHING:
+                    # What appeared between the session opening and this
+                    # watch starting. `adopt()` at the session's opening is
+                    # before the gap, and a watch reports only what happens
+                    # once it exists, which it now does.
+                    await _adopt_what_appeared([session])
+                    WATCHING[project_id] = stop
+                continue
+            if watch is not current:
+                continue  # `pending` reports nothing before it is ready
+            build_dir = session.project.config.build_dir
+            touched: set[str] = set()
+            for change, raw in payload:
+                path = Path(raw)
+                if path == root:
+                    # The folder itself. A move reports only this,
+                    # with no word about the files inside it, and
+                    # a removal reports it beside them.
+                    if not root.is_dir():
+                        session.note_root_lost()
+                    continue
+                if root not in path.parents:
+                    continue
+                # Build output and our own state churn constantly and
+                # are not the user's files.
+                rel = path.relative_to(root)
+                if rel.parts and rel.parts[0] in {build_dir, ".nexttex", ".git"}:
+                    continue
+                # And whatever the tree would not show: a virtual
+                # environment inside the project churns thousands
+                # of files that are nobody's writing.
+                if under_ignored_directory(root, rel):
+                    continue
+                if (
+                    _WATCH_LISTS_FOLDERS and change == Change.added
+                    and path.is_dir() and not ignored_directory(path)
+                ):
+                    grown.add(rel.as_posix())
+                if is_ours(path.name) or path.suffix in {
+                    ".nexttex-tmp", ".part", ".swp"
+                }:
+                    continue
+                # The agent SDK writes through its own temp files,
+                # named like main.tex.tmp.31337.abcdef.  Announcing
+                # those as changes tells the browser to reload a
+                # file that has never existed.
+                if ".tmp." in path.name or path.name.endswith("~"):
+                    continue
+                if session.is_own_write(path):
+                    continue
+                touched.add(rel.as_posix())
+            await tell(touched)
+            if grown and pending is None:
+                asked = set(grown)
+                pending = _FolderWatch(root, build_dir, queue)
+    finally:
+        current.close()
+        if pending is not None:
+            pending.close()
+        if WATCHING.get(project_id) is stop:
+            del WATCHING[project_id]
 
 
 def _restart_watch() -> None:
-    """Wake the file watcher so it picks up a newly opened or closed project."""
-    while WATCH_RESTART:
-        WATCH_RESTART.pop().set()
+    """Tell the watcher that the set of open projects has changed."""
     if WATCH_WAKE is not None:
         WATCH_WAKE.set()
 
@@ -683,12 +865,29 @@ async def _adopt_what_appeared(sessions) -> None:
         try:
             collab = session.collab
             known = set(collab.files)
+            walked = collab.walked_mtimes()
             collab.adopt()
             paths: set[str] = set()
             for file_id in set(collab.files) - known:
                 record = collab.files.get(file_id)
                 if record is not None and not record.get("trashed"):
                     paths.add(str(record.get("path") or ""))
+            # A file the manifest knew, nobody had open, and something
+            # outside rewrote since the last walk: a `git pull` in the
+            # moment before the watch existed. Only new files and open
+            # documents were looked at, so such an edit reached neither
+            # the document nor the history, and the outside edits of one
+            # moment were split between this pass and the watch's first
+            # tick. By the walk's own times, against the walk before it,
+            # and not NextTex's own writes, which the watcher leaves out.
+            for relative, mtime in collab.walked_mtimes().items():
+                if relative in walked and walked[relative] != mtime:
+                    try:
+                        if session.is_own_write(session.project.resolve(relative)):
+                            continue
+                    except (OSError, ValueError):
+                        continue
+                    paths.add(relative)
             # An open document whose file is no longer what NextTex last
             # projected to it.  Not "differs from the document": the
             # document is ahead of the disk by the debounce whenever

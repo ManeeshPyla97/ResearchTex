@@ -130,9 +130,20 @@ def project(client, project_dir):
 
 @pytest.fixture
 def opened(client, project):
-    """Registered and opened, which most routes require."""
+    """Registered and opened, which most routes require.
+
+    And watched: the watch's start adopts what appeared, on the server's
+    loop, after listing the folders in a thread. A test that reached for
+    the store from its own thread in that gap met the adopt halfway, and
+    pycrdt panicked at a transaction sent to another thread.
+    """
+    import time
+
     response = client.post(f"/api/projects/{project['id']}/open")
     assert response.status_code == 200, response.text
+    deadline = time.monotonic() + 10
+    while project["id"] not in server_main.WATCHING and time.monotonic() < deadline:
+        time.sleep(0.02)
     return project
 
 

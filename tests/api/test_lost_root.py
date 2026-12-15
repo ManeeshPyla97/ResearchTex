@@ -24,11 +24,14 @@ def test_a_folder_removed_under_an_open_project_closes_it(client, opened, projec
     project_id = opened["id"]
     session = server_main.session_for(project_id)
     queue = session.events.subscribe()
-    # Open a document, so there is something a projection could write back.
-    session.collab.body(session.collab.file_id_for("main.tex"))
     # Let the watcher start watching this root before it goes: it picks a
     # newly opened project up within a second.
-    assert _wait(lambda: bool(server_main.WATCH_RESTART), 5.0)
+    assert _wait(lambda: project_id in server_main.WATCHING, 5.0)
+    # Open a document, so there is something a projection could write back.
+    # On the server's loop: the store's documents belong to it, and a call
+    # from this thread while the watch's start was adopting files panicked
+    # in pycrdt as a transaction sent to another thread.
+    client.portal.call(session.collab.body, session.collab.file_id_for("main.tex"))
     time.sleep(0.3)
 
     shutil.rmtree(project_dir)
@@ -187,10 +190,10 @@ def test_the_idle_watcher_wakes_when_a_project_opens(client, project):
 
     # With nothing open the watcher is idle and waiting on the wake event.
     assert not server_main.SESSIONS
-    assert _wait(lambda: server_main.WATCH_WAKE is not None and not server_main.WATCH_RESTART, 5.0)
+    assert _wait(lambda: server_main.WATCH_WAKE is not None and not server_main.WATCHING, 5.0)
     started = time.monotonic()
     client.post(f"/api/projects/{project['id']}/open")
-    assert _wait(lambda: bool(server_main.WATCH_RESTART), 5.0)
+    assert _wait(lambda: project["id"] in server_main.WATCHING, 5.0)
     assert time.monotonic() - started < 0.9
 
 

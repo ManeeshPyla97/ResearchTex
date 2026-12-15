@@ -381,6 +381,31 @@ OpenAI provider against OpenAI itself.
 
 ### Known gaps, with a cost somebody will eventually pay
 
+- [ ] **Opening a project walks its files on the event loop.**
+      `CollabStore.adopt` lists the project from the loop at every
+      session open and every watch start. On a laptop whose projects
+      live on an rclone mount of OneDrive a cold listing was about 7 s
+      a project (14 December 2026), so a server starting six projects
+      pauses that long for each. The watch start no longer costs this,
+      since its own listing in a thread warms the cache first. It is
+      short of the minute that drops a collaborator's link, so the walk
+      was left on the loop. Move it to a thread if a slow mount makes it
+      worse.
+- [ ] **`paper-pdfs.spec.ts` "without hyperref the page menu offers the
+      entry's paper" fails about one run in eight.** Seen on dak-n4 on
+      14 December 2026, with and without that day's watcher change: the
+      right-click menu on the entry's text never offers "Open this
+      reference" within 20 s. Playwright's retry passes it, so the check
+      stays green; worth a look before it becomes two in eight.
+- [ ] **`pdf-view.spec.ts` "two pages sit side by side" lands the
+      caret on line 9, not 11.** On dak-n4 on 14 December 2026 it passed
+      in one full check and then failed every run an hour later, on
+      9eae651 as well: a double click on "second" on the right-hand page
+      went to `Ln 9`. SyncTeX was also answering several places for the
+      line, which the spec's single-mark locator turned into a strict-mode
+      failure first; that locator now takes the first mark. Something
+      about this machine changed what SyncTeX answers, and nothing in CI
+      runs the spec, so it needs a look on the machine itself.
 - [ ] **An older NextTex that writes the projects list drops each
       project's folder.** Folders are kept in `folders.json`, and a
       project names its folder in `projects.json`, which a NextTex before
