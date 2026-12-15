@@ -404,14 +404,17 @@ OpenAI provider against OpenAI itself.
       was one 2.3 s pause after a start (15 December 2026). The laptop has
       since moved its projects to a local disk, so it was left; moving the
       call into a thread is the fix if a slow mount comes back.
-- [ ] **A deletion on the laptop took 63 s to reach the desktop on
+- [x] **A deletion on the laptop took 63 s to reach the desktop on
       4.55.1.** Three times, against 3 to 4 s on 4.55.0 the day before,
       both on the laptop's rclone mount. Each machine records the deletion
       in under a second through the real watch, on a local disk and on an
-      rclone mount made here alike, so the delay is in getting it across.
-      A minute is `SILENCE_LIMIT` in `server/collab/peers.py`, which points
-      at a link that stopped carrying anything and was only replaced when
-      the silence ran out. Worth timing again on the laptop's local disk.
+      rclone mount made here alike, so the delay was in getting it across;
+      a minute is `SILENCE_LIMIT` in `server/collab/peers.py`. Timed again
+      on 15 December 2026 with both machines on 4.55.2 and the laptop's
+      projects on a local disk: 1.8 and 1.9 s, with every link at start
+      ended as replaced or finished, none silent. The minute belonged to
+      the laptop's mount, which is gone, so this is closed; a slow mount
+      that brings it back reopens it.
 - [ ] **`paper-pdfs.spec.ts` "without hyperref the page menu offers the
       entry's paper" fails about one run in eight.** Seen on dak-n4 on
       14 December 2026, with and without that day's watcher change: the
