@@ -418,6 +418,15 @@ the TeX step in `nexttex/install/steps.py`; it has been green on all
 three runners, and the step last changed on 10 September 2026, three days
 before the last dispatch.
 
+GitHub cancels a job that has waited about fifteen minutes for a runner, and
+that painted the lane red on 7 and 21 December 2026 with neither macOS job
+ever started. `.github/workflows/install-retry.yml` looks at the latest
+scheduled run several times from Monday to Wednesday and, when every
+unsuccessful job in it never got a runner, re-runs those jobs, up to five
+attempts in all. A run with a job that did run and did not pass is left red.
+`scripts/retry_unstarted.py` holds the rule and
+`tests/test_retry_unstarted.py` tests it.
+
 The update leg installs two commits back with the login service, updates by
 hand to the previous commit with `update.sh` or `update.ps1` and expects the
 hand-over to the pulled script and a restarted service, then moves the

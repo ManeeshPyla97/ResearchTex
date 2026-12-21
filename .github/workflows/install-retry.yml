@@ -1,0 +1,40 @@
+# Ask again for the runners the weekly install run never got.
+#
+# GitHub cancels a job that has waited about fifteen minutes for a hosted
+# runner, and macOS runners run short, so the `install` workflow went red
+# twice in December 2026 with its macOS jobs never started.  This looks at
+# the latest scheduled install run and re-runs its unsuccessful jobs when
+# every one of them never started.  A job that ran and failed is left red;
+# `scripts/retry_unstarted.py` holds the rule and says why.
+#
+# On its own clock rather than on the install run finishing, because a
+# retry the moment the queue gave up would join the same queue.  Several
+# times over three days, because GitHub starts the Monday run anywhere from
+# five to seventeen hours late, and a look that finds nothing to do costs
+# seconds.
+
+name: install retry
+
+on:
+  schedule:
+    - cron: "43 3,9,15,21 * * 1-3"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: install-retry
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Re-run what never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/retry_unstarted.py
