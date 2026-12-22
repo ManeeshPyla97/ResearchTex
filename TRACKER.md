@@ -428,6 +428,12 @@ OpenAI provider against OpenAI itself.
       there, so the cause is not known. That line comes from
       `pdfimages -list` and not from SyncTeX, so it is not the
       side-by-side spec's failure of the same day. Nothing in CI runs it.
+- [ ] **Ubuntu 24.04's own TeX Live cannot build a document.** Its 2023
+      engine honours the `openin_any=p` in `LOG_ENV` (`nexttex/compile.py`)
+      and refuses the main file, which is named by its full path: every
+      build ends in "Emergency stop". Seen on 21 December 2026 in a cloud
+      container; TeX Live 2026 ignores the setting. Left because it is a
+      choice between dropping that defence and naming the file relatively.
 - [ ] **An older NextTex that writes the projects list drops each
       project's folder.** Folders are kept in `folders.json`, and a
       project names its folder in `projects.json`, which a NextTex before
