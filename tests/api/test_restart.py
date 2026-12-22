@@ -32,7 +32,7 @@ def test_reading_a_file_still_answers_after_a_restart(client, opened):
 
 
 def test_a_session_route_puts_the_project_back_in_service(client, opened):
-    """This is what killed the tab: the event stream calls `session_for`, so
+    """This is what killed the tab: the event stream calls `session_ready`, so
     while that 404'd for a closed project the EventSource retried a 404
     every two seconds forever with nothing on screen saying so."""
     restart(opened["id"])
@@ -46,7 +46,7 @@ def test_the_event_stream_opens_a_project_like_every_other_route():
     import inspect
 
     source = inspect.getsource(server_main.events)
-    assert "session_for(" in source
+    assert "session_ready(" in source
 
 
 def test_the_history_of_a_file_survives_a_restart(client, opened, project_dir):

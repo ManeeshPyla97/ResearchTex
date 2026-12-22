@@ -389,21 +389,28 @@ OpenAI provider against OpenAI itself.
       opening half is still long on a cold mount, the walk is the next
       thing to split into a part read in a thread and a part folded on the
       loop.
-- [ ] **Only the start and the open route list a project first.** Every
-      other route that opens a project on demand, through `session_for`,
-      still opens it cold on the loop. On a slow mount that is the same
-      pause as before, for a request that reached a project nobody had
-      opened since the start, which is rare enough to leave for now.
+- [x] **Only the start and the open route list a project first.** Every
+      route now asks through `session_ready`, which reads a project that is
+      not open in a thread before building its session, and requests that
+      arrive together wait on one reading;
+      `tests/api/test_open_listed.py`. What the build itself reads is the
+      item above.
 - [ ] **The start lists and opens shared projects one at a time.** Six
       projects on a cold mount make the last one wait for all the others
       before its collaborators can reach it. Listing them together, and
       opening each as its list finishes, would shorten that.
-- [ ] **The projects list stats each project's folder on the loop.**
-      `/api/projects` calls `Registry.list`, which asks whether each folder
-      is there, from the event loop. On the laptop's cold rclone mount that
-      was one 2.3 s pause after a start (15 December 2026). The laptop has
-      since moved its projects to a local disk, so it was left; moving the
-      call into a thread is the fix if a slow mount comes back.
+- [x] **The projects list stats each project's folder on the loop.**
+      That was one 2.3 s pause on the laptop's cold rclone mount
+      (15 December 2026). `Registry.list` runs in a thread wherever it is
+      asked for, and so does finding a tile's folder for its first page;
+      `tests/api/test_open_listed.py`.
+- [ ] **Finding a project that is not open still stats on the loop.**
+      `Registry.path_for` and `Registry.find` resolve the path of every
+      entry before the one asked for, and the routes that act on a project
+      without opening it, state, name, folder, duplicate, relocate, forget,
+      the ZIP and git, ask them from the event loop. Each is one click
+      rather than something a page asks on its own, so they were left; the
+      same `asyncio.to_thread` is the fix.
 - [x] **A deletion on the laptop took 63 s to reach the desktop on
       4.55.1.** Three times, against 3 to 4 s on 4.55.0 the day before,
       both on the laptop's rclone mount. Each machine records the deletion

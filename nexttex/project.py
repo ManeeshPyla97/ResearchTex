@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field, asdict
@@ -1065,12 +1066,19 @@ class Registry:
         # one: `projects.json` is a list, and making it an object would
         # leave an older NextTex unable to read the projects at all.
         self.folders_path = self.path.with_name("folders.json")
+        # Held for the read or the replace of one of the two files and never
+        # for a look at a project's folder. The list is read in a thread
+        # while the loop writes, and Windows refuses to replace a file
+        # somebody has open.
+        self._files = threading.Lock()
 
     def _read(self) -> list[RegistryEntry]:
         if not self.path.exists():
             return []
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            with self._files:
+                text = self.path.read_text(encoding="utf-8")
+            raw = json.loads(text)
         except (json.JSONDecodeError, OSError):
             return []
         # Only the fields this version knows about.  A registry written by
@@ -1093,8 +1101,7 @@ class Registry:
     def _write(self, entries: list[RegistryEntry]) -> None:
         self._replace(self.path, [asdict(e) for e in entries])
 
-    @staticmethod
-    def _replace(path: Path, value: object) -> None:
+    def _replace(self, path: Path, value: object) -> None:
         # Written via a temporary file so an interrupted write cannot leave
         # the registry truncated and lose every project the user added.
         # A name of its own per write: two writers sharing one temporary
@@ -1103,7 +1110,8 @@ class Registry:
         temp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
         try:
             temp.write_text(json.dumps(value, indent=2), encoding="utf-8")
-            temp.replace(path)
+            with self._files:
+                temp.replace(path)
         finally:
             temp.unlink(missing_ok=True)
 
@@ -1114,7 +1122,9 @@ class Registry:
         that is missing or unreadable is no folders, and its projects read
         as loose: losing the grouping loses nothing else."""
         try:
-            raw = json.loads(self.folders_path.read_text(encoding="utf-8"))
+            with self._files:
+                text = self.folders_path.read_text(encoding="utf-8")
+            raw = json.loads(text)
         except (OSError, json.JSONDecodeError):
             return []
         result, seen = [], set()
@@ -1358,6 +1368,11 @@ class Registry:
             if id_for(entry.path) == project_id:
                 return Path(entry.path)
         return None
+
+    def lists(self, root: Path | str) -> bool:
+        """Whether an entry is at exactly this path, asking no disk but the
+        registry's own."""
+        return any(entry.path == str(root) for entry in self._read())
 
     def find(self, project_id: str) -> Project | None:
         for entry in self._read():

@@ -338,7 +338,8 @@ async def _rejoin_shared_projects() -> None:
         if not await asyncio.to_thread(shared.is_file):
             continue
         try:
-            await _open_listed(root, quiet=_is_kept(root))
+            kept = await asyncio.to_thread(_is_kept, root)
+            await session_ready(entry["id"], quiet=kept)
         except Exception:
             # A project that has been moved or deleted since. The projects
             # screen already says so; this is not the place to complain.
@@ -381,25 +382,68 @@ def _list_project_folders(root: Path) -> int:
     return count
 
 
-async def _open_listed(root: Path, **options) -> ProjectSession:
-    """Open a project after listing its folders in a thread.
+def _read_project(project_id: str) -> tuple[Project | None, int]:
+    """A registered project, with everything opening it reads read once.
 
-    A project already open is handed back as it is. The time each half
-    took goes to the diagnostics log, so a slow open says which half.
+    Run in a thread. The registry is asked here too: finding an entry by
+    its id resolves the path of every entry before it, which is a stat on
+    each one's disk. The folder is looked at after the listing, which can
+    take minutes on a cold mount, so the config is the one there now.
     """
-    project_id = id_for(root)
-    if project_id in SESSIONS:
-        return session_for(project_id, **options)
+    root = REGISTRY.path_for(project_id)
+    if root is None:
+        return None, 0
+    folders = _list_project_folders(root)
+    return (Project.open(root) if root.is_dir() else None), folders
+
+
+#: The projects being read and opened right now. A page that reconnects
+#: after a restart asks a project for a dozen things at once, and they
+#: wait on the one opening rather than each listing the folders.
+OPENING: dict[str, asyncio.Task] = {}
+
+
+async def session_ready(project_id: str, quiet: bool = False) -> ProjectSession:
+    """The session for a project, its disk read in a thread if it is cold.
+
+    What every route asks for. A project already open is handed back
+    without the loop turning, exactly as `session_for` does; one that is
+    not is read in a thread first, so a slow mount holds up the request
+    that wanted the project and nobody else's.
+    """
+    if project_id not in SESSIONS and project_id not in CLOSING:
+        opening = OPENING.get(project_id)
+        if opening is None:
+            opening = asyncio.create_task(_open_cold(project_id, quiet))
+            OPENING[project_id] = opening
+            opening.add_done_callback(lambda _: OPENING.pop(project_id, None))
+        # Shielded, since a browser that gives up on its request must not
+        # cancel the opening the others are waiting on.
+        await asyncio.shield(opening)
+    return session_for(project_id, quiet=quiet)
+
+
+async def _open_cold(project_id: str, quiet: bool) -> None:
+    """Read a project in a thread, then build its session on the loop.
+
+    The time each half took goes to the diagnostics log, so a slow open
+    says which half.
+    """
     started = time.monotonic()
-    folders = await asyncio.to_thread(_list_project_folders, root)
+    project, folders = await asyncio.to_thread(_read_project, project_id)
     listed = time.monotonic()
-    session = session_for(project_id, **options)
+    if project_id in SESSIONS or project_id in CLOSING:
+        return          # opened some other way meanwhile; `session_for` answers
+    # Asked again because the reading can be long: a project taken out of
+    # the list meanwhile must not come back with a session of its own.
+    if project is None or not REGISTRY.lists(project.root):
+        raise HTTPException(404, "unknown project")
+    _open_session(project, quiet=quiet)
     diag.event(
         "project-open", project=project_id, folders=folders,
         listed_ms=round((listed - started) * 1000),
         opened_ms=round((time.monotonic() - listed) * 1000),
     )
-    return session
 
 
 #: How long a file read empty over a document that is not waits before it
@@ -1681,7 +1725,7 @@ def _sign_in_page() -> str:
 @app.get("/api/projects/{project_id}/collab")
 async def collab_state(project_id: str):
     """Whether this project is shared, with whom, and whether they are here."""
-    return _collab_state(session_for(project_id))
+    return _collab_state(await session_ready(project_id))
 
 
 @app.post("/api/projects/{project_id}/collab/share")
@@ -1698,7 +1742,7 @@ async def start_sharing(project_id: str, name: str = Body("", embed=True)):
             "Peer-to-peer collaboration is not available on this platform. "
             "iroh publishes no wheel for it yet.",
         )
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     newly = not session.peers.share.shared
     session.peers.begin_sharing(name or SETTINGS.display_name or "Unnamed")
     await session.peers.start()
@@ -1761,7 +1805,7 @@ async def _keep_for_host(invite: str, project: str) -> str:
     share = str(_unwrap_invite(invite).get("share") or "")
     if not WELL_FORMED_SHARE_ID.fullmatch(share):
         return "That invite could not be read."
-    if _share_is_kept(share):
+    if await asyncio.to_thread(_share_is_kept, share):
         return ""
     root = SETTINGS.kept_root()
     try:
@@ -1796,7 +1840,7 @@ async def _serve_host(on: bool) -> None:
     await _install_endpoint().serve_host(HOST_SERVICE.handle if on else None)
 
 
-def _host_state() -> dict:
+async def _host_state() -> dict:
     endpoint = _install_endpoint()
     address = endpoint.transport.address() if endpoint.transport is not None else ""
     # Connected is a live link in any open project; there is no link to a
@@ -1812,7 +1856,7 @@ def _host_state() -> dict:
         "root": str(SETTINGS.kept_root()),
         "paired": [{"peer": p.get("peer", ""), "name": p.get("name", ""),
                     "connected": p.get("peer", "") in linked} for p in SETTINGS.host_paired],
-        "kept": _kept_projects(),
+        "kept": await asyncio.to_thread(_kept_projects),
         "hosts": [{"peer": h.get("peer", ""), "name": h.get("name", ""),
                    "connected": h.get("peer", "") in linked} for h in SETTINGS.hosts],
         "boot": _boot_state() if SETTINGS.host else "",
@@ -1833,7 +1877,7 @@ def _boot_state() -> str:
 @app.get("/api/host")
 async def host_state():
     """This install as a host, and the hosts it is paired with."""
-    return _host_state()
+    return await _host_state()
 
 
 @app.post("/api/host")
@@ -1845,7 +1889,7 @@ async def set_host(on: bool = Body(..., embed=True)):
     SETTINGS.host = on
     _save_settings()
     await _serve_host(on)
-    return _host_state()
+    return await _host_state()
 
 
 def _boot_user() -> str:
@@ -1868,7 +1912,7 @@ async def host_starts_at_boot():
     from nexttex.install import service
 
     said = await asyncio.to_thread(service.start_at_boot, _boot_user())
-    state = _host_state()
+    state = await _host_state()
     state["said"] = said
     return state
 
@@ -1878,7 +1922,7 @@ async def new_host_code():
     """A new pairing code. Installs already paired stay paired."""
     SETTINGS.host_secret = collab_host.make_secret()
     _save_settings()
-    return _host_state()
+    return await _host_state()
 
 
 @app.delete("/api/host/paired/{peer}")
@@ -1887,7 +1931,7 @@ async def unpair_writer(peer: str):
     stays, since the host is a member of those shares like anybody."""
     SETTINGS.host_paired = [p for p in SETTINGS.host_paired if p.get("peer") != peer]
     _save_settings()
-    return _host_state()
+    return await _host_state()
 
 
 @app.post("/api/hosts")
@@ -1911,14 +1955,14 @@ async def pair_with_host(code: str = Body(..., embed=True)):
         "address": read["address"], "secret": read["secret"],
     }]
     _save_settings()
-    return _host_state()
+    return await _host_state()
 
 
 @app.delete("/api/hosts/{peer}")
 async def unpair_host(peer: str):
     SETTINGS.hosts = [h for h in SETTINGS.hosts if h.get("peer") != peer]
     _save_settings()
-    return _host_state()
+    return await _host_state()
 
 
 async def _keep_on(session: ProjectSession, kept: dict) -> str:
@@ -1955,7 +1999,7 @@ def _collab_state(session: ProjectSession) -> dict:
 async def keep_on_host(project_id: str, peer: str = Body(..., embed=True),
                        on: bool = Body(..., embed=True)):
     """Keep this shared project on a paired host, or stop."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     kept = next((h for h in SETTINGS.hosts if h.get("peer") == peer), None)
     if kept is None:
         raise HTTPException(404, "That host is not paired with this install.")
@@ -1979,7 +2023,7 @@ async def make_invite(project_id: str):
     """
     if not collab_transport.available():
         raise HTTPException(501, "Not available on this platform.")
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # Sharing first, then listening, then the invite. Starting the transport
     # before the project was shared did nothing -- `start` returns
     # immediately for an unshared project -- so `address()` was empty and the
@@ -2020,7 +2064,7 @@ async def join_share(
         raise HTTPException(501, "Not available on this platform.")
 
     share = str(_unwrap_invite(invite).get("share") or "")
-    whole = _whole_copy(Path(path), share)
+    whole = await _whole_copy(Path(path), share)
     if whole is not None:
         return whole
     target, made = _folder_for_joining(path)
@@ -2067,7 +2111,7 @@ async def rejoin_share(
     if not isinstance(card, dict) or card.get("share_id") != share:
         raise HTTPException(404, "That is not a share this install knows.")
 
-    whole = _whole_copy(Path(path), share)
+    whole = await _whole_copy(Path(path), share)
     if whole is not None:
         _card_points_at(share, card, Path(whole["project"]["path"]))
         return whole
@@ -2136,7 +2180,7 @@ def _folder_for_joining(path: str) -> tuple[Path, "JoinMade | None"]:
     return target, made
 
 
-def _whole_copy(target: Path, share: str) -> dict | None:
+async def _whole_copy(target: Path, share: str) -> dict | None:
     """A folder that already holds this share's record and document logs.
 
     The `.y` logs are the sync state, so such a copy reconnects with
@@ -2167,7 +2211,7 @@ def _whole_copy(target: Path, share: str) -> dict | None:
     if not held.accepted_at and REGISTRY.path_for(id_for(target)) is None:
         return None
     project = REGISTRY.add(str(target))
-    session_for(project.id)
+    await session_ready(project.id)
     _restart_watch()
     return {"ok": True, "opened": True, "project": {"id": project.id, "path": str(target)}}
 
@@ -2617,7 +2661,7 @@ async def _wait_for_the_project(store, seconds: float = 30.0,
 @app.delete("/api/projects/{project_id}/collab/member/{peer}")
 async def remove_member(project_id: str, peer: str):
     """Disconnect a peer. Not revocation -- they keep what they have."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     session.peers.remove(peer)
     return session.peers.state()
 
@@ -2638,7 +2682,7 @@ async def leave_share(project_id: str, delete: bool = Body(False, embed=True)):
     registry can hold any directory somebody once pointed it at, and this
     must not be the route that empties a home directory.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     root = session.project.root
     resolved = root.resolve()
     if delete and (
@@ -2688,7 +2732,7 @@ async def sync_socket(websocket: WebSocket, project_id: str, doc_id: str):
     # served by it, on documents that were being flushed and closed.
     await _wait_for_close(project_id)
     try:
-        session = session_for(project_id)
+        session = await session_ready(project_id)
     except HTTPException:
         await websocket.close(code=1003)
         return
@@ -2900,6 +2944,9 @@ def _open_session(project: Project, quiet: bool = False) -> ProjectSession:
 def session_for(project_id: str, quiet: bool = False) -> ProjectSession:
     """The session for a project, opening it if it is not open yet.
 
+    A route asks through `session_ready`, which reads a project that is not
+    open in a thread first; asked directly, this opens it cold on the loop.
+
     `quiet` is for the server's own openings of a project an always-on host
     keeps; any other asking, which is somebody here looking, wakes it.
 
@@ -3084,7 +3131,9 @@ def _share_cards() -> dict[str, dict]:
 
 @app.get("/api/projects")
 async def list_projects():
-    projects = REGISTRY.list()
+    # In a thread: the list looks at each project's folder, and one on a
+    # slow mount held every page and collaborator for 2.3 s.
+    projects = await asyncio.to_thread(REGISTRY.list)
     cards = _share_cards()
     for entry in projects:
         card = cards.get(str(entry.get("path") or ""))
@@ -3127,10 +3176,12 @@ async def project_page(project_id: str, request: Request):
     a file served from disk (`nexttex/first_page.py`). 404 says why there
     is no picture, nothing built yet or no `pdftocairo`, so the tile can
     say which."""
-    root = REGISTRY.path_for(project_id)
+    # The projects screen asks this for every tile at once, so what looks at
+    # the project's disk is in a thread, as the list itself is.
+    root = await asyncio.to_thread(REGISTRY.path_for, project_id)
     if root is None:
         raise HTTPException(404, "unknown project")
-    if not root.is_dir():
+    if not await asyncio.to_thread(root.is_dir):
         raise HTTPException(404, first_page.NOTHING_BUILT)
     async with _PAGE_DRAWS:
         picture, why = await asyncio.to_thread(first_page.picture, root, project_id)
@@ -3317,7 +3368,8 @@ async def duplicate_project(project_id: str):
     copy = REGISTRY.add(str(target))
     # The copy starts beside the original on the projects screen too: in
     # the folder the original is in, if it is in one.
-    folder = next((p["folder"] for p in REGISTRY.list() if p["id"] == project_id), "")
+    listed = await asyncio.to_thread(REGISTRY.list)
+    folder = next((p["folder"] for p in listed if p["id"] == project_id), "")
     if folder:
         REGISTRY.set_folder(copy.root, folder)
     return copy.as_dict()
@@ -3497,7 +3549,7 @@ async def relocate_project(project_id: str, path: str = Body(..., embed=True)):
     # server start. `.nexttex/` moved with the folder, and the document
     # logs in it are the sync state, so nothing needs reconciling.
     if (root / ".nexttex" / "collab" / "share.json").is_file():
-        session_for(project.id)
+        await session_ready(project.id)
     _restart_watch()
     return project.as_dict()
 
@@ -3518,16 +3570,12 @@ async def open_project(project_id: str):
     """
     # Construction stays synchronous, and the docstring on `session_for` says
     # why: two requests arriving together must not build two sessions for one
-    # project.  What was never necessary is doing the *filesystem* work on the
+    # project.  `session_ready` reads a cold one in a thread before that.
+    # What was never necessary is doing the *filesystem* work below on the
     # loop as well.  The bench measured it at 125 ms on a thesis, every open,
     # during which no other request could be served and no autosave, event
     # stream or collaborator socket could make progress.
-    root = REGISTRY.path_for(project_id) if project_id not in SESSIONS else None
-    if root is not None:
-        # Listed in a thread first; see `_open_listed`.
-        session = await _open_listed(Path(root))
-    else:
-        session = session_for(project_id)
+    session = await session_ready(project_id)
     REGISTRY.touch(session.project.root)
     # Opening is the one rule and the way back: an archived project that
     # turns out to be live, or one fished out of the trash, is active
@@ -3564,7 +3612,7 @@ async def project_tree(project_id: str):
     # In a thread: a project with a few thousand data files takes tens of
     # milliseconds to walk, and the browser asks after every change to the
     # project's shape.
-    return await asyncio.to_thread(session_for(project_id).project.tree)
+    return await asyncio.to_thread((await session_ready(project_id)).project.tree)
 
 
 # ---------------------------------------------------------------------------
@@ -3603,7 +3651,7 @@ def _size(count: int) -> str:
 
 @app.get("/api/projects/{project_id}/file")
 async def read_file(project_id: str, path: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if not target.is_file():
         raise HTTPException(404, "no such file")
@@ -3698,7 +3746,7 @@ async def write_file(
     `origin` names the tab that saved, so the broadcast below can tell every
     *other* tab without the saving tab hearing its own echo.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     # The same ceiling the read has, at the same place in the request.
     # There was none at all: `text: str` with no length, written, hashed,
@@ -3791,7 +3839,7 @@ async def search_project(
     because a pattern that backtracks exponentially once stopped the whole
     install from inside its thread.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         pattern = search.compile_pattern(q, regex=regex, case=case)
     except search.SearchError as error:
@@ -3830,7 +3878,7 @@ async def replace_in_project(
     `with` is the field name on the wire, because that is what it is
     called on screen, and it is a keyword in Python.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         pattern = search.compile_pattern(q, regex=regex, case=case)
     except search.SearchError as error:
@@ -3907,7 +3955,7 @@ async def references_to(project_id: str, kind: str, name: str):
     each hit says whether it sits in a comment, which the rename leaves
     alone unless asked.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not rename.valid(kind, name):
         raise HTTPException(400, "not a label, a citation key, a macro name or a file")
     live = session.collab.open_texts()
@@ -3934,7 +3982,7 @@ async def rename_everywhere(
     the ordinary save path, so every changed file gets a version and the
     shared document is folded.  `fig:a` leaves `fig:ab` alone, and a hit
     in a comment is rewritten only when `comments` is set."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not rename.valid(kind, name) or not rename.valid(kind, to):
         raise HTTPException(400, "not a label, a citation key, a macro name or a file")
     if name == to:
@@ -3966,7 +4014,7 @@ async def fix_bibliography(
     texts, the open ones winning, each changed file written through the
     ordinary save so it is a version in History. 409 when the row's repair
     no longer applies, as when two windows press it at once."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if target.suffix.lower() != ".bib":
         raise HTTPException(400, "a bibliography repair is for a .bib file")
@@ -4006,7 +4054,7 @@ async def flush_documents(project_id: str):
     window would otherwise typeset the previous text and look like the
     button had not worked.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     session.collab.flush()
     return {"ok": True}
 
@@ -4015,7 +4063,7 @@ async def flush_documents(project_id: str):
 async def create_entry(
     project_id: str, path: str = Body(...), directory: bool = Body(False)
 ):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if target.exists():
         raise HTTPException(409, "already exists")
@@ -4039,7 +4087,7 @@ async def create_entry(
 
 @app.post("/api/projects/{project_id}/file/rename")
 async def rename_entry(project_id: str, path: str = Body(...), to: str = Body(...)):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     source, path = _safe_rel(session, path)
     target, to = _safe_rel(session, to)
     if not source.exists():
@@ -4131,7 +4179,7 @@ async def duplicate_entry(project_id: str, path: str = Body(..., embed=True)):
     of the project inside the project would carry `.nexttex/` and the
     build directory into a child, and nothing good follows from that.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     source, path = _safe_rel(session, path)
     if not source.exists():
         raise HTTPException(404, "no such file")
@@ -4192,7 +4240,7 @@ async def duplicate_entry(project_id: str, path: str = Body(..., embed=True)):
 @app.delete("/api/projects/{project_id}/file")
 async def delete_file(project_id: str, path: str):
     """Move a file or folder to the trash. Nothing is destroyed here."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if target == session.project.root:
         raise HTTPException(400, "refusing to delete the project root")
@@ -4249,7 +4297,7 @@ async def run_script(project_id: str, path: str = Body(..., embed=True)):
     window that asked and one that only listened hold the same thing.
     A run already in flight for this script is stopped first.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     name = _script(session, path)
     try:
         return await session.scripts.run(name)
@@ -4264,7 +4312,7 @@ async def run_script(project_id: str, path: str = Body(..., embed=True)):
 async def stop_script(project_id: str, path: str = Body(..., embed=True)):
     """End a run in flight.  200 whether or not one was, since the writer
     pressing Stop after the run has finished has what they wanted."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _target, name = _safe_rel(session, path)
     stopped = await session.scripts.stop(name)
     return {"ok": True, "stopped": stopped}
@@ -4274,7 +4322,7 @@ async def stop_script(project_id: str, path: str = Body(..., embed=True)):
 async def last_script_run(project_id: str, path: str):
     """What the script did the last time it ran here, for a pane that has
     just opened it; 404 when it never has."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _target, name = _safe_rel(session, path)
     last = session.scripts.last(name)
     if last is None:
@@ -4285,7 +4333,7 @@ async def last_script_run(project_id: str, path: str):
 @app.get("/api/projects/{project_id}/scripts/figure")
 async def script_figure(project_id: str, path: str, name: str):
     """One figure the last run drew, as the PNG the runner captured."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _target, relative = _safe_rel(session, path)
     figure = session.scripts.figure(relative, name)
     if figure is None:
@@ -4304,7 +4352,7 @@ async def tex_package_for(project_id: str, file: str):
     algorithm2e" before anything is pressed.  The answer comes from
     tlmgr's own file search, off the loop, and is remembered per file.
     """
-    session_for(project_id)
+    await session_ready(project_id)
     if not texpkg.MISSING_FILE.match(file or ""):
         raise HTTPException(400, "not a file a package could provide")
     return await texpkg.package_for_file(file)
@@ -4333,7 +4381,7 @@ async def tex_install(
     writer is looking at is the one that failed for want of the file;
     a template's list is followed by one even when it failed.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     names = packages or [package]
     if len(names) > texpkg.MAX_AT_ONCE:
         raise HTTPException(400, f"at most {texpkg.MAX_AT_ONCE} packages at a time")
@@ -4364,7 +4412,7 @@ async def install_for_script(project_id: str, name: str = Body(..., embed=True))
     reason the agent's `install_package` is fenced.  Nothing about the
     project goes with the request.
     """
-    session_for(project_id)
+    await session_ready(project_id)
     result = await plots.install(name)
     if not result["ok"] and "not a package name" in (result.get("err") or ""):
         raise HTTPException(400, result["err"])
@@ -4377,13 +4425,13 @@ async def install_for_script(project_id: str, name: str = Body(..., embed=True))
 
 @app.get("/api/projects/{project_id}/trash")
 async def list_trash(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {"entries": [entry.as_dict() for entry in session.trash.entries()]}
 
 
 @app.post("/api/projects/{project_id}/trash/{entry_id}/restore")
 async def restore_trash(project_id: str, entry_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         result = await asyncio.to_thread(session.trash.restore, entry_id)
     except FileNotFoundError as error:
@@ -4426,7 +4474,7 @@ async def restore_trash(project_id: str, entry_id: str):
 @app.delete("/api/projects/{project_id}/trash/{entry_id}")
 async def purge_trash(project_id: str, entry_id: str):
     """Delete one entry for good, along with the history of what it held."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if session.trash.find(entry_id) is None:
         raise HTTPException(404, "no such trash entry")
     # Off the loop: an `rmtree` over a deleted chapter's figures, then a
@@ -4448,7 +4496,7 @@ async def purge_trash(project_id: str, entry_id: str):
 
 @app.delete("/api/projects/{project_id}/trash")
 async def empty_trash(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     removed, kept = await asyncio.to_thread(session.trash.empty)
     await asyncio.to_thread(session.history.collect)
     await session.events.publish({"type": "trash_changed"})
@@ -4505,7 +4553,7 @@ def _comments(session: ProjectSession):
 @app.get("/api/projects/{project_id}/comments")
 async def comments_list(project_id: str):
     """Every thread in the project, where each one is now."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {"threads": _comments(session).listing()}
 
 
@@ -4523,7 +4571,7 @@ async def comments_create(
     """A new thread on a range of one file, anchored by the browser that made
     it. The path goes through the same fence as every other route's.
     `suggestion` is the words it proposes in place of the quote (Q-046)."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _target, relative = _safe_rel(session, path)
     made = _comment_call(
         lambda: _comments(session).create(relative, start, end, quote, line, body, suggestion)
@@ -4537,7 +4585,7 @@ async def comments_accept(project_id: str, thread_id: str):
     written on, through the ordinary save, so the change is a version like
     any edit and reaches everybody, and the thread is resolved as accepted.
     Refused when the text has changed since the suggestion was made."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     comments = _comments(session)
     relative, at, to, words = _comment_call(
         lambda: comments.suggested_change(_thread_id(thread_id))
@@ -4558,27 +4606,27 @@ async def comments_accept(project_id: str, thread_id: str):
 
 @app.post("/api/projects/{project_id}/comments/{thread_id}/reply")
 async def comments_reply(project_id: str, thread_id: str, body: str = Body(..., embed=True)):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _comment_call(lambda: _comments(session).reply(_thread_id(thread_id), body))
     return {"ok": True}
 
 
 @app.post("/api/projects/{project_id}/comments/{thread_id}/resolve")
 async def comments_resolve(project_id: str, thread_id: str, resolved: bool = Body(..., embed=True)):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _comment_call(lambda: _comments(session).resolve(_thread_id(thread_id), resolved))
     return {"ok": True}
 
 
 @app.delete("/api/projects/{project_id}/comments/{thread_id}")
 async def comments_delete(project_id: str, thread_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _comment_call(lambda: _comments(session).delete(_thread_id(thread_id)))
     return {"ok": True}
 
 @app.get("/api/projects/{project_id}/history")
 async def file_history(project_id: str, path: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # The fence, and the name the history files this under.
     _, path = _safe_rel(session, path)
     # And which of them can actually be opened.  A collaborator's version
@@ -4607,7 +4655,7 @@ async def history_blob(
     file's own media type, which is what the History panel's thumbnails
     and its Download both ask for.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _, path = _safe_rel(session, path)
     await _fetch_missing_blob(session, sha)
     if raw or download:
@@ -4658,7 +4706,7 @@ async def restore_version(
     project_id: str, path: str = Body(...), sha: str = Body(...)
 ):
     """Put an old version back, as a new version. Nothing is overwritten."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target, path = _safe_rel(session, path)
     # Bytes rather than text, so restoring a figure gives back the figure.
     text = session.history.bytes_of(path, sha)
@@ -4701,7 +4749,7 @@ async def label_version(
     sha: str = Body(...),
     label: str = Body(""),
 ):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     _, path = _safe_rel(session, path)
     if not session.history.set_label(path, sha, label.strip() or None):
         raise HTTPException(404, "no such version")
@@ -4710,7 +4758,7 @@ async def label_version(
 
 @app.get("/api/projects/{project_id}/history/timeline")
 async def history_timeline(project_id: str, limit: int = 80):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # Every file's log read and parsed, which grows with the project; in a
     # thread, as the size and purge routes beside it are (Q-021).
     versions = await asyncio.to_thread(session.history.timeline, max(1, min(limit, 500)))
@@ -4728,7 +4776,7 @@ async def history_export(project_id: str, path: str):
     which waits six seconds for each; what has not arrived by then is
     listed in the log as not on this machine.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target, path = _safe_rel(session, path)
     history = session.history
     missing = {v.sha for v in history.versions(path)} - history.have(path)
@@ -4780,7 +4828,7 @@ async def history_size(project_id: str):
     they would get back rather than asked to guess.  `History.size` has
     existed since the store was written and had no caller.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {"bytes": await asyncio.to_thread(session.history.size)}
 
 
@@ -4822,7 +4870,7 @@ async def purge_history(project_id: str, path: str):
     could reach -- an undocumented way to turn off the one safety property
     this route claims.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target, path = _safe_rel(session, path)
     before = await asyncio.to_thread(session.history.size)
     removed = len(session.history.versions(path))
@@ -4870,7 +4918,7 @@ async def upload(
     this is where it is enforced.  Anything unlisted replaces, which is
     what dropping a file on a folder has always done.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     destination = _safe(session, directory) if directory else session.project.root
     if destination.exists() and not destination.is_dir():
         raise HTTPException(400, "that is a file, not a folder")
@@ -5108,7 +5156,7 @@ def _bib_for(session: ProjectSession) -> Path | None:
 
 @app.get("/api/projects/{project_id}/library")
 async def library_state(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     shelf = _library(session)
     papers = shelf.papers()
     running = LIBRARY_JOBS.get(project_id)
@@ -5148,7 +5196,7 @@ async def library_scan(project_id: str, path: str = Body(..., embed=True)):
     the background: a hundred papers is a hundred network lookups, and the
     writer goes on writing throughout.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if project_id in LIBRARY_JOBS:
         raise HTTPException(409, "A folder is already being read.")
     if not have_pdftotext():
@@ -5258,7 +5306,7 @@ async def library_resolve(
     The title check still runs, but a human pasting a DOI is a human making
     the claim, so a mismatch is reported rather than refused.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     shelf = _library(session)
     bib = await asyncio.to_thread(_bib_for, session)
     if bib is None:
@@ -5315,7 +5363,7 @@ async def build_log(project_id: str, document: str = ""):
     never built has no log, and that is an ordinary state of affairs the
     drawer should not have to translate from an error.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # Named explicitly rather than through `document_for`, which falls back
     # to the main document for a name it does not know. That fallback is
     # right for callers written before several documents existed and wrong
@@ -5357,7 +5405,7 @@ async def submit_check(project_id: str, document: str = ""):
     with no build yet is a 409 rather than an empty report, because an
     empty report reads as a clean one.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if document and document not in session.documents:
         raise HTTPException(404, "no such document")
     state = _document(session, document)
@@ -5397,7 +5445,7 @@ async def figures_list(project_id: str, document: str = ""):
     and labels, with the last build's number and page and the last PDF's
     resolution where there is one. Answers before any build, without the
     numbers, since the list is the source's."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if document and document not in session.documents:
         raise HTTPException(404, "no such document")
     state = _document(session, document)
@@ -5422,7 +5470,7 @@ async def headings_list(project_id: str, document: str = ""):
     Sections drawer's Typeset list: the source's file, line, kind, level
     and title, with the last build's number and page from its `.toc`.
     Answers before any build, without the numbers."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if document and document not in session.documents:
         raise HTTPException(404, "no such document")
     state = _document(session, document)
@@ -5500,7 +5548,7 @@ def _cited_entries(texts: dict[str, str]) -> list[dict]:
 async def submit_records_count(project_id: str):
     """How many distinct DOIs the documents cite: what the record check
     would ask about, said before it is asked."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     texts = await asyncio.to_thread(_project_texts, session)
     entries = await asyncio.to_thread(_cited_entries, texts)
     return {"dois": len({published.normal(entry["doi"]) for entry in entries})}
@@ -5512,7 +5560,7 @@ async def submit_records(project_id: str):
     a journal version, from Crossref, on the writer's press and never on a
     build, since it is the submission check's one network call. Answers
     are kept a day (`nexttex/published.py`)."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     live = session.collab.open_texts()
     texts = await asyncio.to_thread(_project_texts, session)
     texts.update({path: body for path, body in live.items() if path in texts})
@@ -5530,7 +5578,7 @@ async def write_reply_letter(project_id: str, origin: str = Body("", embed=True)
     point each, into `reply.tex`: from the reply template when there is no
     letter yet, and added before its `\\end{document}` when there is, so a
     letter already answered is never rewritten (`nexttex/reply.py`)."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     threads = [
         thread for thread in _comments(session).listing()
         if not thread.get("resolved") and not thread.get("detached")
@@ -5571,7 +5619,7 @@ async def equation_image(project_id: str, request: EquationRequest):
     refusal is a 400 whose sentence names the missing tool or quotes what
     TeX said.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if request.document and request.document not in session.documents:
         raise HTTPException(404, "no such document")
     if request.format not in equation.FORMATS:
@@ -5667,7 +5715,7 @@ async def library_search(project_id: str, q: str, source: str = "crossref"):
     each row goes through the add-by-DOI path the section already has.
     A publisher that will not answer is a 502 with its words, not a 500.
     """
-    session_for(project_id)
+    await session_ready(project_id)
     query = (q or "").strip()
     if not query:
         raise HTTPException(400, "type something to search for")
@@ -5735,7 +5783,7 @@ async def library_add(project_id: str, body: LibraryAdd):
     route with the paper taken out, which is what the README already
     promises when it calls working without an agent a real option.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     bib = await asyncio.to_thread(_bib_for, session)
     if bib is None:
         raise HTTPException(400, "There is no .bib file in this project.")
@@ -5782,7 +5830,7 @@ async def library_checked_by_hand(project_id: str, key: str = Body(..., embed=Tr
     and never writes it. An entry that carries a DOI, an ISBN or an arXiv ID
     is refused: it is checked against that instead.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     bib = await asyncio.to_thread(_bib_for, session)
     if bib is None:
         raise HTTPException(400, "There is no .bib file in this project.")
@@ -5811,7 +5859,7 @@ async def library_verify(project_id: str):
     not reach it until the second roadmap run read it. Nothing is
     written: this reports.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     bib = await asyncio.to_thread(_bib_for, session)
     if bib is None:
         raise HTTPException(400, "There is no .bib file in this project.")
@@ -5824,7 +5872,7 @@ async def library_forget(project_id: str):
 
     Nothing is destroyed -- the papers are where they always were -- so
     this is not a delete and does not ask."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     shelf = _library(session)
     papers = [p for p in shelf.papers() if p.state != "unidentified"]
     shelf.save(papers, shelf.sources(), shelf.last_run())
@@ -5837,7 +5885,7 @@ async def paper_pdfs(project_id: str):
     the project or outside it, and how it was found. See
     `nexttex/paperpdfs.py`; `paper_pdfs_changed` carries the same answer
     whenever the watcher changes it."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     links = await session.paper_pdfs()
     return {"links": links, "version": session.papers_version}
 
@@ -5850,7 +5898,7 @@ async def paper_pdf(project_id: str, key: str):
     the index found for that key, which only ever holds a file in the
     project, under the writer's home or in a folder the References drawer
     has read. Served inline, so the browser's own viewer opens it."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     await session.paper_pdfs()
     path = session.papers.path_for(key)
     if path is None:
@@ -5871,7 +5919,7 @@ async def paper_pdf(project_id: str, key: str):
 
 @app.get("/api/projects/{project_id}/context")
 async def list_context(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {
         "documents": [d.as_dict() for d in session.context.documents()],
         "stale": session.context.needs_distillation(),
@@ -5885,7 +5933,7 @@ async def add_context(
     note: str = Form(""),
     files: list[UploadFile] = File(...),
 ):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if kind not in KINDS:
         raise HTTPException(400, f"kind must be one of {', '.join(KINDS)}")
     added = []
@@ -5918,7 +5966,7 @@ async def add_context(
 
 @app.get("/api/projects/{project_id}/context/memory")
 async def read_memory(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {
         # The text is what a hand edit works on; the notes are what the
         # panel shows, because the file's own heading is scaffolding rather
@@ -5937,7 +5985,7 @@ async def write_memory(project_id: str, text: str = Body(..., embed=True)):
     regenerated, and memory is more so: it is the one thing here the writer
     dictated in the first place.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # Refused rather than cut. `set_memory` truncates at the cap and
     # answers with what it kept, so a writer who pasted more than fits got
     # a success, a panel that redrew with the end of their paragraph gone,
@@ -5969,29 +6017,29 @@ async def read_dictionary(project_id: str):
     excited-state dynamics has nothing to say about the next document, and a
     shared list would slowly stop flagging anything.
     """
-    return {"words": session_for(project_id).dictionary.words()}
+    return {"words": (await session_ready(project_id)).dictionary.words()}
 
 
 @app.post("/api/projects/{project_id}/dictionary")
 async def add_to_dictionary(project_id: str, word: str = Body(..., embed=True)):
-    return {"words": session_for(project_id).dictionary.add(word)}
+    return {"words": (await session_ready(project_id)).dictionary.add(word)}
 
 
 @app.get("/api/projects/{project_id}/grammar-ignored")
 async def read_grammar_ignored(project_id: str):
     """The grammar findings this project says to leave alone, one key each:
     the rule's kind and the words it found."""
-    return {"keys": session_for(project_id).grammar_ignores.words()}
+    return {"keys": (await session_ready(project_id)).grammar_ignores.words()}
 
 
 @app.post("/api/projects/{project_id}/grammar-ignored")
 async def ignore_grammar(project_id: str, key: str = Body(..., embed=True)):
-    return {"keys": session_for(project_id).grammar_ignores.add(key)}
+    return {"keys": (await session_ready(project_id)).grammar_ignores.add(key)}
 
 
 @app.delete("/api/projects/{project_id}/grammar-ignored")
 async def unignore_grammar(project_id: str, key: str):
-    return {"keys": session_for(project_id).grammar_ignores.remove(key)}
+    return {"keys": (await session_ready(project_id)).grammar_ignores.remove(key)}
 
 
 @app.delete("/api/projects/{project_id}/dictionary")
@@ -6002,12 +6050,12 @@ async def remove_from_dictionary(project_id: str, word: str):
     `.nexttex/dictionary.txt` by hand, and a writer should not have to know
     that file exists to take back one word.
     """
-    return {"words": session_for(project_id).dictionary.remove(word)}
+    return {"words": (await session_ready(project_id)).dictionary.remove(word)}
 
 
 @app.delete("/api/projects/{project_id}/context/{document_id}")
 async def remove_context(project_id: str, document_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     removed = session.context.remove(document_id)
     if not removed:
         raise HTTPException(404, "no such document")
@@ -6017,7 +6065,7 @@ async def remove_context(project_id: str, document_id: str):
 
 @app.get("/api/projects/{project_id}/context/{document_id}/file")
 async def context_file(project_id: str, document_id: str, text: bool = False):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     documents = {d.id: d for d in session.context.documents()}
     document = documents.get(document_id)
     if document is None:
@@ -6042,7 +6090,7 @@ async def distill_context(project_id: str, kind: str = Body(..., embed=True)):
     handbook is ninety pages. The agent reads them once, here, and writes a
     page of rules that goes into the system prompt from then on.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if kind not in {"style", "voice"}:
         raise HTTPException(400, "kind must be style or voice")
     request = session.context.distillation_request(kind)
@@ -6062,7 +6110,7 @@ async def list_prompts(project_id: str):
     """The reusable prompts a `/` in the composer can name: the four that
     ship with NextTex, and the project's own under `prompts/`, which
     replace a built-in of the same name."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     found = await asyncio.to_thread(prompts.available, session.project.root)
     return {"prompts": [prompt.as_dict() for prompt in found]}
 
@@ -6074,7 +6122,7 @@ async def copy_prompt(project_id: str, name: str = Body(..., embed=True), origin
     Through the ordinary save, so the file gets a version and the tree
     hears about it.  A name that is already the project's own is refused
     rather than overwritten."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not prompts.NAME.match(name or ""):
         raise HTTPException(400, "not a prompt name")
     found = {prompt.name: prompt for prompt in prompts.available(session.project.root)}.get(name.lower())
@@ -6152,7 +6200,7 @@ async def download(
     supervisor under the thesis's name is the wrong attachment.
     """
     if format == "pdf":
-        session = session_for(project_id)
+        session = await session_ready(project_id)
         state = session.documents.get(document) if document else None
         if state is None and document:
             target = _safe(session, document)
@@ -6202,7 +6250,7 @@ async def download(
         # One document's source, as a journal's or a preprint server's
         # upload wants it: `nexttex/bundle.py`. `comments=strip` takes the
         # comments out on the way.
-        session = session_for(project_id)
+        session = await session_ready(project_id)
         state = session.documents.get(document) if document else None
         if state is not None:
             main = state.paths.main
@@ -6238,7 +6286,7 @@ async def download(
         # the one on screen.  A document that is not on the strip is any
         # `.tex` in the project that can build on its own, the same rule
         # the PDF branch applies; nothing is put on the strip for it.
-        session = session_for(project_id)
+        session = await session_ready(project_id)
         state = session.documents.get(document) if document else None
         if state is not None:
             main = state.paths.main
@@ -6490,7 +6538,7 @@ async def git_diff(project_id: str, path: str):
     through the fence first, because a diff is a read of any file git can
     be pointed at.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     relative = session.project.relative(target)
     patch = await asyncio.to_thread(gitrepo.diff, session.project.root, relative)
@@ -6501,7 +6549,7 @@ async def git_diff(project_id: str, path: str):
 async def git_log(project_id: str):
     """The newest commits, for the Git drawer's History. Reading history
     is not one of the four operations; nothing here writes."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     commits = await asyncio.to_thread(gitrepo.log, session.project.root)
     return {"commits": commits}
 
@@ -6512,7 +6560,7 @@ async def git_changes_pdf(project_id: str, sha: str, document: str = Body("", em
     latexdiff, built with the document's own engine (Q-048). Answers the
     address the PDF is served at; a sentence when latexdiff is missing,
     the commit is not one, or the marked-up document does not build."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not gitrepo.SHA.fullmatch(sha):
         raise HTTPException(400, "that is not a commit")
     try:
@@ -6545,7 +6593,7 @@ async def history_changes_pdf(
     then (`History.state_at`); a file History has never seen stood as it
     stands, and one made since stood empty, so a new chapter is marked as
     added. Answers the address the PDF is served at."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     relative = session.project.relative(target)
     version = next(
@@ -6588,7 +6636,7 @@ async def history_changes_pdf(
 @app.get("/api/projects/{project_id}/git/changes/{name}")
 async def git_changes_file(project_id: str, name: str):
     """A marked-up PDF built above, by its name and nothing else."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not re.fullmatch(r"[A-Za-z0-9._-]{1,120}-(?:since-[0-9a-f]{7}|at-\d{8}-\d{6})\.pdf", name):
         raise HTTPException(404, "no such file")
     for state in session.documents.values():
@@ -6604,7 +6652,7 @@ async def git_commit_patch(project_id: str, sha: str):
     """One commit's patch, which a History row opens to. The hash is
     checked for its shape before git is asked, so a range or an option
     never reaches the command line."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not gitrepo.SHA.fullmatch(sha):
         raise HTTPException(400, "that is not a commit")
     try:
@@ -6623,7 +6671,7 @@ async def git_blame(project_id: str, path: str, line: int):
     moment ago is uncommitted rather than attributed to whatever held that
     line number on disk.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     relative = session.project.relative(target)
     live = session.collab.open_texts().get(relative)
@@ -6638,7 +6686,7 @@ async def git_action(
     message: str = Body("", embed=True),
     path: str = Body("", embed=True),
 ):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     root = session.project.root
     if action == "untrack":
         # Only NextTex's own files: Stop tracking is offered for the
@@ -6686,7 +6734,7 @@ async def git_backup(
     private: bool = Body(True),
 ):
     """Point a project at GitHub, either by making the repository or joining one."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     root = session.project.root
     # The same reason as the route above, and this one was not in the
     # finding: `create_github` shells out to `gh`, which makes its own
@@ -6717,7 +6765,7 @@ async def project_symbols(project_id: str):
     from the source scan, which cannot know them, and are read on every
     ask: the files are small, and the editor asks once per build.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     # In a thread: even a hit walks the project to stamp it, and a miss
     # reads the files that changed. The cache holds its own lock.
     found = await asyncio.to_thread(
@@ -6783,7 +6831,7 @@ async def load_template(project_id: str, name: str = Body("basic", embed=True)):
     Refuses to touch a document that has anything in it: this is for the
     first minute of a project, not a way to lose an afternoon's work.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     source = TEMPLATES / name
     if ".." in name or "/" in name or "\\" in name or venues.get(name) is None:
         raise HTTPException(404, "no such template")
@@ -6864,7 +6912,7 @@ async def allow_shell_escape(project_id: str, allow: bool = Body(..., embed=True
     the build the writer is looking at is the one that ran without the
     flag.  Revoking is the same route with `allow: false`.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     allowed = [pid for pid in SETTINGS.shell_escape_allowed if pid != project_id]
     if allow:
         allowed.append(project_id)
@@ -6922,7 +6970,7 @@ async def set_project_settings(
     leave out, document to shapes, as `project.clean_hidden_warnings`
     keeps it, refused whole when a document leaves the project.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     config = session.project.config
     if autocompile is not None:
         config.autocompile = bool(autocompile)
@@ -7016,7 +7064,7 @@ async def compile_now(
     """
     if cause not in BUILD_CAUSES:
         raise HTTPException(400, f"{cause!r} is not a build cause")
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         result = await session.compile(
             force_full=full, document=document or None, clean=clean, cause=cause,
@@ -7042,7 +7090,7 @@ async def list_documents(project_id: str):
     preview stale on a keystroke rather than waiting for the server to say
     so a debounce later.
     """
-    return session_for(project_id).documents_payload()
+    return (await session_ready(project_id)).documents_payload()
 
 
 @app.post("/api/projects/{project_id}/previews")
@@ -7055,7 +7103,7 @@ async def add_preview(project_id: str, path: str = Body(..., embed=True)):
     editor can follow a file to its page without knowing the graph.  A new
     document on the strip gets its first build at once.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if target.suffix.lower() not in (".tex", ".ltx") or not target.is_file():
         raise HTTPException(400, "only a .tex file in the project can be previewed")
@@ -7076,7 +7124,7 @@ async def add_preview(project_id: str, path: str = Body(..., embed=True)):
 
 @app.delete("/api/projects/{project_id}/previews")
 async def remove_preview(project_id: str, path: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         await session.unregister_preview(path)
     except ValueError as error:
@@ -7086,13 +7134,13 @@ async def remove_preview(project_id: str, path: str):
 
 @app.post("/api/projects/{project_id}/editor")
 async def editor_state(project_id: str, state: dict = Body(...)):
-    session_for(project_id).set_editor_state(state)
+    (await session_ready(project_id)).set_editor_state(state)
     return {"ok": True}
 
 
 @app.get("/api/projects/{project_id}/pdf")
 async def get_pdf(project_id: str, request: Request, document: str = ""):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     state = _document(session, document)
     # While a build runs, the last one's PDF waits under another name so a
     # fatal error cannot delete it (`ProjectPaths.kept_pdf`), and it is
@@ -7179,7 +7227,7 @@ async def synctex_inverse(
     project_id: str, page: int, x: float, y: float, document: str = ""
 ):
     """PDF click to source position."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     state = _document(session, document)
     # A synctex query on a thesis-sized .synctex.gz is not free, and this
     # runs on every double-click in the preview.
@@ -7208,7 +7256,7 @@ async def synctex_forward(
     project_id: str, path: str, line: int, column: int = 0, document: str = ""
 ):
     """Source position to places on the page."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     state = _document(session, document)
     target = _safe(session, path)
     pdf = state.paths.mapped_pdf()
@@ -7261,7 +7309,7 @@ async def words(
     scope, because the writer has no way to tell which of the two numbers
     is the one their supervisor will get.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not _texcount():
         return {"words": None, "scope": scope}
     argv = ["texcount", "-q", "-total", "-1", "-sum"]
@@ -7349,7 +7397,7 @@ async def lint(project_id: str, path: str):
     fixed.  Which keys the documents cite comes from `usage.cited_keys`,
     None when a `\\nocite{*}` makes every entry cited.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     if target.suffix.lower() == ".bib":
         live = session.collab.open_texts()
@@ -7511,7 +7559,7 @@ async def agent_attachment(project_id: str, file: UploadFile = File(...)):
     base64. A file the model cannot read as it is gets a companion it can,
     its text or a PNG, written beside it.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     suffix = attachments.suffix_for(file.filename or "", file.content_type or "")
     if suffix is None:
         raise HTTPException(
@@ -7556,7 +7604,7 @@ async def agent_ask(
     attached: list[str] | None = Body(None, embed=True),
     files: list[str] | None = Body(None, embed=True),
 ):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     session.start_agent_pump()
     # Recorded as well as sent, so `editor_state` answers with what was true
     # when the question was asked rather than with whatever the 400 ms
@@ -7616,7 +7664,7 @@ async def agent_ask(
 async def agent_transcript(project_id: str):
     """The live conversation's rows, for a tab told that a past one was
     continued: what opening the project returns, without the rest."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     items = await asyncio.to_thread(session.transcript.items)
     return {"items": items, "busy": bool(session.agent.busy)}
 
@@ -7624,7 +7672,7 @@ async def agent_transcript(project_id: str):
 @app.get("/api/projects/{project_id}/agent/archives")
 async def agent_archives(project_id: str):
     """The conversations filed away by "New conversation", newest first."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {"archives": await asyncio.to_thread(session.transcript.archives)}
 
 
@@ -7635,7 +7683,7 @@ async def agent_archive(project_id: str, name: str):
     The name is checked against the shape `archive()` writes before
     anything is opened, so this cannot be pointed at another file.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     items = await asyncio.to_thread(session.transcript.archived, name)
     if items is None:
         raise HTTPException(404, "no such conversation")
@@ -7646,7 +7694,7 @@ async def agent_archive(project_id: str, name: str):
 async def agent_archive_rename(project_id: str, name: str, title: str = Body(..., embed=True)):
     """Name a past conversation; an empty name goes back to the one made
     from its first question."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if len(title) > 200:
         raise HTTPException(400, "a conversation's name is at most 80 characters")
     named = await asyncio.to_thread(session.transcript.rename_archive, name, title)
@@ -7662,7 +7710,7 @@ async def agent_archive_delete(project_id: str, name: str):
     Only NextTex's: Claude Code keeps its own copy of the session until it
     clears it, and the panel's confirm says so.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         deleted = await asyncio.to_thread(session.transcript.delete_archive, name)
     except TranscriptError as failure:
@@ -7680,7 +7728,7 @@ async def agent_archive_continue(project_id: str, name: str):
     whether the model's own memory is expected back; without it the next
     question is pointed at the conversation's record.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         answer = await session.continue_conversation(name)
     except RuntimeError as exc:
@@ -7701,7 +7749,7 @@ async def agent_reset(project_id: str):
     is still arriving is the failure the model switch already defers around.
     The button is disabled in the meantime, so this is the second line.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     try:
         archived = await session.file_conversation()
     except RuntimeError as exc:
@@ -7728,7 +7776,7 @@ async def agent_mode(project_id: str, mode: str = Body(..., embed=True)):
     itself, because this is a string out of an HTTP body and the quietest
     position is not somewhere to arrive by typo.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     setter = getattr(session.agent, "set_mode", None)
     if not callable(setter):
         raise HTTPException(400, "this agent does not ask permission")
@@ -7752,7 +7800,7 @@ async def agent_permission(
         raise HTTPException(
             400, "decision must be allow, always, conversation or deny"
         )
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     resolved = session.agent.resolve_permission(id, decision)
     if resolved:
         session.transcript.note_decision(id, decision)
@@ -7800,7 +7848,7 @@ def _model_is_wrong_provider(provider: str, model: str) -> bool:
 
 @app.get("/api/projects/{project_id}/agent/usage")
 async def agent_usage(project_id: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {
         "usage": session.agent.usage,
         "model": session.agent.model or "",
@@ -7840,7 +7888,7 @@ async def agent_session(project_id: str):
     asking is what an open project does, and remote control promises to
     be reachable while the project is open.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     view = getattr(session.agent, "session_view", None)
     if view is None:
         return {"available": False}
@@ -7857,7 +7905,7 @@ async def agent_session_set(
     remote: bool | None = Body(None),
 ):
     """Rename the session, or turn its remote control on or off."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     setter = getattr(session.agent, "set_session", None)
     if setter is None:
         raise HTTPException(400, "this agent has no session to change")
@@ -7870,7 +7918,7 @@ async def agent_session_set(
 @app.get("/api/projects/{project_id}/pages")
 async def list_pages(project_id: str):
     """The pages the agent has published for this project, newest first."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     return {"pages": Pages(session.project.state_dir).list()}
 
 
@@ -7882,7 +7930,7 @@ async def serve_page(project_id: str, name: str, request: Request, theme: str = 
     and this server's KaTeX folder. A name that is not a page's, `..`
     among them, is not found. `theme` is the theme of the NextTex that
     opened it, written onto the page's root for its styles to follow."""
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     pages = Pages(session.project.state_dir)
     body = pages.read(name)
     if body is None:
@@ -7942,7 +7990,7 @@ async def save_page_state(project_id: str, name: str, request: Request, key: str
 
 @app.delete("/api/projects/{project_id}/pages/{name}")
 async def delete_page(project_id: str, name: str):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if not Pages(session.project.state_dir).delete(name):
         raise HTTPException(404, "no such page")
     return {"deleted": name}
@@ -7984,7 +8032,7 @@ async def agent_compact(percent: int = Body(..., embed=True)):
 
 @app.post("/api/projects/{project_id}/agent/model")
 async def agent_model(project_id: str, model: str = Body("", embed=True)):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     if _model_is_wrong_provider(SETTINGS.provider, model):
         raise HTTPException(400, "that model belongs to a different provider")
     if (
@@ -8005,7 +8053,7 @@ async def agent_model(project_id: str, model: str = Body("", embed=True)):
 
 @app.post("/api/projects/{project_id}/agent/interrupt")
 async def agent_interrupt(project_id: str):
-    await session_for(project_id).agent.interrupt()
+    await (await session_ready(project_id)).agent.interrupt()
     return {"ok": True}
 
 
@@ -8026,7 +8074,7 @@ async def agent_undo(
     check belongs here too, because the file can change between the render
     and the click.
     """
-    session = session_for(project_id)
+    session = await session_ready(project_id)
     target = _safe(session, path)
     try:
         current = target.read_text(encoding="utf-8")
@@ -8638,7 +8686,7 @@ async def claude_logout():
 
 @app.get("/api/projects/{project_id}/events")
 async def events(project_id: str, request: Request):
-    session = session_for(project_id)
+    session = await session_ready(project_id)
 
     async def stream():
         import json as _json
