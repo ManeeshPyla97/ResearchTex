@@ -4432,26 +4432,36 @@ async def list_trash(project_id: str):
 @app.post("/api/projects/{project_id}/trash/{entry_id}/restore")
 async def restore_trash(project_id: str, entry_id: str):
     session = await session_ready(project_id)
+    # Until `untrash` below has cleared a record, its file is on disk and the
+    # record still says trashed, and a flush in that gap followed the
+    # deletion again: the file went back into the trash behind an answer
+    # that said it was restored.
+    entry = session.trash.find(entry_id)
+    returning = {file.path for file in entry.files} if entry else set()
+    session.collab.coming_back |= returning
     try:
-        result = await asyncio.to_thread(session.trash.restore, entry_id)
-    except FileNotFoundError as error:
-        raise HTTPException(404, str(error))
-    await session.events.publish({"type": "trash_changed"})
-    await session.events.publish({"type": "files_changed", "paths": result["restored"]})
-    # Which build path a restore needs depends on what came back.  Without
-    # this the scheduler reused whatever the last edit left set, so
-    # restoring a .bib skipped the biber pass its citations needed.
-    for was, relative, file_id in zip(result["was"], result["restored"], result["ids"]):
-        restored = session.project.root / relative
-        # A file coming back out of the trash is a file coming back into the
-        # project: it has to reach the shared document, and its record has to
-        # stop being marked trashed or nothing will ever write it again.
-        #
-        # Told what it *was* called as well as what it is called now.  Those
-        # differ when the old name had been taken, and matching on the new
-        # one alone found no trashed record at all.
-        session.collab.untrash(was, relative, read_text(restored), file_id)
-        session.note_edit(restored, read_text(restored), None)
+        try:
+            result = await asyncio.to_thread(session.trash.restore, entry_id)
+        except FileNotFoundError as error:
+            raise HTTPException(404, str(error))
+        await session.events.publish({"type": "trash_changed"})
+        await session.events.publish({"type": "files_changed", "paths": result["restored"]})
+        # Which build path a restore needs depends on what came back.  Without
+        # this the scheduler reused whatever the last edit left set, so
+        # restoring a .bib skipped the biber pass its citations needed.
+        for was, relative, file_id in zip(result["was"], result["restored"], result["ids"]):
+            restored = session.project.root / relative
+            # A file coming back out of the trash is a file coming back into the
+            # project: it has to reach the shared document, and its record has to
+            # stop being marked trashed or nothing will ever write it again.
+            #
+            # Told what it *was* called as well as what it is called now.  Those
+            # differ when the old name had been taken, and matching on the new
+            # one alone found no trashed record at all.
+            session.collab.untrash(was, relative, read_text(restored), file_id)
+            session.note_edit(restored, read_text(restored), None)
+    finally:
+        session.collab.coming_back -= returning
     session.schedule_compile()
     # A document coming back comes back onto the strip.  A chapter does not
     # need to: its document was never taken off.  Read with the graph fresh,

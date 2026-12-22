@@ -428,6 +428,11 @@ class CollabStore:
         #: file id, with the path each is followed from. Their paths stay
         #: in `_following` until the task has done with them.
         self._deferred: dict[str, str] = {}
+        #: Paths a restore is bringing out of the trash right now. The file
+        #: is back on disk before its record stops being marked trashed,
+        #: and to a flush in between that looks like a deletion still to be
+        #: followed.
+        self.coming_back: set[str] = set()
         #: Set when the manifest changes, cleared by the next flush.
         self._paths_moved = False
         #: Links out of the project as the last walk found them, and the
@@ -1195,6 +1200,8 @@ class CollabStore:
         deleted: dict[str, list[str]] | None = None
         for relative, kind, size in self._walk():
             seen.add(relative)
+            if relative in self.coming_back:
+                continue        # `untrash` gives it back its own record
             if relative in self._following:
                 # A file somebody else deleted, on its way to the trash
                 # here; see `_following`.
@@ -2204,7 +2211,7 @@ class CollabStore:
                 # which is the writer losing a file they just made.
                 # `file_id_for` skips trashed records, so a hit here is a
                 # live one by construction.
-                if self.file_id_for(was) is not None:
+                if self.file_id_for(was) is not None or was in self.coming_back:
                     continue
                 if self._unfollowed.get(file_id) == was:
                     continue
@@ -2253,6 +2260,7 @@ class CollabStore:
                     record is None or not record.get("trashed")
                     or self._named.get(file_id) != was
                     or self.file_id_for(was) is not None
+                    or was in self.coming_back
                 ):
                     self._deferred.pop(file_id, None)
                     self._following.discard(was)

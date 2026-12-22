@@ -584,6 +584,34 @@ def test_deleting_the_only_document_leaves_an_empty_strip(client, project_dir, o
     assert body["visible"] == "main.tex"
 
 
+def test_a_flush_during_a_restore_does_not_trash_the_file_again(
+    client, project_dir, opened, monkeypatch,
+):
+    """The file is back on disk before its record stops being marked
+    trashed. A flush in between took that for a deletion to follow and
+    moved the file back into the trash, while the route answered 200."""
+    project_id = opened["id"]
+    session = server_main.SESSIONS[project_id]
+    real = session.trash.restore
+
+    def restore(entry_id):
+        result = real(entry_id)
+        client.portal.call(session.collab.adopt)
+        client.portal.call(session.collab.settle_paths)
+        return result
+
+    monkeypatch.setattr(session.trash, "restore", restore)
+    file_id = client.portal.call(session.collab.file_id_for, "main.tex")
+    client.delete(f"/api/projects/{project_id}/file", params={"path": "main.tex"})
+    entry = client.get(f"/api/projects/{project_id}/trash").json()["entries"][0]
+    client.post(f"/api/projects/{project_id}/trash/{entry['id']}/restore")
+    assert (project_dir / "main.tex").is_file()
+    assert client.get(f"/api/projects/{project_id}/trash").json()["entries"] == []
+    assert client.get(f"/api/projects/{project_id}/documents").json()["previews"] == ["main.tex"]
+    assert client.portal.call(session.collab.file_id_for, "main.tex") == file_id
+    assert not session.collab.coming_back
+
+
 def test_restoring_a_chapter_does_not_put_it_on_the_strip(client, project_dir, opened):
     project_id = opened["id"]
     add(client, project_dir, "chapter.tex", "A chapter.\n")
