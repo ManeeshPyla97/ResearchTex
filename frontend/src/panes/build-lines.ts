@@ -1,5 +1,23 @@
 import { diffArrays } from "diff";
 
+const CRC_TABLE = Int32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+
+/** The checksum the server puts on each file a build read: CRC-32 of its
+ *  UTF-8, which is `zlib.crc32` there. */
+export function markOf(text: string): number {
+  let crc = -1;
+  for (const byte of new TextEncoder().encode(text)) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ -1) >>> 0;
+}
+
+/** The open files as one build read them. `awaited` holds the checksum of
+ *  each file whose text here is not the one the build read. */
+type Snapshot = { texts: Map<string, string>; awaited: Map<string, number> };
+
 /** Where a line of the source the PDF was built from is now.
  *
  *  SyncTeX answers a double-click with a line of the source as it stood
@@ -19,6 +37,16 @@ import { diffArrays } from "diff";
  *  after the build. That moves a line by the keystroke at most, and the
  *  word search either side of the line puts it right.
  *
+ *  A file rewritten from outside the editor just before a build is the
+ *  other way round. The event and the text come over two connections, and
+ *  when the event won, the snapshot was the text from before the rewrite:
+ *  line 11 of a new file was asked for as line 59 of the old one until the
+ *  next build. So the event carries a checksum of each file as the build
+ *  read it. A file here that does not match is waited for, and the text
+ *  that does match replaces it in the snapshot when it arrives, during the
+ *  build or after it. A file that never matches, because of that keystroke,
+ *  keeps the text it had.
+ *
  *  One snapshot per document. With two documents previewed, one snapshot
  *  for the project meant a build of the second replaced the text the
  *  first one's page was built from, and a jump from that page mapped its
@@ -33,10 +61,10 @@ import { diffArrays } from "diff";
  *  session not yet back, was looked up as it stood, two lines off.
  */
 export class BuildLines {
-  private pending = new Map<string, Map<string, string>>();
-  private shown = new Map<string, Map<string, string>>();
+  private pending = new Map<string, Snapshot>();
+  private shown = new Map<string, Snapshot>();
   /** The snapshot each document's page showed before the last one. */
-  private before = new Map<string, Map<string, string>>();
+  private before = new Map<string, Snapshot>();
   /** Each file's text as it was opened, for a page built before then. */
   private atOpen = new Map<string, string>();
 
@@ -45,27 +73,51 @@ export class BuildLines {
     this.atOpen.set(path, text);
   }
 
-  /** A build of `document` started: these are the files as they stand. */
-  started(document: string, texts: Map<string, string>): void {
-    this.pending.set(document, texts);
+  /** A build of `document` started: these are the files as they stand, and
+   *  `marks` the checksum of each as the build read it. */
+  started(document: string, texts: Map<string, string>, marks: Record<string, number> = {}): void {
+    const awaited = new Map<string, number>();
+    for (const [path, text] of texts) {
+      const mark = marks[path];
+      if (mark !== undefined && mark !== markOf(text)) awaited.set(path, mark);
+    }
+    this.pending.set(document, { texts, awaited });
+  }
+
+  /** Text reached the editor from outside it: a file a snapshot is waiting
+   *  for is taken when it is the one the build read. */
+  arrived(textOf: (path: string) => string | null): void {
+    const read = new Map<string, { text: string; mark: number } | null>();
+    for (const { texts, awaited } of [...this.pending.values(), ...this.shown.values()]) {
+      for (const [path, mark] of awaited) {
+        if (!read.has(path)) {
+          const text = textOf(path);
+          read.set(path, text === null ? null : { text, mark: markOf(text) });
+        }
+        const now = read.get(path);
+        if (now?.mark !== mark) continue;
+        texts.set(path, now.text);
+        awaited.delete(path);
+      }
+    }
   }
 
   /** A build of `document` finished. Its PDF is the one on screen unless
    *  the build kept the last one that worked. */
   finished(document: string, kept: boolean): void {
-    const texts = this.pending.get(document);
+    const built = this.pending.get(document);
     this.pending.delete(document);
-    if (!kept && texts) {
+    if (!kept && built) {
       const was = this.shown.get(document);
       if (was) this.before.set(document, was);
       else this.before.delete(document);
-      this.shown.set(document, texts);
+      this.shown.set(document, built);
     }
   }
 
   /** The text `document`'s PDF on screen was built from, when it is known. */
   builtText(document: string, path: string): string | undefined {
-    return this.shown.get(document)?.get(path) ?? this.atOpen.get(path);
+    return this.shown.get(document)?.texts.get(path) ?? this.atOpen.get(path);
   }
 
   /** `line` of the built text, as a line of `now`. */
@@ -97,7 +149,7 @@ export class BuildLines {
    *  An agent's edit names its line and not where on it it wrote. */
   changedColumn(document: string, path: string, line: number): number {
     const built = this.builtText(document, path);
-    const earlier = this.before.get(document)?.get(path);
+    const earlier = this.before.get(document)?.texts.get(path);
     if (built === undefined || earlier === undefined) return 0;
     const now = built.split("\n")[line - 1] ?? "";
     const was = earlier.split("\n")[mapLine(built, earlier, line) - 1] ?? "";

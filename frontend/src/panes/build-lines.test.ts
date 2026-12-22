@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildLines, carryColumn, mapLine } from "./build-lines";
+import { BuildLines, carryColumn, mapLine, markOf } from "./build-lines";
 
 const lines = (n: number, prefix = "line") => Array.from({ length: n }, (_, i) => `${prefix} ${i + 1}`);
 
@@ -73,6 +73,45 @@ describe("BuildLines", () => {
     b.finished("si", false);
     expect(b.map("main", "chapter.tex", 3, now)).toBe(53);
     expect(b.map("si", "chapter.tex", 53, now)).toBe(53);
+  });
+
+  describe("when the build's start is heard before the text it read", () => {
+    const old = lines(105, "template").join("\n");
+    const fresh = lines(13).join("\n");
+    const marks = { "main.tex": markOf(fresh) };
+
+    it("takes the text that arrives while the build runs", () => {
+      const b = new BuildLines();
+      b.started("main", new Map([["main.tex", old]]), marks);
+      b.arrived(() => fresh);
+      b.finished("main", false);
+      expect(b.toBuilt("main", "main.tex", 11, 0, fresh).line).toBe(11);
+      expect(b.map("main", "main.tex", 11, fresh)).toBe(11);
+    });
+
+    it("takes the text that arrives after the page", () => {
+      const b = new BuildLines();
+      b.started("main", new Map([["main.tex", old]]), marks);
+      b.finished("main", false);
+      b.arrived(() => fresh);
+      expect(b.map("main", "main.tex", 11, fresh)).toBe(11);
+    });
+
+    it("does not take a text the build did not read", () => {
+      const b = new BuildLines();
+      const built = lines(5).join("\n");
+      b.started("main", new Map([["main.tex", built]]), { "main.tex": markOf(built) });
+      const now = ["added", ...lines(5)].join("\n");
+      b.arrived(() => now);
+      b.finished("main", false);
+      expect(b.map("main", "main.tex", 3, now)).toBe(4);
+    });
+  });
+
+  it("marks a text as the server does", () => {
+    // `zlib.crc32("Schr\u00f6dinger \U0001d49c\n".encode())`, which
+    // tests/api/test_build_overlap.py holds the server to.
+    expect(markOf("Schr\u00f6dinger \u{1d49c}\n")).toBe(3003123000);
   });
 
   it("knows nothing of a file it has no snapshot of", () => {

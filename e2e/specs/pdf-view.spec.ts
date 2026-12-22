@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures";
+import { test, expect, openProject } from "../fixtures";
 import type { Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -171,6 +171,38 @@ test("two pages sit side by side", async ({ app, project, tab }) => {
   expect(word).not.toBeNull();
   await tab.mouse.dblclick(word!.x, word!.y);
   await expect(tab.getByTestId("caret")).toHaveText(/^Ln 11, /, { timeout: 20_000 });
+});
+
+test("a jump is right when the build is announced before the text it read", async ({ app, project, page }) => {
+  // The event stream and the shared text are two connections. The text is
+  // held back until the build has been announced and has finished.
+  let held: (() => void)[] | null = null;
+  await page.routeWebSocket(/\/sync\//, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((message) => {
+      if (held) held.push(() => socket.send(message));
+      else socket.send(message);
+    });
+  });
+  await page.goto(`${app.base}/?token=${app.token}`);
+  await openProject(page, project.root);
+  const line = page.locator(".cm-content").getByText("The second page.", { exact: true });
+  await expect(page.locator(".cm-content")).toContainText("A document to start writing in.");
+
+  held = [];
+  await build(app, project);
+  // The new page is drawn while the editor still has the old text.
+  await expect(page.locator(".nx-page .nx-text-layer").getByText("The second page.", { exact: true })).toBeAttached({ timeout: 45_000 });
+  await expect(line).toHaveCount(0);
+  const late: (() => void)[] = held;
+  held = null;
+  for (const send of late) send();
+  await expect(line).toBeVisible({ timeout: 20_000 });
+
+  await line.click();
+  const asked = page.waitForRequest(/synctex\/forward/);
+  await page.keyboard.press("Control+Enter");
+  expect(new URL((await asked).url()).searchParams.get("line")).toBe("11");
 });
 
 test("a turned page still finds the source, and the source still finds it", async ({ app, project, tab }) => {

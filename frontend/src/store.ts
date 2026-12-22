@@ -1024,7 +1024,9 @@ export type EventHandlers = {
    *  decide, *before* the build's duration is known, whether this build was
    *  caused by the writer's own typing. `settling` is the full pass the
    *  server runs after a fast one whose page flow had not settled. */
-  onCompileStart?: (document: string, settling: boolean, held: number) => void;
+  onCompileStart?: (
+    document: string, settling: boolean, held: number, marks?: Record<string, number>,
+  ) => void;
   onStreamOpen?: () => void;
   onPreviewsChanged?: (previews: string[]) => void;
   /** `text` is the file as the agent left it and `column` where on
@@ -1296,7 +1298,7 @@ function receive(event: any) {
           [name]: { ...(state.builds[name] ?? NO_BUILD), compiling: true, stale: false },
         },
       });
-      handlers.onCompileStart?.(name, Boolean(event.settling), Number(event.held) || 0);
+      handlers.onCompileStart?.(name, Boolean(event.settling), Number(event.held) || 0, event.texts);
       break;
     }
     case "compile_done": {

@@ -124,8 +124,9 @@ export type EditorHandle = {
   textOf(path: string): string | null;
   /** A build of `document` started: remember every open file as it
    *  stands, so a line of the PDF it makes can be found again after more
-   *  writing. */
-  buildStarted(document: string): void;
+   *  writing. `marks` is the server's checksum of each file as the build
+   *  read it. */
+  buildStarted(document: string, marks?: Record<string, number>): void;
   /** A build of `document` finished; `kept` when the PDF on screen is
    *  still an older one. See build-lines.ts. */
   buildFinished(document: string, kept: boolean): void;
@@ -630,6 +631,13 @@ export default function Editor({
       }
     };
 
+    const textOf = (path: string): string | null => {
+      if (current.current === path && view.current) {
+        return view.current.state.doc.toString();
+      }
+      return parkedText(buffers.current.get(path));
+    };
+
     const onChange = (local: boolean) => {
       const path = current.current;
       if (!path) return;
@@ -658,7 +666,10 @@ export default function Editor({
       // telling this browser about through `compile_scheduled`. Marking
       // those here left the preview permanently stale on a file that had
       // simply been opened.
-      if (!local) return;
+      if (!local) {
+        buildLines.current.arrived(textOf);
+        return;
+      }
       // The preview is behind the moment a key is pressed.  Said here as
       // well as from the server's `compile_scheduled`, because the writer
       // sees their own keystroke a save and a round trip before the server
@@ -1323,12 +1334,6 @@ export default function Editor({
       });
     };
 
-    const textOf = (path: string): string | null => {
-      if (current.current === path && view.current) {
-        return view.current.state.doc.toString();
-      }
-      return parkedText(buffers.current.get(path));
-    };
     publish.current({
       open: openBuffer,
       view: viewVersion,
@@ -1397,15 +1402,20 @@ export default function Editor({
       flash: jump,
       saveNow: flush,
       textOf,
-      buildStarted: (document) => {
+      buildStarted: (document, marks) => {
         const texts = new Map<string, string>();
         for (const path of buffers.current.keys()) {
           const text = textOf(path);
           if (text !== null) texts.set(path, text);
         }
-        buildLines.current.started(document, texts);
+        buildLines.current.started(document, texts, marks);
       },
-      buildFinished: (document, kept) => buildLines.current.finished(document, kept),
+      buildFinished: (document, kept) => {
+        // A file parked in another tab takes a rewrite without the editor
+        // on screen hearing of it, so every file is asked here.
+        buildLines.current.arrived(textOf);
+        buildLines.current.finished(document, kept);
+      },
       builtPlace: (path, line, column) => {
         const now = textOf(path);
         return now === null

@@ -285,6 +285,28 @@ def test_a_build_held_for_a_half_typed_file_says_how_long(client, opened, monkey
     assert started["held"] == 250
 
 
+def test_a_build_says_which_text_it_reads(client, opened):
+    """On dak-n4 on 21 December 2026 `compile_start` reached the browser
+    before the text a whole-file save had just written, so the browser
+    mapped the page's lines through the text from before it.  The event
+    carries a checksum of the text, the one `markOf` in
+    `frontend/src/panes/build-lines.ts` computes."""
+    session = server_main.SESSIONS[opened["id"]]
+    _stand_in(client, opened["id"])
+    text = "Schr\u00f6dinger \U0001d49c\n"
+    client.put(f"/api/projects/{opened['id']}/file",
+               json={"path": "main.tex", "text": text, "compile": False})
+    queue = session.events.subscribe()
+    client.post(f"/api/projects/{opened['id']}/compile", json={"full": True})
+    started = []
+    while not queue.empty():
+        event = queue.get_nowait()
+        if isinstance(event, dict) and event.get("type") == "compile_start":
+            started.append(event)
+    session.events.unsubscribe(queue)
+    assert started[-1]["texts"]["main.tex"] == 3003123000
+
+
 def test_the_agents_compile_joins_a_build_that_read_every_change(
     client, opened, project_dir, monkeypatch,
 ):

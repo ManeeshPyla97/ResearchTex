@@ -421,21 +421,13 @@ OpenAI provider against OpenAI itself.
       right-click menu on the entry's text never offers "Open this
       reference" within 20 s. Playwright's retry passes it, so the check
       stays green; worth a look before it becomes two in eight.
-- [ ] **`pdf-view.spec.ts` "two pages sit side by side" lands the
-      caret on line 9, not 11.** On dak-n4 on 14 December 2026 it passed
-      in one full check and then failed every run an hour later, on
-      9eae651 as well: a double click on "second" on the right-hand page
-      went to `Ln 9`. SyncTeX was also answering several places for the
-      line, which the spec's single-mark locator turned into a strict-mode
-      failure first; that locator now takes the first mark. Something
-      about this machine changed what SyncTeX answers, and nothing in CI
-      runs the spec, so it needs a look on the machine itself.
 - [ ] **`submit.spec.ts` "the panel lists what a venue would send
-      back" fails four runs in six on dak-n4.** Seen on 14 December 2026
-      on 9eae651 as well: the panel's rows carry no `page 2: ` line, only
-      the source-line findings. Likely the same change on this machine as
-      the side-by-side spec above, since both read where things land on
-      the page; nothing in CI runs it.
+      back" failed four runs in six on dak-n4.** Seen on 14 December 2026
+      on 9eae651 as well: the panel's rows carried no `page 2: ` line, only
+      the source-line findings. On 21 December it passed 20 runs in 20
+      there, so the cause is not known. That line comes from
+      `pdfimages -list` and not from SyncTeX, so it is not the
+      side-by-side spec's failure of the same day. Nothing in CI runs it.
 - [ ] **An older NextTex that writes the projects list drops each
       project's folder.** Folders are kept in `folders.json`, and a
       project names its folder in `projects.json`, which a NextTex before

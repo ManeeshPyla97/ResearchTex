@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 import logging
 import re
 import time
+import zlib
 from pathlib import Path
 
 from nexttex import diag
@@ -1620,7 +1621,7 @@ class ProjectSession:
         held = round(state.held * 1000) if cause == "edit" else 0
         await self.events.publish(
             {"type": "compile_start", "build": build, "document": state.path,
-             "settling": settling, "held": held}
+             "settling": settling, "held": held, "texts": self._text_marks()}
         )
         # Supersede any build of this same document *before* joining the
         # queue. A request that queued first would be waiting for a slot
@@ -1727,6 +1728,21 @@ class ProjectSession:
         if result.outcome is Outcome.CANCELLED and follow:
             return await self._result_after(state, build, result)
         return result
+
+    def _text_marks(self) -> dict[str, int]:
+        """A checksum of each open file as a build that starts now reads it.
+
+        The browser keeps the text a build read so that a line of its page
+        can be found again after more writing, and it takes that text from
+        its editor when `compile_start` arrives.  The text itself comes
+        over another connection, so a file rewritten from outside a moment
+        before the build could reach the editor after the event, and the
+        browser kept the text from before the rewrite.  With the checksum
+        it can tell, and waits for the text that was built.
+        `frontend/src/panes/build-lines.ts` computes the same one.
+        """
+        return {path: zlib.crc32(text.encode("utf-8", "surrogatepass"))
+                for path, text in self.collab.open_texts().items()}
 
     async def _reuse_on_open(self, state: DocumentState) -> CompileResult | None:
         """What an open of the project can be answered with short of a build
