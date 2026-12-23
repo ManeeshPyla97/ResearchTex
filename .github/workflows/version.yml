@@ -36,6 +36,16 @@ jobs:
           fetch-depth: 0
       - run: python3 scripts/release.py plan | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      # Said here too, before a merge that would publish nothing.
+      - name: Whether a merge will be numbered
+        env:
+          READY: ${{ secrets.RELEASE_KEY != '' }}
+        run: |
+          if [ "$READY" = true ]; then
+            echo "There is a RELEASE_KEY secret."
+          else
+            echo "::warning::There is no RELEASE_KEY secret, so a merge will not be numbered."
+          fi
 
   release:
     if: github.event_name == 'push'
