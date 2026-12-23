@@ -1,0 +1,80 @@
+# Every push to master that changed the program becomes a numbered version.
+#
+# `scripts/release.py` works the number out from the commits since the last
+# tag. A pull request is shown what it would become; a push to master gets
+# the version commit and its tag, and the tag starts `release.yml`.
+#
+# The push is made with a deploy key, the RELEASE_KEY secret, for two
+# reasons: GitHub starts no workflow for a push made with the job's own
+# token, so the version commit would have no interface for installs to
+# fetch, and a deploy key is something a rule on master can let past.
+# Until the secret exists the push job says what it would do and stops.
+
+name: version
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time for master, and never cancelled part way through; a push
+  # that arrives meanwhile is counted by the run that follows.
+  group: version-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/release.py plan | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      READY: ${{ secrets.RELEASE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0
+          ref: master
+          ssh-key: ${{ secrets.RELEASE_KEY }}
+
+      - name: Say what is due
+        shell: bash
+        run: python3 scripts/release.py plan | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The commit and the tag go up together or not at all. A push that
+      # landed in between refuses them, and the number is worked out again.
+      - name: Number it
+        if: env.READY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            before="$(git tag -l 'v*' | sort)"
+            python3 scripts/release.py commit
+            made="$(comm -13 <(echo "$before") <(git tag -l 'v*' | sort))"
+            [ -n "$made" ] || exit 0
+            if git push --atomic origin HEAD:master "refs/tags/$made"; then exit 0; fi
+            git tag -d "$made"
+            git fetch origin master --tags
+            git reset --hard origin/master
+          done
+          echo "master kept moving; the next push will number it" >&2
+          exit 1
+
+      - name: Not switched on
+        if: env.READY != 'true'
+        run: echo "::notice::There is no RELEASE_KEY secret, so nothing was numbered."
