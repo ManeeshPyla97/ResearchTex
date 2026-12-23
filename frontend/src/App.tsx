@@ -108,14 +108,7 @@ const HistoryPanel = lazy(() => import("./panes/History"));
 // a first visit that never searches the project should not download
 // it, the way the error drawer and the share sheet are not
 // downloaded until something opens them.
-// Whether the Search drawer's code has arrived: until it has, the chord
-// holds what is typed for its box rather than leaving it to the document.
-let searchLoaded = false;
-const loadSearch = () =>
-  import("./panes/SearchPanel").then((module) => {
-    searchLoaded = true;
-    return module;
-  });
+const loadSearch = () => import("./panes/SearchPanel");
 const SearchPanel = lazy(loadSearch);
 const ViewingBanner = optional("ViewingBanner", () =>
   import("./panes/History").then((m) => ({ default: m.ViewingBanner })),
@@ -680,8 +673,8 @@ export default function App() {
   const pdfLast = useRef(0);
 
   const projectId = useStore((s) => s.projectId);
-  /** Letters typed after the search chord, held while the drawer's code
-   *  arrives (Q-067). */
+  /** Letters typed after the search chord, held until the drawer's box has
+   *  the caret (Q-067). */
   const heldSearch = useRef<Held | null>(null);
   // The workspace's chunks once the first screen has drawn, and the lazy
   // parts a writer reaches for first once a project is open, so neither a
@@ -2423,7 +2416,9 @@ export default function App() {
         // Find in the project, from anywhere. Mod-F belongs to the
         // editor's own find panel and searches the file in front of you;
         // this is the same question asked of every file.
-        if (!searchLoaded && !heldSearch.current) heldSearch.current = holdTyping();
+        // Held until the drawer's box has the caret, fetched or not: the
+        // drawer draws a moment after the press either way.
+        if (!heldSearch.current) heldSearch.current = holdTyping();
         openDrawer("search");
         setFocusSearch((count) => count + 1);
         break;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import api, { type SearchHit, type SymbolKind } from "../api";
 import { set, useStore } from "../store";
 import { Button } from "../ui/Button";
@@ -41,8 +41,8 @@ export default function SearchPanel({
   /** Bumped when the shortcut asks for the caret. A number rather than a
    *  boolean nobody clears, the way the tree's filter row is asked for. */
   focusNonce: number;
-  /** What was typed after the chord while this drawer's code arrived,
-   *  taken once when it first draws (Q-067). */
+  /** What was typed after the chord before this drawer's box had the
+   *  caret, taken at each press (Q-067). */
   takeHeld?: () => string;
 }) {
   const projectId = useStore((s) => s.projectId);
@@ -67,22 +67,21 @@ export default function SearchPanel({
   const [renaming, setRenaming] = useState(false);
   const renameBox = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (focusNonce) box.current?.select();
-  }, [focusNonce]);
-
-  // Letters typed before this drawer arrived go into its box, with the
-  // caret after them, as if it had been there all along.
-  useEffect(() => {
+  // The box takes the caret at every press of the chord, and with it the
+  // letters typed since that press, as if it had been there all along. A
+  // layout effect, so the letters are drawn before the next key is heard: a
+  // key that met the box still empty replaced them.
+  useLayoutEffect(() => {
+    if (!focusNonce) return;
+    box.current?.select();
     const held = takeHeld?.() ?? "";
     if (!held) return;
     setQuery(held);
     requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(held.length, held.length);
+      const end = box.current?.value.length ?? 0;
+      box.current?.setSelectionRange(end, end);
     });
-    // Once, on first drawing.
-  }, []);
+  }, [focusNonce]);
 
   // A request from the editor: list the references and, when asked,
   // open the rename with the name filled in and selected.
