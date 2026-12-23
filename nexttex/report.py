@@ -332,6 +332,7 @@ def tools_section(root: Path, environ) -> list:
     rows += [
         f"tex_dir     {result.tex_dir or '(none)'}",
         f"tex extras  {', '.join(result.missing_tex_extras) or 'all present'}" if result.tex_dir else "",
+        f"biber       cannot start: {result.biber_trouble}" if result.biber_trouble else "",
         f"service     {result.service or '(none)'}",
         f"interface   {'present' if result.interface_present else 'absent'}",
         f"node        {result.node_major or '(none)'}",

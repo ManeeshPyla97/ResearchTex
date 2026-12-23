@@ -97,7 +97,11 @@ Ubuntu ship one that cannot, which used to be the most common way a first
 install failed. It looks for `uv`, and for a `.venv` that is already here.
 It looks for a TeX installation wherever TinyTeX, MacTeX, MiKTeX or TeX Live
 puts one, and says which of `latexmk`, `biber`, `synctex`, `chktex` and
-`texcount` are missing from it. It looks for `pdftotext`, `pandoc`,
+`texcount` are missing from it. It starts `biber` as well as finding it,
+because one that is there can still be unable to run: TinyTeX's needs
+`libcrypt.so.1`, which Arch and Fedora leave to a package of their own.
+The survey then says so in biber's own words and names the command, such
+as `sudo pacman -S libxcrypt-compat`, for you to run. It looks for `pdftotext`, `pandoc`,
 `claude`, `tailscale` and Node, for whether this machine can start things at login,
 and for whatever configuration a previous install left. It also opens a
 two-second connection to each host it may need, so being offline is
@@ -482,7 +486,7 @@ install it and run the installer again.
 | Python 3.10+ | The server | yes, and `uv` brings one if this machine has none |
 | Node 22.13+ | Only to build the interface locally, if the prebuilt one cannot be downloaded | **named** |
 | `pdflatex`, `latexmk`, `synctex` | Typesetting and the two-way jump | yes: TinyTeX, or MiKTeX on Windows, if you let it |
-| `biber` | biblatex bibliographies | yes, via `tlmgr` |
+| `biber` | biblatex bibliographies | yes, via `tlmgr`; a system library it lacks is **named** |
 | `chktex`, `texcount` | Linting and word counts | yes, via `tlmgr` |
 | `pdftotext` | Only for reading a folder of papers into your `.bib`, for PDF figures in a Word download, and for the picture of each project's first page in the projects screen's tiles, which say "No picture of the page" without it | **named**, and it comes with poppler-utils |
 | `pandoc` | Only to download a document as Word, HTML or Markdown | **named** |

@@ -30,11 +30,12 @@ import sys
 from pathlib import Path
 
 from ..paths import instance_name, state_home
+from ..tools import cannot_start
 from . import service as service_mod
 from . import steps
 from .plan import build_plan
 from .survey import (FETCHED, NOT_NEEDED, PRESENT, TEX_EXTRAS, YOURS,
-                     survey, tex_tool, this_platform)
+                     library_command, survey, tex_tool, this_platform)
 from .ui import Console
 
 
@@ -464,6 +465,10 @@ def execute(console: Console, plan, root: Path, platform: str,
     elif missing:
         notes.append("no tlmgr, so " + ", ".join(missing) + " are still "
                      "missing; a project that uses them will not build")
+    # tlmgr says it added biber, not that biber runs here.
+    trouble = _biber_trouble(tex_tool("biber", result.tex_dir))
+    if trouble:
+        notes.append(trouble)
 
     # 3 -- the writing agent -------------------------------------------------
     console.write("")
@@ -777,6 +782,21 @@ def _tlmgr_said(result) -> str:
     """
     said = result.last_lines(1)
     return f' (it said "{said[0]}")' if said else ""
+
+
+def _biber_trouble(biber) -> str:
+    """The closing note about a biber that is here and cannot start, or "".
+
+    Its own words, and the command where the cause is a library whose
+    package is known.  The command is printed and not run: it needs sudo.
+    """
+    said = cannot_start(biber) if biber else ""
+    if not said:
+        return ""
+    command = library_command(said)
+    return (f'biber is installed but cannot start (it said "{said}"), so '
+            "documents that use biblatex will have no bibliography"
+            + (f". To fix it, run: {command}" if command else ""))
 
 
 def _missing_tex_extras(tex_dir=None) -> list:

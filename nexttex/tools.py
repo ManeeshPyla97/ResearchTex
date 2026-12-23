@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
+import subprocess
 from pathlib import Path
 
 
@@ -206,6 +208,53 @@ def missing_tools() -> list[str]:
         if not shutil.which(name):
             missing.append(f"{name} ({tier}): {why}")
     return missing
+
+
+#: How long a tool may take to say its version.  biber unpacks itself the
+#: first time it runs, about four seconds on a quiet machine.
+START_TIMEOUT = 60
+
+#: Tools seen to start, by path, time and size, so a document with one
+#: misspelt citation does not start biber again after every build.  A
+#: failure is not kept: a library installed since is what mends it, and
+#: that leaves the tool's own file as it was.
+_STARTS: set[tuple[str, int, int]] = set()
+
+
+def cannot_start(path, env=None) -> str:
+    """What a tool that is here says instead of starting, or "".
+
+    Being on disk is not running.  TinyTeX's biber needs libcrypt.so.1,
+    which Arch no longer installs, and on 22 December 2026 an install
+    there reported biber added while every biblatex document had no
+    bibliography.  The answer is the program's own last line, with the
+    temporary directory biber unpacks itself into left out of it.  A tool
+    that is only slow gets the benefit of the doubt.
+    """
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return ""
+    stamp = (str(path), stat.st_mtime_ns, stat.st_size)
+    if stamp in _STARTS:
+        return ""
+    try:
+        done = subprocess.run(
+            [str(path), "--version"], capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=START_TIMEOUT,
+            stdin=subprocess.DEVNULL, env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return ""
+    except OSError as error:
+        return str(error)
+    if done.returncode == 0:
+        _STARTS.add(stamp)
+        return ""
+    said = (done.stderr.strip() or done.stdout.strip()).splitlines()
+    if not said:
+        return f"it exited with {done.returncode}"
+    return re.sub(r"^\S*[/\\](?=[^/\\\s]+: )", "", said[-1].strip())
 
 
 def required_missing() -> list[str]:

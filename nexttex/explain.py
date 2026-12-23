@@ -111,6 +111,31 @@ RULES: list[tuple[re.Pattern, str, str, str]] = [
         "and `miktex packages install <name>` on MiKTeX. Then build again.",
     ),
     (
+        re.compile(r"couldn't open style file", re.I),
+        "A bibliography style that is not installed",
+        "\\bibliographystyle names a style this TeX installation does not "
+        "have, so BibTeX wrote no bibliography.",
+        "The Install button here installs it into the TeX your builds use, "
+        "then builds again. If the style came with a journal's template, put "
+        "its .bst file beside the main file instead.",
+    ),
+    (
+        re.compile(r"Package biblatex Error: Style '[^']*' not found", re.I),
+        "A biblatex style that is not installed",
+        "The style given to biblatex is not in this TeX installation. Many "
+        "journals' styles come in packages of their own.",
+        "The Install button here installs it into the TeX your builds use, "
+        "then builds again. If it finds nothing, check the style's spelling.",
+    ),
+    (
+        re.compile(r"Package babel Error: Unknown option '[^']*'", re.I),
+        "A language babel does not have",
+        "babel was asked for a language, or an option, it does not know. "
+        "Most languages come in packages of their own.",
+        "The Install button here installs it into the TeX your builds use, "
+        "then builds again. If it finds nothing, check the name's spelling.",
+    ),
+    (
         re.compile(r"File [`'\"]?([^'\"]+)['\"]? not found", re.I),
         "A file the document refers to is missing",
         "Usually a figure: the path in \\includegraphics does not match "
@@ -291,15 +316,30 @@ def explain(message: str, context: str | None = None) -> dict | None:
 #: supply.  Only the name, never a path: `figures/plot.png' not found` is
 #: a missing figure and no package provides it.
 MISSING_FILE = re.compile(
-    r"File [`'\"]?([A-Za-z0-9][A-Za-z0-9._-]*\.(?:sty|cls|def|fd|bst|clo|ldf))['\"]? not found",
+    r"File [`'\"]?([A-Za-z0-9][A-Za-z0-9._-]*\.(?:sty|cls|def|fd|bst|bbx|cbx|clo|ldf))['\"]? not found",
     re.I,
+)
+
+
+#: The messages that name a thing rather than its file, and the suffix of
+#: the file that thing is in.
+MISSING_BY_NAME = (
+    (re.compile(r"couldn't open style file ([A-Za-z0-9][A-Za-z0-9._-]*?)(?:\.bst)?$", re.I), ".bst"),
+    (re.compile(r"Package biblatex Error: Style '([A-Za-z0-9][A-Za-z0-9._-]*)' not found"), ".bbx"),
+    (re.compile(r"Package babel Error: Unknown option '([A-Za-z0-9][A-Za-z0-9_-]*)'"), ".ldf"),
 )
 
 
 def missing_file(message: str) -> str:
     """The style, class or definition file a message says is missing, or ""."""
     found = MISSING_FILE.search(message or "")
-    return found.group(1) if found else ""
+    if found:
+        return found.group(1)
+    for pattern, suffix in MISSING_BY_NAME:
+        found = pattern.search((message or "").strip())
+        if found:
+            return found.group(1) + suffix
+    return ""
 
 
 def annotate(diagnostics: Iterable[dict]) -> list[dict]:

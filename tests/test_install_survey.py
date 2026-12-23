@@ -20,6 +20,7 @@ from nexttex.install.survey import (  # noqa: E402
     NOT_NEEDED,
     PRESENT,
     YOURS,
+    library_command,
     survey,
 )
 
@@ -451,3 +452,50 @@ def test_one_tex_says_nothing_about_a_second(tmp_path):
 
     tex = next(f for f in result.findings if f.key == "tex")
     assert tex.why == ""
+
+
+LOADER = ("biber: error while loading shared libraries: libcrypt.so.1: cannot "
+          "open shared object file: No such file or directory")
+
+
+def _with_biber(tmp_path, script):
+    biber = tmp_path / "biber"
+    biber.write_text(script, encoding="utf-8")
+    biber.chmod(0o755)
+    return lambda name: str(biber) if name == "biber" else (
+        f"/usr/bin/{name}" if name == "pacman" else None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_a_biber_that_cannot_start_is_yours_to_mend_with_its_words(tmp_path):
+    which = _with_biber(tmp_path, f"#!/bin/sh\necho '{LOADER}' >&2\nexit 127\n")
+    result = bare("linux", tmp_path, which=which)
+    finding = result.get("biber")
+    assert finding.kind == YOURS
+    assert LOADER in finding.why
+    assert finding.command == "sudo pacman -S libxcrypt-compat"
+    assert result.biber_trouble == LOADER
+    # tlmgr has nothing to add: it would answer that biber is there.
+    assert "biber" not in result.missing_tex_extras
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_a_biber_that_starts_is_not_mentioned(tmp_path):
+    result = bare("linux", tmp_path, which=_with_biber(tmp_path, "#!/bin/sh\necho 2.24\n"))
+    assert result.get("biber") is None and result.biber_trouble == ""
+
+
+@pytest.mark.parametrize("manager,command", [
+    ("pacman", "sudo pacman -S libxcrypt-compat"),
+    ("dnf", "sudo dnf install libxcrypt-compat"),
+    ("zypper", "sudo zypper install libcrypt1"),
+    ("apt", "sudo apt install libcrypt1"),
+    ("apk", ""),
+])
+def test_the_library_is_named_as_this_linux_packages_it(manager, command):
+    assert library_command(LOADER, which_only(manager)) == command
+
+
+def test_a_library_nobody_has_looked_up_gets_no_command():
+    assert library_command(LOADER.replace("libcrypt.so.1", "libodd.so.3"), which_only("pacman")) == ""
+    assert library_command("Segmentation fault", which_only("pacman")) == ""

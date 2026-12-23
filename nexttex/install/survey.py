@@ -17,6 +17,7 @@ Nothing here imports anything outside the standard library.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -25,7 +26,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..tools import TEX_HINTS, TOOLS
+from ..tools import TEX_HINTS, TOOLS, cannot_start
 from .desktop import desktop_dir
 
 # What the installer will do about a thing that is not here.
@@ -121,6 +122,8 @@ class Survey:
     tex_dir: str = ""
     tlmgr: bool = False
     missing_tex_extras: list = field(default_factory=list)
+    #: What biber says instead of starting, "" when it starts or is absent.
+    biber_trouble: str = ""
     claude: str = ""
     node_major: int = 0
     #: Whether that Node can build the interface, `NODE_FLOOR` or newer.
@@ -211,6 +214,33 @@ def linux_command(key: str, which) -> str:
         if which(manager):
             return shape.format(packages.get(manager, packages["default"]))
     return COMMANDS[key]["linux"]
+
+
+#: The loader's own sentence about a library that is not here.
+MISSING_LIBRARY = re.compile(r"error while loading shared libraries: ([^\s:]+):")
+
+#: Which package holds a library the TeX binaries need, by package manager.
+#: Only the ones seen missing, each name checked against its distribution.
+#: Arch and Fedora keep the old libcrypt in a package they do not install.
+LIBRARY_PACKAGES = {
+    "libcrypt.so.1": {
+        "apt": "libcrypt1", "dnf": "libxcrypt-compat",
+        "zypper": "libcrypt1", "pacman": "libxcrypt-compat",
+    },
+}
+
+
+def library_command(said: str, which=None) -> str:
+    """The command that installs the library a program said it lacks, or ""
+    when it said something else or this Linux's package is not known."""
+    which = which or shutil.which  # not a default: see `tex_tool`
+    found = MISSING_LIBRARY.search(said or "")
+    packages = LIBRARY_PACKAGES.get(found.group(1), {}) if found else {}
+    for manager, shape in LINUX_INSTALLERS:
+        if manager in packages and which(manager):
+            return shape.format(packages[manager])
+    return ""
+
 
 # Roughly what each download costs, so the plan can add them up.  Deliberately
 # approximate and deliberately shown: the previous installer asked "Install
@@ -421,6 +451,15 @@ def survey(
         name for name in TEX_EXTRAS
         if not tex_tool(name, result.tex_dir, which=which, exists=exists)
     ]
+
+    biber = tex_tool("biber", result.tex_dir, which=which, exists=exists)
+    result.biber_trouble = cannot_start(biber) if biber else ""
+    if result.biber_trouble:
+        # Not one of the missing extras: tlmgr would say it is there.
+        add(Finding("biber", "biber", YOURS,
+                    why="installed, but it cannot start, so biblatex documents get "
+                        f"no bibliography. It says: {result.biber_trouble}",
+                    command=library_command(result.biber_trouble, which)))
 
     # -- the ones NextTex will not install for you --------------------------
     if which("pdftotext"):

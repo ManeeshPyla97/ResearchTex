@@ -52,8 +52,10 @@ from typing import Callable
 from .childenv import without_secrets
 from .deps import uncommented
 from .atomic import write_atomically
+from .install.survey import library_command
 from .proctree import descendants, end_tree
 from .latexlog import Diagnostic, ParsedLog, parse as parse_log
+from .tools import cannot_start
 
 #: The stand-in written beside a document when only part of it is being
 #: built.  Named after the document rather than the project: a project can
@@ -578,6 +580,17 @@ def write_shadow(paths: ProjectPaths, only: str | None) -> Path:
     return paths.shadow
 
 
+#: A rule in latexmk's database whose last run failed: the name, when it
+#: ran, its three files, when it was checked, and 0 for a run that worked.
+FAILED_RULE = re.compile(r'^\["[^"]*"\] \S+(?: "[^"]*"){3} \S+ [1-9]\d*\s*$', re.M)
+
+#: BibTeX's word for a `.bst` it cannot find, and the style the `.aux` it
+#: read asks for.
+NO_STYLE_FILE = re.compile(r"^I couldn't open style file (\S+)", re.M)
+BIBSTYLE_IN_AUX = re.compile(r"^\\bibstyle\{([^}]*)\}", re.M)
+BIBLIOGRAPHYSTYLE = re.compile(r"\\bibliographystyle\s*\{")
+
+
 class BuildQueue:
     """One build at a time across a project, the document on screen first.
 
@@ -1085,6 +1098,12 @@ class CompileScheduler:
         force_rerun = self._rerun_pending
         if force_rerun:
             self._require_full("rerun asked")
+        elif not typing and await asyncio.to_thread(self._failed_before):
+            # latexmk runs a program that failed again only when a file of
+            # the project's changed, and a package or a biber mended since
+            # is not one of those: Rebuild said the same error back.  Not
+            # for a keystroke, which would pay a pass it has no use for.
+            force_rerun = True
         full_pass = force_full or (
             self._needs_full and not (typing and self._citations_only())
         )
@@ -1228,7 +1247,7 @@ class CompileScheduler:
         log = await asyncio.to_thread(self._read_log)
         if log is not None:
             if full_pass:
-                missing = self._biber_missing(log, env)
+                missing = await asyncio.to_thread(self._biber_missing, log, env)
                 if missing:
                     log.diagnostics.insert(0, Diagnostic("error", missing, file=self.paths.main))
             self._note_unresolved(log, full_pass)
@@ -1309,6 +1328,15 @@ class CompileScheduler:
         # Nothing a full pass assumed about the old files still holds.
         self._unresolved_after_full = None
 
+    def _failed_before(self) -> bool:
+        """Whether latexmk's database holds a program that failed last time."""
+        database = self.paths.build_dir / f"{self.paths.jobname}.fdb_latexmk"
+        try:
+            text = database.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return False
+        return FAILED_RULE.search(text) is not None
+
     def _torn(self, main_source: str) -> bool:
         """Whether an `.aux` this document reads is damaged beyond reading.
 
@@ -1388,6 +1416,11 @@ class CompileScheduler:
         thesis built that way came back "ok" with no errors and every
         citation a question mark, seen on 25 October 2026 on a PATH whose
         latexmk had no biber.  The engine's own word is only a warning.
+
+        A biber that is there and cannot start is told apart from one that
+        ran: it was once called "ran but wrote no bibliography", with a
+        `.blg` to read that it had never written.  That one is asked about
+        beside an old `.bbl` too, which would otherwise hide it.
         """
         job = self.paths.build_dir / self.paths.jobname
         if not job.with_name(job.name + ".bcf").exists():
@@ -1399,9 +1432,19 @@ class CompileScheduler:
             empty = bbl.stat().st_size == 0
         except OSError:
             empty = True
+        if not empty and not log.bibliography_stale:
+            return ""
+        biber = shutil.which("biber", path=env.get("PATH"))
+        said = cannot_start(biber, env) if biber else ""
+        if said:
+            command = library_command(said)
+            return (f"biber cannot start, so the bibliography is "
+                    f"{'empty' if empty else 'out of date'}. It says: {said}"
+                    + (f". To fix it, run `{command}` in a terminal, then press Rebuild"
+                       if command else ""))
         if not empty:
             return ""
-        if shutil.which("biber", path=env.get("PATH")) is None:
+        if biber is None:
             return ("biber did not run, so the bibliography is empty: this document "
                     "uses biblatex, and there is no biber on the PATH NextTex builds with")
         return (f"biber ran but wrote no bibliography; {job.name}.blg in the build "
@@ -1507,9 +1550,41 @@ class CompileScheduler:
             text = self.paths.log.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return None
-        return self._remap_shadow(parse_log(
+        log = self._remap_shadow(parse_log(
             text, self.paths.root, self.paths.main, base=self.paths.workdir
         ))
+        style = self._style_missing()
+        if style:
+            log.diagnostics.append(style)
+        return log
+
+    def _style_missing(self) -> Diagnostic | None:
+        """The bibliography style BibTeX could not find, as an error.
+
+        BibTeX says it in the `.blg` and nowhere else, so the build came
+        back with every citation undefined and no word about why.  Read
+        after every pass, since a fast one runs no BibTeX and the style is
+        still missing; the `.aux` has to ask for the same one, so a style
+        changed since is not reported.
+        """
+        job = self.paths.build_dir / self.paths.jobname
+        try:
+            blg = job.with_name(job.name + ".blg").read_text(encoding="utf-8", errors="replace")
+            found = NO_STYLE_FILE.search(blg)
+            if not found:
+                return None
+            aux = job.with_name(job.name + ".aux").read_text(encoding="utf-8", errors="replace")
+            asked = BIBSTYLE_IN_AUX.search(aux)
+            main = self.paths.main.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return None
+        style = found.group(1).removesuffix(".bst")
+        if asked is None or asked.group(1).strip() != style:
+            return None
+        named = next(uncommented(BIBLIOGRAPHYSTYLE, main), None)
+        line = main.count("\n", 0, named.start()) + 1 if named else None
+        return Diagnostic("error", f"BibTeX: I couldn't open style file {style}.bst",
+                          file=self.paths.main, line=line)
 
     def full_argv(
         self, source_file: Path, engine: str = DEFAULT_ENGINE,

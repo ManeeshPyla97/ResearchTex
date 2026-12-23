@@ -190,6 +190,26 @@ def test_a_fresh_install_gets_the_tools_a_first_build_needs(sandbox, monkeypatch
         assert tool in console.ran, tool
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_a_biber_that_tlmgr_added_and_cannot_start_is_said(sandbox, tmp_path, monkeypatch):
+    """d-ultra on 22 December 2026: "Adding biber" succeeded on Arch and no
+    biblatex document had a bibliography, for want of libcrypt.so.1."""
+    biber = tmp_path / "biber"
+    biber.write_text("#!/bin/sh\necho 'biber: error while loading shared libraries: "
+                     "libcrypt.so.1: cannot open shared object file' >&2\nexit 127\n")
+    biber.chmod(0o755)
+    have = {"biber": str(biber), "tlmgr": "/t/tlmgr", "pacman": "/usr/bin/pacman"}
+    monkeypatch.setattr(installer.shutil, "which", have.get)
+    console = Recorder()
+    run_install(console, sandbox, tex="none", service="no")
+    said = " ".join(console.stream.getvalue().split())
+    assert "biber is installed but cannot start" in said
+    assert "libcrypt.so.1: cannot open shared object file" in said
+    assert "sudo pacman -S libxcrypt-compat" in said
+    # Said, never run.
+    assert "pacman" not in console.ran
+
+
 def test_a_machine_with_no_tlmgr_is_told_rather_than_left_guessing(sandbox, monkeypatch):
     monkeypatch.setattr(installer.shutil, "which", lambda _n: None)
     console = Recorder()
