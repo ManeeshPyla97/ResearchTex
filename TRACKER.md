@@ -903,3 +903,9 @@ OpenAI provider against OpenAI itself.
 - [ ] **A multi-page PDF figure shows its first page.** pandoc does not
       keep `\includegraphics`'s `page=`, so the export cannot know which
       page was meant. Rare in a paper; worth doing if one turns up.
+- [ ] **A command in an error's "What to do" shows its backticks.** The
+      explanations in `nexttex/explain.py` write commands as Markdown
+      code, for the agent as much as for the drawer, and the Build drawer
+      prints them as they are. Drawing them in the code role is a small
+      change to one line of the card and the row, left out of 4.56.0
+      because it touches every explanation.

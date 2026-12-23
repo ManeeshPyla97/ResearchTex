@@ -125,7 +125,7 @@ export async function installNeeds(
   onInstalling(missing);
   try {
     const result = await api.texInstallAll(id, missing);
-    return result.ok ? null : `${named} did not install: ${result.err}`;
+    return result.ok ? null : `${result.failed?.join(", ") || named} did not install: ${result.err}`;
   } catch (problem: any) {
     return `${named} did not install: ${problem.message}`;
   } finally {

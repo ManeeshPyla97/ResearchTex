@@ -49,7 +49,7 @@
     },
     {
       "name": "building",
-      "sources": ["nexttex/compile.py", "nexttex/passes.py", "nexttex/latexlog.py", "nexttex/lint_explain.py", "nexttex/explain.py", "nexttex/texpkg.py", "nexttex/deps.py", "nexttex/auxlabels.py", "server/session.py"],
+      "sources": ["nexttex/compile.py", "nexttex/passes.py", "nexttex/latexlog.py", "nexttex/lint_explain.py", "nexttex/explain.py", "nexttex/texpkg.py", "nexttex/texneeds.py", "nexttex/deps.py", "nexttex/auxlabels.py", "server/session.py"],
       "specs": ["clean-rebuild", "settling", "build-cap", "scoped-diagnostics", "compile-state", "kept-pdf", "previews", "tex-install", "engine", "outside-write", "preview-swap", "navigation", "build-flash", "build-follow"]
     },
     {

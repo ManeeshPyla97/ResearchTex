@@ -7903,6 +7903,19 @@ is about carries none of its own, so there is never a second. When the
 TeX has no package manager the card and the row say so in a quiet line
 instead of promising a button that is not there.
 
+Since 22 December 2026 the card offers everything at once. Six papers
+joined from one computer to another needed about ninety packages, and
+LaTeX names one a build. When the project lacks two or more, the button
+reads *Install 6 missing packages*, with the names under it in the small
+code role and the third ink, scrolling past four lines, and the same two
+presses install them in one run. When some do not go in, the error line
+says how many did and what the manager said, "5 of 6 installed. tlmgr
+install: package rsc not present in repository.", and the button offers
+only the rest. It asks again after each build, so what the sources do
+not name joins the next offer. A row's own button is still for its one
+package. The button also stands for a missing bibliography style, a
+biblatex style and a babel language, whose errors name no file.
+
 `tests/test_texpkg.py` parses tlmgr's real output, remembers an answer
 per file, refuses anything that is not a package name before the manager
 sees it, and hands back the manager's words on failure;

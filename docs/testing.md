@@ -109,7 +109,8 @@ side of it would have removed the thing worth testing.
 `tests/fake_tlmgr.py` is the same shape of stand-in for `tlmgr`, behind
 `NEXTTEX_TLMGR`: it answers the file search and the install the way the
 real one does, fails the install for one package name with the
-stale-mirror message, and writes every argv it saw to the file
+stale-mirror message, installs the rest and exits 1 when one of several
+names is `unknown-pkg`, and writes every argv it saw to the file
 `NEXTTEX_FAKE_TLMGR_LOG` names, so `e2e/specs/tex-install.spec.ts` can
 press the drawer's Install button twice against a real pdflatex build and
 assert what would have been run.

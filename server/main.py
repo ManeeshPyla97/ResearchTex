@@ -87,7 +87,7 @@ from nexttex.project import (
 )
 from nexttex.symbols import walk_project
 from nexttex import first_page
-from nexttex import bibcheck, bibfix, bundle, consistency, deps, figures, published, reply, export, lint_explain, prompts, search, texstyles, updates, usage, venues
+from nexttex import bibcheck, bibfix, bundle, consistency, deps, figures, published, reply, export, lint_explain, prompts, search, texneeds, texstyles, updates, usage, venues
 from nexttex.install.ui import child_env
 from server.session import CLOSED, DocumentState, ProjectSession, spawn
 
@@ -4358,6 +4358,21 @@ async def tex_package_for(project_id: str, file: str):
     return await texpkg.package_for_file(file)
 
 
+@app.get("/api/projects/{project_id}/tex/needs")
+async def tex_needs(project_id: str):
+    """Every package this project's documents ask for and this TeX lacks,
+    so a build stopped by one can offer them all in one install.
+
+    Asked by the Build drawer when a build names a missing file, and again
+    after each such build, since a package can need another that only its
+    own first run names.
+    """
+    session = await session_ready(project_id)
+    named = [item["missingFile"] for state in session.documents.values()
+             for item in state.diagnostics if item.get("missingFile")]
+    return await texneeds.needs(session.project.root, list(session.documents), named)
+
+
 @app.get("/api/tex/installing")
 async def tex_installing():
     """Which package this computer is installing now, "" when none: a
@@ -4379,7 +4394,9 @@ async def tex_install(
     about the project goes with the request.  A successful install is
     followed by a full build of every document, since the build the
     writer is looking at is the one that failed for want of the file;
-    a template's list is followed by one even when it failed.
+    a list is followed by one even when it failed, since the rest of it
+    may be in.  The build is a clean one: latexmk remembers that a program
+    failed and does not run it again for a package it cannot see.
     """
     session = await session_ready(project_id)
     names = packages or [package]
@@ -4389,15 +4406,17 @@ async def tex_install(
         if not texpkg.PACKAGE.match(name or ""):
             raise HTTPException(400, f"{name!r} is not a package name")
     result = await texpkg.install(names)
-    if result["ok"]:
-        # A template that needed this package no longer does.
+    if result["ok"] or result.get("failed"):
+        # A template that needed this package no longer does, and a new
+        # bibliography style belongs in the completion's list.
         venues.forget()
+        texstyles.installed.cache_clear()
     if result["ok"] or packages:
         # A template's list builds either way: the template route left its
         # first build to this, so the drawer can say what is still missing.
         for state in list(session.documents.values()):
             spawn(
-                session.compile(force_full=True, document=state.path, cause="install"),
+                session.compile(clean=True, document=state.path, cause="install"),
                 "the first build after a package was installed",
             )
     return result

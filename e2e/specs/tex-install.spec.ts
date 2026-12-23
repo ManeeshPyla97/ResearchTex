@@ -203,3 +203,58 @@ test("a tlmgr that must update itself first still installs from the row", async 
     await app.stop();
   }
 });
+
+test("a project from another computer is offered everything it lacks in one install", async ({
+  page,
+}, info) => {
+  // Six papers joined from another machine on 22 December 2026 needed about
+  // ninety packages, one to a build. Start here offers the whole list; the
+  // one name the mirror does not know is said, and the rest are in.
+  const log = join(info.outputPath(), "tlmgr.jsonl");
+  const app = await startServer({
+    NEXTTEX_TLMGR: join(ROOT, "tests", "fake_tlmgr.py"),
+    NEXTTEX_FAKE_TLMGR_LOG: log,
+    NEXTTEX_KPSEWHICH: join(ROOT, "tests", "fake_kpsewhich.py"),
+    NEXTTEX_FAKE_KPSEWHICH_LACKS:
+      "nothere.sty=nothere-pkg,neither.sty=neither-pkg,unknown.bst=unknown-pkg",
+  });
+  try {
+    const project = await seedProject(app, `tex-many-${Date.now()}`);
+    await put(
+      app, project.id, "main.tex",
+      "\\documentclass{article}\n\\usepackage{nothere}\n\\usepackage{neither}\n" +
+        "\\begin{document}\nHello.\n\\bibliographystyle{unknown}\n\\end{document}\n",
+    );
+    await page.goto(`${app.base}/?token=${app.token}`);
+    await page.getByText("Projects", { exact: false }).first().waitFor();
+    await openProject(page, project.root);
+    await expect(page.getByTestId("status")).toHaveAttribute("data-state", "errors", {
+      timeout: 60_000,
+    });
+    await page.getByTestId("status").click();
+    const card = page.getByTestId("build-summary");
+    const install = card.getByTestId("tex-install");
+    await expect(install).toHaveText("Install 3 missing packages", { timeout: 15_000 });
+    await expect(card.getByTestId("tex-install-list"))
+      .toHaveText("nothere-pkg, neither-pkg, unknown-pkg");
+    const events = await watchEvents(app, project.id);
+    await install.click();
+    await expect(install).toHaveText("Yes, install 3 missing packages");
+    await expect(card).toContainText("Downloads them from a CTAN mirror with tlmgr");
+    await install.click();
+
+    await expect(card.getByTestId("tex-install-error")).toContainText("2 of 3 installed", {
+      timeout: 15_000,
+    });
+    await expect(card.getByTestId("tex-install-error"))
+      .toContainText("unknown-pkg not present in repository");
+    await expect(install).toHaveText("Install unknown-pkg");
+    await expect.poll(() => events.count("compile_start"), { timeout: 30_000 }).toBeGreaterThan(0);
+    events.stop();
+    const calls = readFileSync(log, "utf-8").trim().split("\n").map((line) => JSON.parse(line));
+    expect(calls.filter((call) => call[0] === "install"))
+      .toEqual([["install", "nothere-pkg", "neither-pkg", "unknown-pkg"]]);
+  } finally {
+    await app.stop();
+  }
+});

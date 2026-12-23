@@ -6,6 +6,10 @@ The stand-in for tlmgr is a fake `create_subprocess_exec`, as in
 """
 
 import asyncio
+import sys
+import re
+
+from pathlib import Path
 
 import pytest
 
@@ -239,6 +243,13 @@ def test_an_install_that_hangs_is_given_up_on(monkeypatch):
     ("! LaTeX Error: File `figures/plot.png' not found.", ""),
     ("! LaTeX Error: File `chapters/one.tex' not found.", ""),
     ("! Undefined control sequence.", ""),
+    # The three from the papers joined on 22 December 2026, as TeX Live
+    # 2026 words them; babel once ran its next sentence on to the line.
+    ("BibTeX: I couldn't open style file rsc.bst", "rsc.bst"),
+    ("Package biblatex Error: Style 'chem-acs' not found.", "chem-acs.bbx"),
+    ("Package babel Error: Unknown option 'english'.", "english.ldf"),
+    ("Package babel Error: Unknown option 'english'. Either you misspelled it", "english.ldf"),
+    ("Package biblatex Error: Style '../x' not found.", ""),
 ])
 def test_the_missing_file_is_named_only_when_a_package_could_provide_it(message, expected):
     assert missing_file(message) == expected
@@ -465,3 +476,70 @@ def test_miktex_finds_the_package_a_family_of_files_ships_in(monkeypatch):
     # Never shrunk below four letters.
     _miktex_lists(monkeypatch, "ae false\n")
     assert asyncio.run(texpkg.package_for_file("aenothing.sty"))["package"] == ""
+
+
+# -- several files, several packages -------------------------------------------
+
+SEARCH_THREE = """\
+tlmgr: package repository https://mirror/tlnet (verified)
+babel-english:
+\ttexmf-dist/tex/generic/babel-english/english.ldf
+biblatex-chem:
+\ttexmf-dist/tex/latex/biblatex-chem/bbx/chem-acs.bbx
+\ttexmf-dist/tex/latex/biblatex-chem/cbx/chem-acs.cbx
+rsc:
+\ttexmf-dist/bibtex/bst/rsc/rsc.bst
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="cmd.exe reads the bars as pipes")
+def test_several_files_are_one_search(monkeypatch):
+    monkeypatch.setattr(texpkg, "_KNOWN", {})
+    files = ["rsc.bst", "chem-acs.bbx", "english.ldf", "nowhere.sty"]
+    seen = fake_tlmgr(monkeypatch, {(texpkg.search_pattern(files),): (0, SEARCH_THREE)})
+    found = asyncio.run(texpkg.packages_for_files([*files, "../x.sty"]))
+    assert found == {"rsc.bst": "rsc", "chem-acs.bbx": "biblatex-chem",
+                     "english.ldf": "babel-english", "nowhere.sty": ""}
+    assert len(seen) == 1
+    pattern = seen[0][-1]
+    assert re.search(pattern, "texmf-dist/bibtex/bst/rsc/rsc.bst")
+    assert not re.search(pattern, "texmf-dist/bibtex/bst/rsc/rscxbst")
+
+
+def test_a_style_that_is_only_a_citation_style_is_found():
+    output = "biblatex-x:\n\ttexmf-dist/tex/latex/biblatex-x/only.cbx\n"
+    assert texpkg.found_in(output, "only.bbx") == "biblatex-x"
+
+
+def test_miktex_finds_languages_and_biblatex_styles_by_their_family():
+    known = {"babel-english", "biblatex", "biblatex-chem", "rsc"}
+    assert texpkg.miktex_package("english.ldf", known) == "babel-english"
+    assert texpkg.miktex_package("chem-acs.bbx", known) == "biblatex-chem"
+    assert texpkg.miktex_package("rsc.bst", known) == "rsc"
+    assert texpkg.miktex_package("klingon.ldf", known) == ""
+    assert texpkg.miktex_package("odd.bbx", known) == ""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_one_unknown_name_does_not_hide_that_the_rest_went_in(monkeypatch, tmp_path):
+    fake = Path(__file__).resolve().parent / "fake_tlmgr.py"
+    monkeypatch.setenv("NEXTTEX_TLMGR", str(fake))
+    monkeypatch.setenv("NEXTTEX_FAKE_TLMGR_LOG", str(tmp_path / "log"))
+    result = asyncio.run(texpkg.install(["rsc", "unknown-pkg", "textcase"]))
+    assert result == {
+        "ok": False, "failed": ["unknown-pkg"],
+        "err": "tlmgr install: package unknown-pkg not present in repository.",
+    }
+
+
+def test_a_run_that_failed_with_every_package_in_is_a_success(monkeypatch):
+    fake_tlmgr(monkeypatch, {("install", "rsc", "textcase"): (1, "a hook failed\n"),
+                             ("--data", "name"): (0, "rsc\ntextcase\n")})
+    assert asyncio.run(texpkg.install(["rsc", "textcase"])) == {"ok": True, "err": ""}
+
+
+def test_a_run_that_installed_nothing_keeps_the_managers_words(monkeypatch):
+    fake_tlmgr(monkeypatch, {("install", "rsc", "textcase"): (1, "Remote repository is newer than local\n"),
+                             ("--data", "name"): (0, "latexmk\n")})
+    assert asyncio.run(texpkg.install(["rsc", "textcase"])) == {
+        "ok": False, "err": "Remote repository is newer than local"}

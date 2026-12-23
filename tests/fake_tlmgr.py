@@ -5,10 +5,13 @@ for real in a browser without a CTAN mirror or a real install.
 Point NEXTTEX_TLMGR at it.  `search --file --global /<name>` answers that
 the package `<stem>-pkg` provides the file, in tlmgr's own layout; a file
 whose stem is `nowhere` gets no answer, which is what a typo gets from the
-real thing.  `install <pkg>` succeeds, or fails with the stale-mirror
+real thing.  Several files in one search arrive as `/(a\\.sty|b\\.cls)$`.  `install <pkg>` succeeds, or fails with the stale-mirror
 message the real tlmgr prints when `<pkg>` is `stale-pkg`, and takes six
 seconds over `slow-pkg`, so a second install can be seen waiting on it.
-`install` takes several packages at once, as a template's list is sent.
+`install` takes several packages at once, as a template's list is sent, and
+like the real one installs the rest and exits 1 when it does not know one,
+which here is `unknown-pkg`.  `info --only-installed --data name` lists what
+the log says went in.
 `selfupdate-pkg` is refused with tlmgr's "needs to be updated" until
 `update --self` has run, which is remembered in the file
 NEXTTEX_FAKE_TLMGR_STATE names, or beside the log.  Every call's
@@ -18,6 +21,7 @@ names, so a spec can assert what would have been run.
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -29,12 +33,21 @@ def main(argv: list[str]) -> int:
             handle.write(json.dumps(argv) + "\n")
 
     if argv[:3] == ["search", "--file", "--global"] and len(argv) == 4:
-        name = argv[3].lstrip("/")
-        stem = Path(name).stem
+        asked = re.fullmatch(r"/\((.*)\)\$", argv[3])
+        names = asked.group(1).replace("\\", "").split("|") if asked else [argv[3].lstrip("/")]
         print("tlmgr: package repository https://mirror.invalid/tlnet (verified)")
-        if stem != "nowhere":
-            print(f"{stem}-pkg:")
-            print(f"\ttexmf-dist/tex/latex/{stem}/{name}")
+        for name in names:
+            stem = Path(name).stem
+            if stem != "nowhere":
+                print(f"{stem}-pkg:")
+                print(f"\ttexmf-dist/tex/latex/{stem}/{name}")
+        return 0
+
+    if argv == ["info", "--only-installed", "--data", "name"]:
+        for line in Path(log).read_text(encoding="utf-8").splitlines() if log else ():
+            call = json.loads(line)
+            if call[:1] == ["install"]:
+                print("\n".join(name for name in call[1:] if name != "unknown-pkg"))
         return 0
 
     state = Path(os.environ.get("NEXTTEX_FAKE_TLMGR_STATE")
@@ -64,9 +77,14 @@ def main(argv: list[str]) -> int:
             import time
             time.sleep(float(os.environ.get("NEXTTEX_FAKE_TLMGR_SLOW", "6")))
         print(f"tlmgr: package repository https://mirror.invalid/tlnet (verified)")
-        for index, package in enumerate(argv[1:], 1):
-            print(f"[{index}/{len(argv) - 1}, ??:??/??:??] install: {package} [12k]")
+        known = [package for package in argv[1:] if package != "unknown-pkg"]
+        for index, package in enumerate(known, 1):
+            print(f"[{index}/{len(known)}, ??:??/??:??] install: {package} [12k]")
         print("tlmgr: package log updated")
+        if "unknown-pkg" in argv[1:]:
+            print("tlmgr install: package unknown-pkg not present in repository.", file=sys.stderr)
+            print("tlmgr: action install returned an error; continuing.", file=sys.stderr)
+            return 1
         return 0
 
     print(f"unknown command: {' '.join(argv)}", file=sys.stderr)

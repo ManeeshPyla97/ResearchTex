@@ -32,10 +32,14 @@ import { hiddenBy, hideWarning, showWarnings } from "../hidden-warnings";
  *  downloads.  A failure shows the manager's own words under the row: a
  *  TinyTeX behind its mirror says "remote repository is newer than local",
  *  and that sentence is the whole of the fix.
+ *
+ *  With `all`, on the Start here card, it asks first what else the project
+ *  is missing, and offers the whole list in one install.  A project joined
+ *  from another computer can need dozens, and LaTeX names one a build.
  */
-function InstallPackage({ file }: { file: string }) {
+function InstallPackage({ file, all = false }: { file: string; all?: boolean }) {
   const projectId = useStore((s) => s.projectId);
-  const [found, setFound] = useState<{ package: string; manager: string } | null>(null);
+  const [found, setFound] = useState<{ packages: string[]; manager: string } | null>(null);
   const [installing, setInstalling] = useState<"" | "asked" | "running" | "done">("");
   const [said, setSaid] = useState("");
   /** Another project's package, while this one waits for it (Q-020). */
@@ -47,14 +51,23 @@ function InstallPackage({ file }: { file: string }) {
     setInstalling("");
     setSaid("");
     if (!projectId) return;
-    api.texPackage(projectId, file)
+    const ask = async () => {
+      // An older server has no such route, and one package is still an offer.
+      const needs = all
+        ? await api.texNeeds(projectId).catch(() => null)
+        : null;
+      if (needs && needs.packages.length > 1) return needs;
+      const one = await api.texPackage(projectId, file);
+      return { packages: one.package ? [one.package] : [], manager: one.manager };
+    };
+    ask()
       .then((answer) => live && setFound(answer))
       // A failed question shows nothing rather than claim no manager.
       .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [projectId, file]);
+  }, [projectId, file, all]);
 
   if (!projectId || !found) return null;
   if (!found.manager) {
@@ -66,14 +79,16 @@ function InstallPackage({ file }: { file: string }) {
       </p>
     );
   }
-  if (!found.package) {
+  if (!found.packages.length) {
     return (
       <p className="t-meta mt-2 text-ink-3" data-testid="tex-install-none">
         No package on the mirror provides {file}; check the spelling.
       </p>
     );
   }
-  const pkg = found.package;
+  const many = found.packages.length > 1;
+  const pkg = many ? `${found.packages.length} missing packages` : found.packages[0];
+  const list = found.packages.join(", ");
 
   const install = async () => {
     if (installing !== "asked") {
@@ -86,13 +101,21 @@ function InstallPackage({ file }: { file: string }) {
     // button can say why nothing is happening.
     const asking = window.setInterval(() => {
       api.texInstalling()
-        .then((now) => setBehind(now.package && now.package !== pkg ? now.package : ""))
+        .then((now) => setBehind(now.package && now.package !== list ? now.package : ""))
         .catch(() => undefined);
     }, 1000);
     try {
-      const answer = await api.texInstall(projectId, pkg);
+      const answer: { ok: boolean; err: string; failed?: string[] } = many
+        ? await api.texInstallAll(projectId, found.packages)
+        : await api.texInstall(projectId, pkg);
       if (answer.ok) {
         setInstalling("done");
+      } else if (answer.failed?.length) {
+        // The rest are in, so only these are still worth offering.
+        const went = found.packages.length - answer.failed.length;
+        setFound({ ...found, packages: answer.failed });
+        setSaid(`${went} of ${found.packages.length} installed. ${answer.err}`);
+        setInstalling("");
       } else {
         setSaid(answer.err || `${pkg} could not be installed.`);
         setInstalling("");
@@ -110,7 +133,7 @@ function InstallPackage({ file }: { file: string }) {
     <div className="mt-2 flex flex-wrap items-center gap-3">
       {installing === "done" ? (
         <span className="t-meta text-ink-2" data-testid="tex-install-done">
-          {pkg} is installed; building again.
+          {pkg} {many ? "are" : "is"} installed; building again.
         </span>
       ) : (
         <Button
@@ -132,7 +155,12 @@ function InstallPackage({ file }: { file: string }) {
       )}
       {installing === "asked" ? (
         <span className="t-meta text-ink-2">
-          Downloads {pkg} from a CTAN mirror with tlmgr, then builds again.
+          Downloads {many ? "them" : pkg} from a CTAN mirror with {found.manager}, then builds again.
+        </span>
+      ) : null}
+      {many && installing !== "done" ? (
+        <span className="t-code-sm max-h-18 w-full overflow-auto text-ink-3" data-testid="tex-install-list">
+          {list}
         </span>
       ) : null}
       {installing === "running" && behind ? (
@@ -585,7 +613,7 @@ export default function Diagnostics({
           ) : null}
           {/* The fix says "the Install button here", so here it is,
               rather than inside a row the writer has to open first. */}
-          {summary.missingFile ? <InstallPackage file={summary.missingFile} /> : null}
+          {summary.missingFile ? <InstallPackage file={summary.missingFile} all /> : null}
           {summary.note ? (
             <p className="t-meta mt-1 text-ink-3">{summary.note}</p>
           ) : null}

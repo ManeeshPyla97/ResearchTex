@@ -1026,9 +1026,13 @@ const api = {
   texInstalling: () => request<{ package: string }>("/tex/installing"),
   texInstall: (id: string, pkg: string) =>
     request<{ ok: boolean; err: string }>(`/projects/${id}/tex/install`, json({ package: pkg })),
-  /** A template's whole list in one manager run, with one build after. */
+  /** Every package the project's documents ask for and this TeX lacks,
+   *  empty when that is fewer than two missing files. */
+  texNeeds: (id: string) => request<{ packages: string[]; manager: string }>(`/projects/${id}/tex/needs`),
+  /** A whole list in one manager run, with one build after.  `failed` is
+   *  there when some went in: the ones that did not. */
   texInstallAll: (id: string, packages: string[]) =>
-    request<{ ok: boolean; err: string }>(`/projects/${id}/tex/install`, json({ packages })),
+    request<{ ok: boolean; err: string; failed?: string[] }>(`/projects/${id}/tex/install`, json({ packages })),
 
   history: (id: string, path: string) =>
     request<{ path: string; versions: Version[] }>(

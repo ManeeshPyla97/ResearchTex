@@ -25,6 +25,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from . import tools
@@ -35,10 +36,10 @@ from .proctree import end_tree
 PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 #: A file a document can be missing: a style, a class, a font definition,
-#: a bibliography style.  The extension list is what the drawer's rule
+#: a bibliography style, a biblatex style, a babel language.  The extension list is what the drawer's rule
 #: recognises, and the name is the same shape as a package name.
 MISSING_FILE = re.compile(
-    r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.(sty|cls|def|fd|bst|clo|ldf|tex)$", re.I
+    r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\.(sty|cls|def|fd|bst|bbx|cbx|clo|ldf|tex)$", re.I
 )
 
 #: How long the file search and the install may take.  The search asks a
@@ -46,8 +47,11 @@ MISSING_FILE = re.compile(
 #: minutes rather than seconds.
 SEARCH_TIMEOUT = 30.0
 INSTALL_TIMEOUT = 300.0
-#: The most packages one install takes; a template names fewer than twenty.
-MAX_AT_ONCE = 40
+#: The most packages one install takes.  A template names fewer than twenty
+#: and a paper written elsewhere has named more than forty.
+MAX_AT_ONCE = 120
+#: The longest one install may take however many packages it carries.
+INSTALL_CEILING = 3600.0
 
 #: Where a package's files live in a TeX distribution.  The search answers
 #: with every file whose path contains the name, and `tex/latex/` and
@@ -153,6 +157,28 @@ def miktex_guess(stem: str, known: set[str]) -> str:
 LIST_TIMEOUT = 10
 
 
+#: What MiKTeX's package for a kind of file is called, where it is not the
+#: file's own stem: babel-english holds english.ldf, and biblatex-chem holds
+#: chem-acs.bbx.
+MIKTEX_FAMILY = {".ldf": "babel-", ".bbx": "biblatex-", ".cbx": "biblatex-"}
+
+
+def miktex_package(file: str, known: set[str] | None) -> str:
+    """The MiKTeX package a file is in, by the rules above, or "" when the
+    list MiKTeX gave, `known`, has none that fits."""
+    stem, suffix = Path(file).stem, Path(file).suffix.lower()
+    family = MIKTEX_FAMILY.get(suffix)
+    if family:
+        if known is None:
+            return family + stem
+        guess = miktex_guess(family + stem, known)
+        return guess if len(guess) > len(family) else ""
+    package = MIKTEX_PACKAGE.get(file, stem)
+    if known is not None and package not in known:
+        return miktex_guess(stem, known)
+    return package
+
+
 def miktex_packages(path: str) -> tuple[set[str], set[str]] | None:
     """MiKTeX's packages: the ones it has, and every one it knows, from
     its own list, or `None` when the list does not answer.
@@ -229,6 +255,55 @@ async def _run(argv: list[str], timeout: float) -> tuple[int | None, str]:
     return process.returncode, (out or b"").decode("utf-8", errors="replace")
 
 
+def searched_as(file: str) -> list[str]:
+    """The files to look for when `file` is missing.  biblatex says only
+    that a style is missing, and some styles are a citation style alone."""
+    if file.lower().endswith(".bbx"):
+        return [file, file[:-4] + ".cbx"]
+    return [file]
+
+
+def found_in(output: str, file: str) -> str:
+    """The package `tlmgr search` names for a missing file."""
+    for name in searched_as(file):
+        package = parse_search(output, name)
+        if package:
+            return package
+    return ""
+
+
+def search_pattern(files: list[str]) -> str:
+    """One pattern for every file, since tlmgr reads its search as a Perl
+    expression and fetches its whole database for each search."""
+    names = [name for file in files for name in searched_as(file)]
+    if len(names) == 1:
+        return "/" + names[0]
+    return "/(" + "|".join(re.escape(name) for name in names) + ")$"
+
+
+async def packages_for_files(files: list[str]) -> dict[str, str]:
+    """The package that provides each of these missing files, "" for one
+    nothing provides, asked of tlmgr in one search."""
+    files = [file for file in dict.fromkeys(files) if MISSING_FILE.match(file)]
+    kind, path = manager_here()
+    if kind == "tlmgr" and sys.platform != "win32":
+        ask = [file for file in files if file not in _KNOWN]
+        if ask:
+            try:
+                code, output = await _run(
+                    [path, "search", "--file", "--global", search_pattern(ask)], SEARCH_TIMEOUT)
+            except (asyncio.TimeoutError, OSError):
+                code, output = 1, ""
+            for file in ask if code == 0 else ():
+                package = found_in(output, file)
+                if PACKAGE.match(package):
+                    _KNOWN[file] = package
+        return {file: _KNOWN.get(file, "") for file in files}
+    # One at a time elsewhere.  `tlmgr.bat` goes through cmd.exe, which
+    # would take the bars in the pattern above for pipes.
+    return {file: (await package_for_file(file))["package"] for file in files}
+
+
 def parse_search(output: str, file: str) -> str:
     """The package that provides `file`, out of `tlmgr search --file`.
 
@@ -273,24 +348,35 @@ async def package_for_file(file: str) -> dict:
         # the stem is what the writer would type, unless it is one of the
         # known exceptions. A stem MiKTeX's own list does not know gets
         # no button, rather than one that fails with "unknown package".
-        package = MIKTEX_PACKAGE.get(file, Path(file).stem)
-        if kind == "miktex":
-            listed = await asyncio.to_thread(miktex_packages, path)
-            if listed is not None and package not in listed[1]:
-                package = miktex_guess(Path(file).stem, listed[1])
+        listed = await asyncio.to_thread(miktex_packages, path) if kind == "miktex" else None
+        package = miktex_package(file, listed[1] if listed else None)
     else:
         try:
             code, output = await _run(
-                [path, "search", "--file", "--global", "/" + file], SEARCH_TIMEOUT
+                [path, "search", "--file", "--global", search_pattern([file])], SEARCH_TIMEOUT
             )
         except (asyncio.TimeoutError, OSError):
             return {"file": file, "package": "", "manager": kind}
-        package = parse_search(output, file) if code == 0 else ""
+        package = found_in(output, file) if code == 0 else ""
     if package and PACKAGE.match(package):
         _KNOWN[file] = package
     else:
         package = ""
     return {"file": file, "package": package, "manager": kind}
+
+
+async def not_installed(path: str, names: list[str]) -> list[str] | None:
+    """Which of these packages tlmgr's own record says are not here, or
+    None when it does not answer."""
+    try:
+        code, output = await _run(
+            [path, "info", "--only-installed", "--data", "name"], SEARCH_TIMEOUT)
+    except (asyncio.TimeoutError, OSError):
+        return None
+    if code != 0:
+        return None
+    here = {line.strip() for line in output.splitlines()}
+    return [name for name in names if name not in here]
 
 
 async def install(package: str | list[str]) -> dict:
@@ -311,6 +397,11 @@ async def install(package: str | list[str]) -> dict:
     meets it: `tlmgr update --self` once, inside the same lock, and the
     install again.  The search needs no such step, since tlmgr asks it
     only of `install` and `update`.
+
+    One name tlmgr does not know makes the whole run exit 1, though every
+    other package went in.  So a failed run of several is checked package
+    by package, and when some are here the answer carries `failed`, the
+    ones that are not.
     """
     names = [package] if isinstance(package, str) else list(package)
     if not names or len(names) > MAX_AT_ONCE:
@@ -323,7 +414,7 @@ async def install(package: str | list[str]) -> dict:
         return {"ok": False, "err": "No TeX package manager was found on this computer."}
     argv = install_argv(kind, path, names)
     # Each package's own allowance, since one run now carries them all.
-    timeout = INSTALL_TIMEOUT * len(names)
+    timeout = min(INSTALL_TIMEOUT * len(names), INSTALL_CEILING)
     global CURRENT
     async with _INSTALLING:
         CURRENT = ", ".join(names)
@@ -347,15 +438,28 @@ async def install(package: str | list[str]) -> dict:
                     code = 0
                     break
                 code, output = await _run(install_argv(kind, path, left), timeout)
+            failed = None
+            if code != 0 and kind == "tlmgr" and len(names) > 1:
+                failed = await not_installed(path, names)
+                if failed == []:
+                    code = 0
         except asyncio.TimeoutError:
             if len(names) == 1:
                 return {"ok": False, "err": "The install was still running after five minutes."}
             return {"ok": False, "err": (f"The install of {len(names)} packages was still "
-                                         f"running after {5 * len(names)} minutes.")}
+                                         f"running after {timeout / 60:.0f} minutes.")}
         except OSError as error:
             return {"ok": False, "err": str(error)}
         finally:
             CURRENT = ""
     if code == 0:
         return {"ok": True, "err": ""}
-    return {"ok": False, "err": output.strip()[-2000:] or f"{kind} exited with {code}."}
+    answer = {"ok": False, "err": output.strip()[-2000:] or f"{kind} exited with {code}."}
+    if failed and len(failed) < len(names):
+        # tlmgr's word on each, not the hundred lines of what did go in.
+        said = [line.strip() for line in output.splitlines()
+                if any(re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w-])", line)
+                       for name in failed)]
+        answer["err"] = "\n".join(said)[-2000:] or answer["err"]
+        answer["failed"] = failed
+    return answer

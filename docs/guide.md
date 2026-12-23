@@ -287,7 +287,10 @@ installed, and that row carries an *Install* button: it asks `tlmgr`
 which package provides the missing file, names it, and on a second press
 installs it and builds again. A failing install shows `tlmgr`'s own
 words under the row, which on a TinyTeX behind its mirror is the one
-sentence that says what to do.
+sentence that says what to do. A project that came from another computer
+can need many packages: the *Start here* card then offers all of them,
+*Install 12 missing packages*, in one install, and says which did not go
+in.
 
 None of that stops a build, though, and neither does what a venue sends
 back. *Before you submit*, a drawer of its own on the bar, reads the

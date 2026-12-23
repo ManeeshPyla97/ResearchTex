@@ -5,6 +5,7 @@ so the argv the server builds is the argv a shell would see.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -165,3 +166,101 @@ def test_a_templates_list_that_failed_still_builds(client, opened, tlmgr, monkey
     assert body["ok"] is False
     client.post(f"/api/projects/{opened['id']}/tex/install", json={"package": "stale-pkg"})
     assert built == ["install"] * len(session.documents)
+
+
+# -- everything a project from elsewhere needs --------------------------------
+
+KPSEWHICH = Path(__file__).resolve().parent.parent / "fake_kpsewhich.py"
+
+PAPER = r"""\documentclass[twocolumn]{carried}
+\usepackage[
+  style=chem-acs, % the journal's
+  sorting=none]{biblatex}
+\usepackage[main=english,shorthands=off]{babel}
+% \usepackage{commented}
+\usepackage{amsmath, siunitx}
+\begin{document}
+\input{parts/one}
+\bibliographystyle{rsc}
+\end{document}
+"""
+
+
+@pytest.fixture
+def paper(client, opened, tlmgr, monkeypatch):
+    """A project that carries its own class and lacks seven files."""
+    from server import main
+    session = main.SESSIONS[opened["id"]]
+    root = session.project.root
+    session.paths.main.write_text(PAPER, encoding="utf-8")
+    (root / "parts").mkdir()
+    (root / "parts" / "one.tex").write_text("\\RequirePackage{mhchem}\n", encoding="utf-8")
+    (root / "carried.cls").write_text("\\LoadClass{revtex4-2}\n", encoding="utf-8")
+    monkeypatch.setenv("NEXTTEX_KPSEWHICH", str(KPSEWHICH))
+    monkeypatch.setenv("NEXTTEX_FAKE_KPSEWHICH_LACKS", ",".join(
+        f"{file}={file.split('.')[0]}-pkg" for file in (
+            "chem-acs.bbx", "chem-acs.cbx", "english.ldf", "siunitx.sty", "rsc.bst",
+            "mhchem.sty", "revtex4-2.cls", "scalefnt.sty", "carried.cls", "commented.sty")))
+    return session
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_a_project_from_elsewhere_is_asked_about_once(client, opened, tlmgr, paper):
+    answer = client.get(f"/api/projects/{opened['id']}/tex/needs")
+    assert answer.status_code == 200, answer.text
+    assert sorted(answer.json()["packages"]) == sorted([
+        "chem-acs-pkg", "english-pkg", "siunitx-pkg", "rsc-pkg", "mhchem-pkg", "revtex4-2-pkg"])
+    searches = [call for call in calls(tlmgr) if call[0] == "search"]
+    assert len(searches) == 1
+    # Neither the class it carries, nor what is commented out, nor amsmath.
+    assert not re.search("carried|commented|amsmath", searches[0][-1])
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_what_only_a_build_can_name_is_offered_with_the_rest(client, opened, tlmgr, paper):
+    """newtx asks for scalefnt.sty, which no source of the project names."""
+    paper.documents["main.tex"].diagnostics = [
+        {"severity": "error", "message": "x", "missingFile": "scalefnt.sty"}]
+    packages = client.get(f"/api/projects/{opened['id']}/tex/needs").json()["packages"]
+    assert packages[0] == "scalefnt-pkg" and len(packages) == 7
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_one_missing_file_is_left_to_its_own_row(client, opened, tlmgr, paper):
+    paper.paths.main.write_text(
+        "\\documentclass{article}\n\\usepackage{siunitx}\n", encoding="utf-8")
+    assert client.get(f"/api/projects/{opened['id']}/tex/needs").json()["packages"] == []
+    assert calls(tlmgr) == []
+
+
+def test_the_needs_are_a_known_projects_only(client, tlmgr):
+    assert client.get("/api/projects/nope/tex/needs").status_code == 404
+
+
+def test_a_source_outside_the_project_is_not_read(client, opened, tlmgr, paper):
+    outside = paper.project.root.parent / "outside.tex"
+    outside.write_text("\\usepackage{siunitx}\\usepackage{mhchem}\n", encoding="utf-8")
+    paper.paths.main.write_text(
+        "\\documentclass{article}\n\\input{../outside}\n", encoding="utf-8")
+    assert client.get(f"/api/projects/{opened['id']}/tex/needs").json()["packages"] == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in is a script")
+def test_a_partial_install_says_which_failed_and_builds_clean(
+    client, opened, tlmgr, monkeypatch,
+):
+    from server import main
+    session = main.session_for(opened["id"])
+    built, forgot = [], []
+
+    async def compile(**kwargs):
+        built.append((kwargs.get("cause"), kwargs.get("clean")))
+
+    monkeypatch.setattr(session, "compile", compile)
+    monkeypatch.setattr(venues, "forget", lambda: forgot.append(True))
+    body = client.post(f"/api/projects/{opened['id']}/tex/install",
+                       json={"packages": ["rsc-pkg", "unknown-pkg"]}).json()
+    assert body["failed"] == ["unknown-pkg"]
+    assert "not present in repository" in body["err"]
+    assert built == [("install", True)] * len(session.documents)
+    assert forgot == [True]
