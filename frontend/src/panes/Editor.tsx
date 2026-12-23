@@ -908,6 +908,11 @@ export default function Editor({
     const readOnlyLanguageOf = (path: string) =>
       languageFor(path, () => symbols.current);
     view.current = new EditorView({ parent: host.current, state: freshState("", ext) });
+    // Shut until a file is on screen.  This empty state belongs to no file,
+    // and what was typed into it went nowhere when the first one replaced it.
+    view.current.dispatch({
+      effects: swapCompartment.reconfigure(EditorState.readOnly.of(true)),
+    });
     // The verb row is furniture over the page, not part of it, so when the
     // page moves it has to be moved too: it used to stay where it was
     // placed while the text scrolled underneath, which put it over the

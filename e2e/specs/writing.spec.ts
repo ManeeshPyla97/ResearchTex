@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures";
+import { test, expect, openProject } from "../fixtures";
 import type { Page } from "@playwright/test";
 import { watchEvents } from "../events";
 import { landed, textOf } from "../typing";
@@ -422,4 +422,34 @@ test("a keystroke during a file swap cannot land in the file just left", async (
   await tab.keyboard.type("Wxyz");
   await landed(app, project, "Wxyz", "swapped.tex");
   expect(await textOf(app, project, "main.tex")).toBe(before);
+});
+
+test("the pane takes no typing before the first file is on screen", async ({ app, project, page }) => {
+  // The document's socket is held, which is what a slow line does. Typing
+  // into the empty pane meanwhile must not show, since the file replaces it.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.routeWebSocket(/\/sync\//, async (socket) => {
+    const early: (string | Buffer)[] = [];
+    let server: ReturnType<typeof socket.connectToServer> | null = null;
+    socket.onMessage((message) => { if (server) server.send(message); else early.push(message); });
+    await held;
+    server = socket.connectToServer();
+    server.onMessage((message) => socket.send(message));
+    for (const message of early) server.send(message);
+  });
+  await page.goto(`${app.base}/?token=${app.token}`);
+  await page.getByText("Projects", { exact: false }).first().waitFor();
+  await openProject(page, project.root);
+  const pane = page.locator(".cm-content");
+  await pane.click();
+  await page.keyboard.type("typed too soon");
+  await expect(pane).not.toContainText("typed too soon");
+
+  release();
+  await expect(page.getByTestId("editor-host")).toHaveAttribute("data-shown", "main.tex", { timeout: 20_000 });
+  await pane.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("typed once open");
+  await landed(app, project, "typed once open");
 });

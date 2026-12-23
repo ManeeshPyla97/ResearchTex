@@ -1,4 +1,4 @@
-import { test as base, type Page } from "@playwright/test";
+import { expect, test as base, type Page } from "@playwright/test";
 import { startServer, seedProject, type Instance } from "./server";
 
 type Fixtures = {
@@ -72,6 +72,9 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await page.goto(`${app.base}/?token=${app.token}`);
     await page.getByText("Projects", { exact: false }).first().waitFor();
     await openProject(page, project.root);
+    // The editor drops typing until its file is on screen, and a person who
+    // sees an empty pane waits for it. `data-shown` names the file it holds.
+    await expect(page.getByTestId("editor-host")).toHaveAttribute("data-shown", /./, { timeout: 20_000 });
     await use(page);
   },
 });
