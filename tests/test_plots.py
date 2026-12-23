@@ -209,12 +209,12 @@ def test_cancelling_a_run_ends_the_interpreter(tmp_path):
     )
 
     async def scenario() -> int:
-        started: list[int] = []
+        started: list = []
         original = asyncio.create_subprocess_exec
 
         async def noting(*args, **kwargs):
             process = await original(*args, **kwargs)
-            started.append(process.pid)
+            started.append(process)
             return process
 
         asyncio.create_subprocess_exec = noting  # type: ignore[assignment]
@@ -228,13 +228,33 @@ def test_cancelling_a_run_ends_the_interpreter(tmp_path):
                 await task
         finally:
             asyncio.create_subprocess_exec = original  # type: ignore[assignment]
-        return started[0]
+        # Its pipes are closed too, not left for the collector, which met
+        # them after the loop had gone and failed whatever test was running.
+        assert started[0]._transport.is_closing()
+        return started[0].pid
 
     pid = asyncio.run(scenario())
     # The kill is delivered before the cancellation propagates, and the
     # wait after it reaps the process, so by here the pid is gone.
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the shell is a POSIX one")
+def test_a_run_that_has_ended_leaves_no_pipe_open():
+    """A process can be gone while something else holds its pipes, and a
+    pipe left open is closed by the collector after the loop has ended."""
+    async def scenario() -> None:
+        process = await asyncio.create_subprocess_exec(
+            "sh", "-c", "sleep 3 & exit 0",
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        await process.wait()
+        assert not process._transport.is_closing()
+        await plots._ended(process)
+        assert process._transport.is_closing()
+
+    asyncio.run(scenario())
 
 
 def _alive(pid: int) -> bool:

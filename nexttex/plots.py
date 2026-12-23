@@ -141,6 +141,20 @@ def _kill(process: asyncio.subprocess.Process) -> None:
         pass
 
 
+async def _ended(process: asyncio.subprocess.Process) -> None:
+    """Wait for a killed run, and close its pipes behind it.
+
+    The process going is not the pipes going: `wait` can answer first, and
+    pipes still open then were left for the collector to close, on a loop
+    that may have ended.  `Process` has no public way to say so; its
+    transport's `close` may be called at any time, and twice.
+    """
+    await process.wait()
+    transport = getattr(process, "_transport", None)
+    if transport is not None:
+        transport.close()
+
+
 def _clip(raw: bytes) -> tuple[str, bool]:
     text = raw.decode("utf-8", errors="replace")
     if len(text) <= OUTPUT_LIMIT:
@@ -253,11 +267,11 @@ async def run(
         # interpreter kept running to its timeout as an orphan of nobody,
         # holding whatever file it was writing.
         _kill(process)
-        await process.wait()
+        await _ended(process)
         raise
     except asyncio.TimeoutError:
         _kill(process)
-        await process.wait()
+        await _ended(process)
         return {
             "ok": False,
             "code": -1,
