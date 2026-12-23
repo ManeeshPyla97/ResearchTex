@@ -98,10 +98,11 @@ test("a figure that could not become a picture is named in a notice after the do
 });
 
 test("without pandoc the drawer says nothing about the three formats", async ({ page }) => {
-  // The seam unset, and a PATH with no pandoc on it: the plain machine.
+  // The seam unset, and a PATH with nothing on it, so a pandoc in /usr/bin
+  // is not found either: the plain machine, whatever this one has.
   const app = await startServer({
     NEXTTEX_PANDOC: "",
-    PATH: "/usr/bin:/bin",
+    PATH: "/nonexistent",
   });
   try {
     const project = await seedProject(app, `noexport-${Date.now()}`);
