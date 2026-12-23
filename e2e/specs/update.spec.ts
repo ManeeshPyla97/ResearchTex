@@ -313,7 +313,8 @@ test("a tab that joins a running update reloads when the server comes back", asy
     // And when a different process answers, the page reloads itself.  The
     // counter is in sessionStorage, which a reload does not clear.
     await expect
-      .poll(() => page.evaluate(() => Number(sessionStorage.getItem("loads"))), {
+      // Asking while the page is going away throws, and is asked again.
+      .poll(() => page.evaluate(() => Number(sessionStorage.getItem("loads"))).catch(() => 0), {
         timeout: 20_000,
       })
       .toBeGreaterThan(1);

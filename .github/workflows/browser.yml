@@ -2,7 +2,7 @@
 #
 # It ran only where a session remembered to run it, on one machine, for
 # twenty minutes, so whether a push had been through it was a matter of
-# trust. Here it is split six ways over runners that cost a public
+# trust. Here it is split eight ways over runners that cost a public
 # repository nothing, and `browser` is the one name a branch rule asks for.
 #
 # Each shard is a whole run of its own share: its own bundle, TeX and
@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,6 +91,11 @@ jobs:
           npm ci --prefix frontend
           npm ci --prefix e2e
           npm run build --prefix frontend
+          # What the server reads and draws PDFs with, and who is committing.
+          sudo apt-get update -q
+          sudo apt-get install -yq poppler-utils
+          git config --global user.name "A Writer"
+          git config --global user.email "writer@example.com"
           cd e2e
           npx playwright install --with-deps chromium
           chrome="$(find ~/.cache/ms-playwright -type f -name chrome -path '*chrome-linux*' | head -n 1)"
@@ -104,7 +109,7 @@ jobs:
         working-directory: e2e
         env:
           NEXTTEX_E2E_WORKERS: "4"
-        run: node_modules/.bin/playwright test --trace on-first-retry --shard=${{ matrix.part }}/6
+        run: node_modules/.bin/playwright test --trace on-first-retry --shard=${{ matrix.part }}/8
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         if: failure()

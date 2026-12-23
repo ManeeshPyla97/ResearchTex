@@ -58,7 +58,13 @@ function percent(page: Page) {
 
 test("ctrl and the wheel zooms the preview in and out", async ({ tab }) => {
   await ready(tab);
-  const box = (await tab.locator("canvas").first().boundingBox())!;
+  // A canvas being redrawn is replaced, and has no box while it is.
+  let box = { x: 0, y: 0, width: 0, height: 0 };
+  await expect(async () => {
+    const found = await tab.locator("canvas").first().boundingBox();
+    expect(found).not.toBeNull();
+    box = found!;
+  }).toPass({ timeout: 10_000 });
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const before = await percent(tab);
 

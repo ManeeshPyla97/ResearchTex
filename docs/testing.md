@@ -51,7 +51,7 @@ spec that calls `startServer` with its own environment is unchanged.
 machine.
 
 **GitHub runs all of it.** `.github/workflows/browser.yml` runs every spec
-on each pull request and each push to `master`, split over six runners at
+on each pull request and each push to `master`, split over eight runners at
 four workers each, and its last job, `browser`, is green only when every
 part is, or when the change touched nothing but documents. A failed test's
 second attempt leaves a trace among the run's artifacts. The TeX comes

@@ -9,7 +9,9 @@
 #
 # TinyTeX's small bundle and then the packages the specs' documents load.
 # `synctex` is the one that is easy to miss: without it every build works
-# and every jump between the page and the source quietly does not.
+# and every jump between the page and the source quietly does not.  latexdiff
+# is left out on purpose: the specs that want it bring a stand-in, and the
+# others count the menu a machine without it shows.
 set -eu
 
 parent="${1:-$HOME}"
@@ -27,8 +29,8 @@ fi
 PATH="$bin:$PATH"
 export PATH
 tlmgr option repository "$mirror" >/dev/null
-tlmgr install synctex chktex texcount latexdiff biber biblatex logreq \
-  csquotes siunitx lipsum cleveref todonotes standalone \
+tlmgr install synctex chktex texcount biber biblatex logreq \
+  csquotes siunitx lipsum cleveref todonotes standalone enumitem \
   collection-latexrecommended collection-fontsrecommended >&2
 
 for tool in pdflatex latexmk synctex biber chktex; do
