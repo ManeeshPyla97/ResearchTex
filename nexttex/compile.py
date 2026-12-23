@@ -1056,9 +1056,10 @@ class CompileScheduler:
     ) -> CompileResult:
         started = time.monotonic()
         generation = self._generation
-        self.paths.build_dir.mkdir(parents=True, exist_ok=True)
-
+        # Read first: a project whose folder has been moved away stops here,
+        # before the build folder is made and the project's own with it.
         main_source = self.paths.main.read_text(encoding="utf-8", errors="replace")
+        self.paths.build_dir.mkdir(parents=True, exist_ok=True)
         recovered = ""
         if not clean and await asyncio.to_thread(self._torn, main_source):
             # A file the last pass cut short, or two writers left holes

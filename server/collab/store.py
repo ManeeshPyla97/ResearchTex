@@ -1187,6 +1187,12 @@ class CollabStore:
         `shared` says whether other people hold this project too, because it
         changes what a missing file means -- see below.
         """
+        # The watch's start calls this too, a moment after the opening, and a
+        # folder moved away in that moment is not a project with no files:
+        # the walk found none, and the record below was then written into a
+        # folder made to hold it.
+        if not self._root_present():
+            return
         shared = self.shared
         seen: set[str] = set()
         # Taken once. Asking `file_id_for` inside the loop would rebuild the

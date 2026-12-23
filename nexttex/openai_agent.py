@@ -55,7 +55,7 @@ import requests
 
 from . import comment_tools
 from . import permission_gate as gate
-from .atomic import read_text
+from .atomic import make_folder, read_text
 from .conversation import FROM_RECORD
 from .explain import compile_report, document_to_build
 from .references import appended, entry_for
@@ -1549,7 +1549,7 @@ class OpenAIAgent:
 
     def _save_usage(self) -> None:
         try:
-            self.state_dir.mkdir(parents=True, exist_ok=True)
+            make_folder(self.state_dir)
             self.usage_path.write_text(json.dumps(self.usage), encoding="utf-8")
         except OSError:
             pass
@@ -1580,7 +1580,7 @@ class OpenAIAgent:
         messages is several turns of real context.
         """
         try:
-            self.state_dir.mkdir(parents=True, exist_ok=True)
+            make_folder(self.state_dir)
             self.messages_path.write_text(
                 json.dumps(self._messages[-40:]), encoding="utf-8"
             )

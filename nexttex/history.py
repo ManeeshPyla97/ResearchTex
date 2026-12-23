@@ -55,7 +55,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .atomic import write_atomically
+from .atomic import make_folder, write_atomically
 
 # An editing burst by one author collapses into a single version.
 COALESCE_SECONDS = 90.0
@@ -189,7 +189,7 @@ class BlobStore:
 
     def __init__(self, root: Path):
         self.root = root
-        self.root.mkdir(parents=True, exist_ok=True)
+        make_folder(self.root)
 
     def path_for(self, sha: str) -> Path:
         return self.root / sha[:2] / sha
@@ -271,10 +271,10 @@ class History:
 
     def __init__(self, root: Path):
         self.root = root
-        self.root.mkdir(parents=True, exist_ok=True)
+        make_folder(self.root)
         self.blobs = BlobStore(self.root / "blobs")
         self.log_dir = self.root / "log"
-        self.log_dir.mkdir(parents=True, exist_ok=True)
+        make_folder(self.log_dir)
         #: The map from key to path, aliases and purge floors.  `paths.json`
         #: keyed it by path slug; `files.json` keys it by the collaboration
         #: file id, which is what every log is named after once `format`
@@ -1145,7 +1145,7 @@ class History:
 
             staging = self.log_dir / ".migrating"
             sources = staging / "src"
-            sources.mkdir(parents=True, exist_ok=True)
+            make_folder(sources)
 
             by_path: dict[str, list[tuple[str, bool]]] = {}
             for file_id, path, trashed in records:

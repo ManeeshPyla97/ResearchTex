@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
 
-from .atomic import write_atomically
+from .atomic import make_folder, write_atomically
 from .library import DOI, INVISIBLE, TRAILING, Paper, dois_in, have_pdftotext, title_is_on_the_page
 from .symbols import BIB_ENTRY, BIB_FIELD
 
@@ -438,7 +438,7 @@ class PaperPdfs:
             self._read = kept
             text = json.dumps(kept)
         try:
-            self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+            make_folder(self.cache_path.parent)
             write_atomically(self.cache_path, text)
         except OSError:
             pass

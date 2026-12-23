@@ -21,7 +21,7 @@ import logging
 import time
 from pathlib import Path
 
-from nexttex.atomic import write_atomically
+from nexttex.atomic import make_folder, write_atomically
 
 log = logging.getLogger("nexttex.collab")
 
@@ -114,7 +114,7 @@ class Agreed:
         if self.index.get(peer, {}).get(doc_id) == digest:
             return False
         try:
-            self.dir.mkdir(parents=True, exist_ok=True)
+            make_folder(self.dir)
             blob = self.dir / f"{digest}.y"
             if not blob.exists():
                 # A merge base, rebuilt at the next agreement if lost, so

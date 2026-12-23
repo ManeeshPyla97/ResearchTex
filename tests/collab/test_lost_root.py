@@ -15,7 +15,14 @@ import shutil
 
 import pytest
 
+from nexttex.atomic import write_atomically
+from nexttex.compile import CompileScheduler, ProjectPaths
+from nexttex.history import History
+from nexttex.library import Library
+from nexttex.project import Project
+from server.collab import persist
 from server.collab.store import CollabStore
+from server.transcript import Transcript
 
 from .conftest import Peer, join_up, settle, until
 
@@ -154,3 +161,57 @@ def test_clearing_out_a_folder_that_stays_is_still_a_deletion(tmp_path):
     assert all(r.get("trashed") for r in store.files.values())
     assert store.root_lost is False
     store.close()
+
+
+def test_looking_for_new_files_in_a_folder_that_is_gone_makes_nothing(tmp_path):
+    """The watch's start adopts what appeared since the project opened. A
+    folder moved away in between came back as an empty `.nexttex`, and
+    every file of a private project was called deleted."""
+    peer = Peer(tmp_path / "alice", FILES).be("alice")
+    shutil.rmtree(peer.project.root)
+
+    peer.store.adopt()
+
+    assert not peer.project.root.exists()
+    assert peer.store.root_lost
+    assert not any(r.get("trashed") for r in peer.store.files.values())
+
+
+def test_asking_where_the_state_is_kept_does_not_make_the_project(tmp_path):
+    peer = Peer(tmp_path / "alice", FILES).be("alice")
+    shutil.rmtree(peer.project.root)
+    assert peer.project.state_dir.name == ".nexttex"
+    assert not peer.project.root.exists()
+
+
+def test_nothing_that_keeps_state_makes_the_project_again(tmp_path):
+    """Asking for the library, writing the record or adding to a log each
+    made the folders they needed, the project's own among them."""
+    root = tmp_path / "paper"
+    root.mkdir()
+    state = Project.open(root).state_dir
+    shutil.rmtree(root)
+
+    for write in (
+        lambda: Library(state / "library"),
+        lambda: History(state / "history"),
+        lambda: Transcript(state / "transcript.jsonl"),
+        lambda: write_atomically(state / "previews.json", "{}"),
+        lambda: persist.append(state / "collab" / "docs" / "manifest.y", b"x"),
+    ):
+        with pytest.raises(FileNotFoundError):
+            write()
+        assert not root.exists()
+
+
+@pytest.mark.asyncio
+async def test_a_build_does_not_make_a_project_that_was_moved_away(tmp_path):
+    root = tmp_path / "paper"
+    root.mkdir()
+    (root / "main.tex").write_text("\\documentclass{article}")
+    compiler = CompileScheduler(ProjectPaths(root, root / "main.tex", root / "build"))
+    shutil.rmtree(root)
+
+    with pytest.raises(FileNotFoundError):
+        await compiler._run(None, False)
+    assert not root.exists()

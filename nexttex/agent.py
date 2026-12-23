@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable
 
+from .atomic import make_folder
 from .claude_auth import claude_binary
 from .lines import document_ends_at, first_changed_line
 from .modes import DEFAULT_MODE, MODES
@@ -834,7 +835,7 @@ class ProjectAgent:
 
     def _save_settings(self) -> None:
         try:
-            self.state_dir.mkdir(parents=True, exist_ok=True)
+            make_folder(self.state_dir)
             temp = self._auto_path.with_suffix(".json.tmp")
             temp.write_text(
                 json.dumps({

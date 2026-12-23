@@ -7377,6 +7377,8 @@ async def words(
             # directory rather than the project: it is already excluded
             # from the tree, the watcher and every walk, so a temporary
             # file there cannot appear in front of the writer or in a share.
+            if not session.project.root.is_dir():
+                return None
             session.project.build_dir.mkdir(parents=True, exist_ok=True)
             slice_file = session.project.build_dir / f".words-{uuid.uuid4().hex}.tex"
             slice_file.write_text("\n".join(chosen) + "\n", encoding="utf-8")

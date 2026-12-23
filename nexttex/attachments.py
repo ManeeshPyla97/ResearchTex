@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import extract
+from .atomic import make_folder
 
 #: What may go with a question, by suffix, and what kind of thing it is.
 #: The composer's `ATTACHABLE` in `frontend/src/panes/file-kinds.ts` is the
@@ -156,7 +157,7 @@ def keep(state_dir: Path, data: bytes, suffix: str, filename: str = "") -> tuple
     stem = _stem(filename)
     name = f"{time.strftime('%Y-%m-%d')}-{digest}{'-' + stem if stem else ''}{suffix}"
     target = directory(state_dir)
-    target.mkdir(parents=True, exist_ok=True)
+    make_folder(target)
     path = target / name
     if not path.exists():
         part = path.with_name(path.name + ".part")
@@ -245,7 +246,7 @@ def pointed(state_dir: Path, root: Path, resolved: list[tuple[Path, str]]) -> li
             except OSError:
                 digest = ""
             if digest:
-                held.mkdir(parents=True, exist_ok=True)
+                make_folder(held)
                 beside = held / f"project-{digest}-{_stem(path.name)}{suffix}"
                 extra = companion(path, beside)
         out.append(Handed(

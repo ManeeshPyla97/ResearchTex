@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from . import plots
+from .atomic import make_folder
 
 #: Scripts running at once, across every project on this server. One run
 #: per script was the only limit, so a model asked to draw twenty figures
@@ -188,7 +189,7 @@ class ScriptRuns:
         # Each run starts clean, so a figure from last time cannot be
         # mistaken for one from this time.
         shutil.rmtree(directory, ignore_errors=True)
-        directory.mkdir(parents=True, exist_ok=True)
+        make_folder(directory)
         started = time.time()
         await self.publish({
             "type": "script_start", "script": relative, "run": run_id, "by": by,

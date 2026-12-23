@@ -30,7 +30,7 @@ from pathlib import Path
 
 from pycrdt import Doc
 
-from nexttex.atomic import write_atomically
+from nexttex.atomic import make_folder, write_atomically
 
 MAGIC = b"NTXY\x01"
 HEADER = len(MAGIC)
@@ -102,7 +102,7 @@ def append(path: Path, update: bytes) -> None:
     """Add one update to the log, creating it if it is not there yet."""
     if not update:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
+    make_folder(path.parent)
     record = struct.pack(">I", len(update)) + update
     exists = path.exists()
     with open(path, "ab") as handle:

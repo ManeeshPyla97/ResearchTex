@@ -19,6 +19,21 @@ class NotAFile(Exception):
     """The target exists and is not something we can write over."""
 
 
+def make_folder(folder: Path) -> None:
+    """Make `folder` and what is missing above it, but never a project.
+
+    A folder inside a project's `.nexttex` is made only while the project's
+    own folder is there. A project moved or deleted while it is open is
+    still written to for a moment, and a writer that made every folder it
+    needed put an empty project where the real one had been, which then
+    read as a project with every file deleted.
+    """
+    for above in (folder, *folder.parents):
+        if above.name == ".nexttex" and not above.parent.is_dir():
+            raise FileNotFoundError(f"the project's folder is not there: {above.parent}")
+    folder.mkdir(parents=True, exist_ok=True)
+
+
 def _flush_to_disk(handle) -> None:
     """Get what has been written all the way onto the disk.
 
@@ -76,7 +91,7 @@ def write_atomically(
     """
     if target.is_dir():
         raise NotAFile(f"{target.name} is a folder, not a file")
-    target.parent.mkdir(parents=True, exist_ok=True)
+    make_folder(target.parent)
     temp = target.with_name(target.name + SUFFIX)
     try:
         # Written through an open handle rather than `write_text` so there

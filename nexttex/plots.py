@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from .atomic import make_folder
 from .childenv import without_secrets
 
 #: Where a script lives, and where its figure goes.  Both inside the
@@ -226,7 +227,7 @@ async def run(
     arrives, "out" or "err", up to the same clip the result carries, so
     a pane can show what a script prints while it is still running.
     """
-    (state_dir / "matplotlib").mkdir(parents=True, exist_ok=True)
+    make_folder(state_dir / "matplotlib")
     # Made before the run, since the tool tells the model figures go there
     # and a script with a plain `savefig('figures/square.pdf')` failed on a
     # project with none, and the model spent two rounds finding out why

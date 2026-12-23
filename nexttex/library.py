@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
-from .atomic import write_atomically
+from .atomic import make_folder, write_atomically
 
 # A DOI, then the trailing punctuation stripped off separately: one at the
 # end of a sentence picks up its full stop, which is the classic bug here.
@@ -256,7 +256,7 @@ class Library:
 
     def __init__(self, root: Path):
         self.root = root
-        self.root.mkdir(parents=True, exist_ok=True)
+        make_folder(self.root)
         self.index_path = self.root / "index.json"
         self.text_dir = self.root / "text"
 
@@ -302,7 +302,7 @@ class Library:
             return ""
 
     def keep_text(self, sha: str, text: str) -> None:
-        self.text_dir.mkdir(parents=True, exist_ok=True)
+        make_folder(self.text_dir)
         try:
             (self.text_dir / f"{sha}.txt").write_text(text, encoding="utf-8")
         except OSError:

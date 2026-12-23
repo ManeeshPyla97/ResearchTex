@@ -20,6 +20,7 @@ import threading
 import time
 from pathlib import Path
 
+from nexttex.atomic import make_folder
 from nexttex.conversation import NAME_CHARS, clean_name, title_from
 
 # Enough to scroll back through a few weeks of work without the file
@@ -110,7 +111,7 @@ def trimmed_edit(item: dict) -> dict:
 class Transcript:
     def __init__(self, path: Path):
         self.path = path
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        make_folder(self.path.parent)
         self._buffer: list[str] = []
         self._counter = 0
         self._appends = 0
@@ -467,7 +468,7 @@ class Transcript:
         if len(text) > limit:
             text = "[The start of the conversation is left out.]\n\n" + text[-limit:]
         try:
-            target.parent.mkdir(parents=True, exist_ok=True)
+            make_folder(target.parent)
             target.write_text(
                 "# The record of an earlier conversation in this project\n\n" + text + "\n",
                 encoding="utf-8",

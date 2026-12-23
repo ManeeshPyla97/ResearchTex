@@ -381,17 +381,6 @@ OpenAI provider against OpenAI itself.
 
 ### Known gaps, with a cost somebody will eventually pay
 
-- [ ] **A project folder moved or deleted while its project is open comes
-      back as a shell.** The open session still writes its state, and the
-      writers make the folders they need, so a `.nexttex` holding
-      `previews.json` and `collab/docs/manifest.y` appears where the
-      project was. The projects screen then calls it an empty project
-      rather than one whose folder is gone, and offers neither Find nor
-      Rejoin. Seen one time in eight in the browser tier, and most of the
-      time under load, where it is why "a shared project whose folder is
-      gone" in `moved-project.spec.ts` needs a second attempt. The writers
-      under `.nexttex/`, `atomic.py` and `persist.py` first, should refuse
-      when the project's own folder is not there.
 - [ ] **Opening a project still reads its files from the event loop.**
       The folders are listed in a thread first, so on a slow mount the
       reads meet rclone's cache, but the reads themselves, `adopt`'s walk

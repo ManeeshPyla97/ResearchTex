@@ -760,7 +760,12 @@ class Project:
     @property
     def state_dir(self) -> Path:
         path = self.root / STATE_DIR
-        path.mkdir(parents=True, exist_ok=True)
+        # Never the project's own folder: asking where the state is kept,
+        # after the writer had moved the project away, made an empty one in
+        # its place, which was then opened as the project it was not.
+        if not self.root.is_dir():
+            return path
+        path.mkdir(exist_ok=True)
         # A .gitignore of "*" ignores everything here including itself, no
         # matter what the project's own .gitignore says.  Without it, a
         # project whose .gitignore predates NextTex would have every version

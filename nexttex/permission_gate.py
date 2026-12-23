@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from .atomic import make_folder
 from .modes import DEFAULT_MODE, MODES
 
 log = logging.getLogger("nexttex.permission")
@@ -222,7 +223,7 @@ class PermissionGate:
 
     def save(self) -> None:
         try:
-            self.state_dir.mkdir(parents=True, exist_ok=True)
+            make_folder(self.state_dir)
             temp = self.path.with_suffix(".json.tmp")
             temp.write_text(
                 json.dumps({

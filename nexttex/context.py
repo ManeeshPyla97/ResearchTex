@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Literal
 
 from . import extract
+from .atomic import make_folder
 
 Kind = Literal["style", "voice", "source"]
 KINDS: tuple[Kind, ...] = ("style", "voice", "source")
@@ -77,7 +78,7 @@ class ProjectContext:
     def __init__(self, state_dir: Path):
         self.root = state_dir / CONTEXT_DIR
         for name in (*KIND_DIRS.values(), "extracted"):
-            (self.root / name).mkdir(parents=True, exist_ok=True)
+            make_folder(self.root / name)
 
     # -- paths ----------------------------------------------------------
     def _dir(self, kind: Kind) -> Path:
@@ -125,7 +126,7 @@ class ProjectContext:
     def set_memory(self, text: str) -> str:
         """Replace the memory wholesale, as a hand edit does."""
         body = text.strip()[:MEMORY_MAX_CHARS].strip()
-        self.root.mkdir(parents=True, exist_ok=True)
+        make_folder(self.root)
         temp = self.memory_path.with_suffix(".md.tmp")
         try:
             temp.write_text(body + ("\n" if body else ""), encoding="utf-8")

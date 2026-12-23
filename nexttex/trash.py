@@ -39,7 +39,7 @@ from pathlib import Path
 
 from collections.abc import Callable
 
-from .atomic import unique_name, write_atomically
+from .atomic import make_folder, unique_name, write_atomically
 from .history import History
 
 #: Named `logger` rather than `log`, which on this class is the ledger.
@@ -161,7 +161,7 @@ class Trash:
         identity: Callable[[], dict] | None = None,
     ):
         self.root = root
-        self.root.mkdir(parents=True, exist_ok=True)
+        make_folder(self.root)
         self.log = self.root / "entries.jsonl"
         self.history = history
         self.project_root = project_root
@@ -337,7 +337,7 @@ class Trash:
         # Move rather than copy: same filesystem, so this is instant however
         # large the folder is, and it preserves everything about the files.
         holding = self._holding(entry)
-        holding.mkdir(parents=True, exist_ok=True)
+        make_folder(holding)
         # Written down *before* it moves.  The other way round -- move,
         # then record -- meant a crash in between left the payload sitting
         # under an id nothing listed: not restorable, because nothing knew

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .atomic import make_folder
+
 #: Long enough for a technical vocabulary, short enough that a runaway loop
 #: writing to this file cannot fill a disk.
 MAX_WORDS = 20_000
@@ -78,7 +80,7 @@ class ProjectDictionary:
         return current
 
     def _save(self, words: list[str]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        make_folder(self.path.parent)
         # Sorted, so a hand edit and a click produce the same file and the
         # diff of one added word is one line.
         body = "\n".join(sorted(words))

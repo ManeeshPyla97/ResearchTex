@@ -60,7 +60,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from nexttex.atomic import write_atomically
+from nexttex.atomic import make_folder, write_atomically
 from nexttex.history import History
 
 #: A file with a year of history behind it would otherwise arrive as a single
@@ -72,7 +72,7 @@ class Marks:
     """How far into each author's past this install has got, per file."""
 
     def __init__(self, root: Path) -> None:
-        root.mkdir(parents=True, exist_ok=True)
+        make_folder(root)
         self.path = root / "history-marks.json"
         self.marks: dict[str, dict[str, float]] = {}
         self._dirty = False

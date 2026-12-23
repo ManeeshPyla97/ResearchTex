@@ -66,7 +66,7 @@ from pycrdt import Doc, Map, Text, create_sync_message, handle_sync_message, rea
 from pycrdt._sync import create_sync_step1_message
 
 from nexttex import diag
-from nexttex.atomic import write_atomically
+from nexttex.atomic import make_folder, write_atomically
 from nexttex.history import now_ms
 from nexttex.project import shares_home
 
@@ -267,7 +267,7 @@ class Share:
         self.accepted_at = float(data.get("accepted_at") or 0.0)
 
     def save(self) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        make_folder(self.path.parent)
         write_atomically(self.path, json.dumps({
             "share_id": self.share_id,
             "members": self.members,
