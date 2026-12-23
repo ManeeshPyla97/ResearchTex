@@ -19,10 +19,15 @@ async function firstPage(tab: Page) {
   // Retried, because a change of fit draws the page again and replaces its
   // canvas: a scroll begun on the old one ended "not attached to the DOM"
   // in three runs of sixteen, on 4.52.9 as on the commit after it.
+  // The box is measured in the same try, since the canvas can as well be
+  // replaced between the scroll and the measuring.
+  let box: { x: number; y: number; width: number; height: number } | null = null;
   await expect(async () => {
     await canvas.scrollIntoViewIfNeeded({ timeout: 2_000 });
+    box = await canvas.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(0);
   }).toPass({ timeout: 20_000 });
-  return (await canvas.boundingBox())!;
+  return box!;
 }
 
 async function rightClickPage(tab: Page) {
