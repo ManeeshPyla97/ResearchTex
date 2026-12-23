@@ -1307,7 +1307,10 @@ export default function Pdf({
     // A build of a document this pane is not showing fetches nothing.
     window.setTimeout(resolve, 8000);
   }), []);
+  /** Whether a newer document is on its way to the pane now. */
+  const fetchingNewer = useRef(false);
   const laidOut = () => {
+    fetchingNewer.current = false;
     const waiting = layoutWaiters.current;
     layoutWaiters.current = [];
     for (const resolve of waiting) resolve();
@@ -1316,6 +1319,7 @@ export default function Pdf({
   useEffect(() => {
     if (!projectId) return;
     let cancelled = false;
+    fetchingNewer.current = true;
     (async () => {
       try {
         const response = await fetch(source || api.pdfUrl(projectId, showing, stamp), {
@@ -1966,8 +1970,10 @@ export default function Pdf({
         // Asked for before anything is awaited: the build's PDF is fetched
         // and laid out from the render this build's event causes, and on a
         // short document that can finish before the place finder's chunk
-        // has loaded.
-        const laid = afterBuild ? nextLayout() : null;
+        // has loaded. A press while a newer document is on its way waits for
+        // it too: the lists beside the page name the last build's pages, and
+        // one it had just added was not here to go to.
+        const laid = afterBuild || (!gentle && fetchingNewer.current) ? nextLayout() : null;
         try {
           const finder = await import("./locate-on-page");
           let column = 0;
