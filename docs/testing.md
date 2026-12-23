@@ -56,7 +56,11 @@ four workers each, and its last job, `browser`, is green only when every
 part is, or when the change touched nothing but documents. A failed test's
 second attempt leaves a trace among the run's artifacts. The TeX comes
 from `scripts/test-tex.sh`, which puts TinyTeX and the packages the specs
-load on a Linux machine that has none, a cloud workspace included.
+load on a Linux machine that has none.
+
+**A cloud workspace is ready after `sh scripts/cloud-setup.sh`**, which
+takes about half a minute: Python 3.10 in `.venv`, both sets of Node
+packages, that TeX, and the workspace's own Chromium where the specs look.
 
 **The Python tier uses every core**, through `pytest-xdist` and `-n auto`,
 so a `.venv` made before it needs `pip install -r requirements-dev.txt`

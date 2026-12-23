@@ -54,7 +54,7 @@ jobs:
         # the tier that has burned this repository three times.
         run: |
           sudo apt-get install -y shellcheck
-          shellcheck -S warning -s sh scripts/install.sh scripts/fetch-interface.sh scripts/update.sh scripts/gen_cert.sh scripts/test-tex.sh
+          shellcheck -S warning -s sh scripts/install.sh scripts/fetch-interface.sh scripts/update.sh scripts/gen_cert.sh scripts/test-tex.sh scripts/cloud-setup.sh
 
       - name: Lint the PowerShell scripts
         # ubuntu-latest ships PowerShell 7, which is more than the machine
