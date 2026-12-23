@@ -19,6 +19,11 @@ from server.collab import persist
 from .conftest import Peer, join_up, until
 
 COUNT = 40
+#: What one read costs here. All of them on the loop would hold it for two
+#: seconds, far enough past the limit below that a busy machine's own
+#: pauses, 0.59 s on GitHub with a test on every core, are not taken for it.
+READ = 0.05
+HELD = 1.5
 
 
 @pytest.mark.asyncio
@@ -42,7 +47,7 @@ async def test_the_logs_are_read_off_the_loop(tmp_path, monkeypatch):
 
     def slow(path):
         read_from.append(threading.get_ident())
-        time.sleep(0.02)
+        time.sleep(READ)
         return real(path)
 
     monkeypatch.setattr(persist, "read", slow)
@@ -67,7 +72,7 @@ async def test_the_logs_are_read_off_the_loop(tmp_path, monkeypatch):
 
     assert len(read_from) >= COUNT, "the logs were not read through persist.read"
     assert loop_thread not in read_from, "a log was read on the loop"
-    assert max(gaps) < 0.5, f"the loop was held for {max(gaps):.2f} s"
+    assert max(gaps) < HELD, f"the loop was held for {max(gaps):.2f} s"
     assert (bob.project.root / "ch07.tex").read_text() == "Chapter 7.\n"
     await alice.close()
     await bob.close()
