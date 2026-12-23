@@ -37,7 +37,7 @@ if ! .venv/bin/python -c 'import sys; sys.exit(sys.version_info[:2] > (3, 10))';
   printf '  note: .venv is Python %s, newer than the 3.10 CI checks with\n' \
     "$(.venv/bin/python -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 fi
-.venv/bin/python -m pytest tests/ -q
+.venv/bin/python -m pytest tests/ -q -n auto
 
 if [ "${1:-}" = "--bench" ]; then
   step "Benchmarks"

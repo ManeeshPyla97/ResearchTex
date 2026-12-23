@@ -206,9 +206,9 @@ Then push `master` and watch:
 gh run list --limit 5
 ```
 
-Three workflows run on every push: `python`, `interface checks` and
-`interface`. All three must be green before the issue hears anything. The
-third matters more than it looks: the installed app fetches its interface
+Four workflows run on every push: `python`, `interface checks`, `browser`
+and `interface`. All four must be green before the issue hears anything.
+The last matters more than it looks: the installed app fetches its interface
 bundle by commit from the `interface` release, and `scripts/update.sh` on
 the reporter's machine asks for the bundle of the commit it just pulled. A
 closing comment written before that bundle exists sends the reporter to

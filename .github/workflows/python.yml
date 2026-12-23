@@ -54,7 +54,7 @@ jobs:
         # the tier that has burned this repository three times.
         run: |
           sudo apt-get install -y shellcheck
-          shellcheck -S warning -s sh scripts/install.sh scripts/fetch-interface.sh scripts/update.sh scripts/gen_cert.sh
+          shellcheck -S warning -s sh scripts/install.sh scripts/fetch-interface.sh scripts/update.sh scripts/gen_cert.sh scripts/test-tex.sh
 
       - name: Lint the PowerShell scripts
         # ubuntu-latest ships PowerShell 7, which is more than the machine
@@ -73,8 +73,9 @@ jobs:
 
       # From the repository root: `tests/conftest.py` puts it on sys.path,
       # since there is no packaging metadata to install from.
+      # Over the runner's four cores: one at a time it took ten minutes.
       - name: Test
-        run: python -m pytest tests/ -q
+        run: python -m pytest tests/ -q -n auto
 
   # The Windows and macOS branches of the installer are written and asserted
   # on Linux, because the survey takes its platform as an argument.  What

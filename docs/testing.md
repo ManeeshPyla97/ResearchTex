@@ -50,6 +50,21 @@ spec that calls `startServer` with its own environment is unchanged.
 `NEXTTEX_E2E_WORKERS` sets another number of workers for a busy or smaller
 machine.
 
+**GitHub runs all of it.** `.github/workflows/browser.yml` runs every spec
+on each pull request and each push to `master`, split over six runners at
+four workers each, and its last job, `browser`, is green only when every
+part is, or when the change touched nothing but documents. A failed test's
+second attempt leaves a trace among the run's artifacts. The TeX comes
+from `scripts/test-tex.sh`, which puts TinyTeX and the packages the specs
+load on a Linux machine that has none, a cloud workspace included.
+
+**The Python tier uses every core**, through `pytest-xdist` and `-n auto`,
+so a `.venv` made before it needs `pip install -r requirements-dev.txt`
+again. The order is therefore no longer fixed: a test that reloads a
+module or sets anything the process shares puts it back, as
+`reloaded_modules` in `tests/test_cross_platform.py` does. Add `-n 0` to
+debug one.
+
 If the Node on your PATH is older than 22.13, point `NEXTTEX_NODE_BIN` at a
 newer one rather than changing the system's.
 
