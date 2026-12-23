@@ -29,8 +29,8 @@ the way, as does a change to the browser tier's own files, so the table is
 grown rather than a spec quietly skipped; `tests/test_check_areas.py`
 checks that every glob in it still matches a file and every spec name a
 spec. `NEXTTEX_QUICK_FILES="a b"` names the changed files instead, to ask
-what a change would run. `--all` is still the check before any push that
-changed `frontend/` or a route the browser exercises.
+what a change would run. GitHub runs every spec on the
+pull request, so `--all` is for when you need to see it here.
 
 **The browser tier's workers share a server each.** `e2e/fixtures.ts`
 starts one NextTex per worker, reused by every test the worker runs, and
@@ -78,9 +78,7 @@ while editing it.
 
 A green run is not the whole of finishing. A change also owes the documents it
 made wrong, which is `docs/architecture.md` for the mechanics, `docs/design.md`
-for the interface, the README for anything a reader would act on, and
-`TRACKER.md` for the item it just finished and for whatever it turned up and
-left. Those go in the same commit as the code, because a documentation commit
+for the interface, and the README for anything a reader would act on. Those go in the same commit as the code, because a documentation commit
 that trails the change is one nobody writes.
 
 

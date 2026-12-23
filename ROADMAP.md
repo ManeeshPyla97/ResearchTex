@@ -23,7 +23,7 @@ with its reason, so the decision can be revisited when something changes.
 sits; what it builds on, named by the file that already does the nearby
 work; a size, where *small* is an evening, *medium* a few days and *large*
 a run of its own; and the version level it would earn under the rule in
-`CLAUDE.md`, which is *y* for anything a writer can newly see or do. An
+`CLAUDE.md`, which is a feature for anything a writer can newly see or do. An
 item that reverses a decision recorded in `docs/design.md` or in the code
 says so, because the reason for the earlier decision is still there and
 the reversal should have to answer it.

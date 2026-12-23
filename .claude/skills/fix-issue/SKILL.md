@@ -1,6 +1,6 @@
 ---
 name: fix-issue
-description: Fix one NextTex GitHub issue end to end, from reading the report to a green push on master and a closing comment. Use only when the owner asks for /fix-issue N.
+description: Fix one NextTex GitHub issue end to end, from reading the report to a merged pull request and a closing comment. Use only when the owner asks for /fix-issue N.
 argument-hint: [issue-number]
 disable-model-invocation: true
 ---
@@ -35,23 +35,20 @@ standing rules and applies throughout.
 4. **Fix the cause.** Anything else wrong in the same file is fixed too, in
    its own commit.
 
-5. **Check.** `scripts/check.sh` always; `scripts/check.sh --all` (with
-   `NEXTTEX_NODE_BIN` exported) whenever `frontend/` or a route the browser
-   exercises changed. Never `NEXTTEX_LIVE=1`, never `e2e/review/` or
-   `e2e/shots/`, Python 3.10 syntax only.
+5. **Check.** `scripts/check.sh --quick`. Never `NEXTTEX_LIVE=1`, never
+   `e2e/review/` or `e2e/shots/`, Python 3.10 syntax only.
 
 6. **Documents in the same commit**: `docs/architecture.md`,
-   `docs/design.md`, `README.md`, `TRACKER.md`, whichever the change made
-   wrong.
+   `docs/design.md`, `README.md`, whichever the change made wrong.
 
-7. **Commit on master** with a full-sentence present-tense subject and a
-   prose body ending in `Fixes #$ARGUMENTS`. Push `master`.
+7. **Commit and open a pull request**, with a full-sentence present-tense
+   subject and a prose body ending in `Fixes #$ARGUMENTS`. GitHub runs every
+   check on it; fix what goes red.
 
-8. **Wait for green**: `gh run list --limit 5` until `python`,
-   `interface checks` and `interface` have all passed for the pushed commit.
-   Then confirm the bundle exists before saying anything to the reporter,
-   because the app fetches its interface by commit and an early "update now"
-   sends them into a 404:
+8. **After it merges**, wait for `python`, `interface checks`, `browser`,
+   `version` and `interface` on `master`. Then confirm the bundle exists
+   before saying anything to the reporter, because the app fetches its
+   interface by commit and an early "update now" sends them into a 404:
    `gh release view interface --json assets --jq '.assets[].name' | grep <sha>`.
    If `scripts/` or `nexttex/install/` changed, also
    `gh workflow run install.yml -f os=<ubuntu|macos|windows> -f tex=none`
@@ -65,6 +62,3 @@ standing rules and applies throughout.
    > Windows), and restart if the footer says to.
 
    GitHub closes the issue from `Fixes #N`; check that it did.
-
-If more than one issue is being taken in this session, publish a tracker
-Artifact before the first commit and republish it after every push.

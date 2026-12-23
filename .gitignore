@@ -51,10 +51,8 @@ bench/report/
 # Claude Code's own worktrees for parallel sessions; the skills, hooks and
 # settings beside them are committed, these are not.
 .claude/worktrees/
-# Plan files, and the per-session marker that says one is being executed;
-# see .claude/hooks/plan_amendment.py.
+# Plan files.
 .claude/plans/
-.claude/plan-in-progress/
 # The per-machine companions Claude Code reads beside the tracked files and
 # never commits: where this machine keeps a newer Node, which account gh is
 # signed in as, and the permissions one person has granted.

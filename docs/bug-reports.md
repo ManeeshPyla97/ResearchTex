@@ -194,21 +194,16 @@ documentation commit that trails the change is one nobody writes.
 
 ## Commit and push
 
-One commit per fix, on `master`, with a subject that is a full sentence in
-the present tense saying what is now true, and a body that says what the
+One pull request per fix, each fix one commit, with a subject that is a full
+sentence in the present tense saying what is now true, and a body that says what the
 reporter saw, what the cause was, and what changed, in prose. The last line
-of the body is `Fixes #N`, which is what closes the issue when the push
-lands.
+of the body is `Fixes #N`, which is what closes the issue when the
+pull request merges.
 
-Then push `master` and watch:
-
-```sh
-gh run list --limit 5
-```
-
-Four workflows run on every push: `python`, `interface checks`, `browser`
-and `interface`. All four must be green before the issue hears anything.
-The last matters more than it looks: the installed app fetches its interface
+`python`, `interface checks` and `browser` run on the pull request, and on
+`master` once it merges, where `version` numbers the fix and `interface`
+builds its bundle. All of them must be green before the issue hears
+anything. The last matters more than it looks: the installed app fetches its interface
 bundle by commit from the `interface` release, and `scripts/update.sh` on
 the reporter's machine asks for the bundle of the commit it just pulled. A
 closing comment written before that bundle exists sends the reporter to
@@ -236,11 +231,3 @@ gh run watch
 ```
 
 and say in the comment that it ran.
-
-## More than one issue in a session
-
-A session that takes several issues publishes a tracker Artifact before its
-first commit: one row per issue with its state (reading, reproduced, fixed,
-pushed, green, closed) and the commit that fixed it, republished after every
-push. Sessions are interrupted, and a tracker that is current is what makes
-the next session cheap.

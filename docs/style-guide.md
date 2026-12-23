@@ -521,8 +521,9 @@ naming the token.
   harness), and where a direction page exists for the work, the render
   is put beside the page's drawing and the difference is fixed or put to
   the writer, never waved through.
-- `scripts/check.sh --all` before the commit; `docs/design.md` and
-  `docs/architecture.md` in the same commit.
+- `scripts/check.sh --quick` before the push, and the `browser` workflow
+  green after it; `docs/design.md` and `docs/architecture.md` in the same
+  commit.
 
 ## Adding a control, end to end
 

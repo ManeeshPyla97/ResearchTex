@@ -10,8 +10,8 @@
 # is what the running program reports and the tag is what people cite.
 #
 # Nothing installs from here. Installs stay git checkouts of master and the
-# interface stays keyed to the commit; `CLAUDE.md` says when a push earns
-# a tag and how it is made.
+# interface stays keyed to the commit; the `version`
+# workflow makes the tag.
 
 name: release
 
