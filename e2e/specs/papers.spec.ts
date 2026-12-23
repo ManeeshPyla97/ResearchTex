@@ -92,6 +92,43 @@ test("a folder's outcome reads as prose, and a PDF with no DOI is a row that can
   await tab.keyboard.press("Escape");
 });
 
+test("a slow answer about one folder never stands for another", async ({ tab }) => {
+  // Home is asked about on the way in, and counting it can take longer than
+  // typing a path does.  Its answer used to land on top of the folder asked
+  // for since, and Read then read home.
+  const folder = test.info().outputPath("papers");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "one.pdf"), "%PDF-1.4");
+  let home: (() => void) | null = null;
+  let typed: (() => void) | null = null;
+  await tab.route(/\/api\/browse\?/, async (route) => {
+    const path = new URL(route.request().url()).searchParams.get("path");
+    await new Promise<void>((go) => (path ? (typed = go) : (home = go)));
+    await route.continue();
+  });
+
+  await tab.getByLabel("Actions for references.bib").click();
+  await tab.getByRole("button", { name: /Add papers from a folder/ }).click();
+  const chooser = tab.getByTestId("papers-chooser");
+  const read = chooser.getByRole("button", { name: /^Read \d/ });
+  await expect.poll(() => home !== null).toBe(true);
+  await chooser.getByTestId("papers-path").fill(folder);
+  await tab.keyboard.press("Enter");
+  await expect.poll(() => typed !== null).toBe(true);
+
+  // The late answer about home changes nothing, and nothing can be read yet.
+  const late = tab.waitForResponse(/\/api\/browse\?path=&/);
+  home!();
+  await (await late).finished();
+  await expect(chooser.getByTestId("papers-path")).toHaveValue(folder);
+  await expect(read).toBeDisabled();
+
+  typed!();
+  await expect(chooser.getByTestId("papers-count")).toContainText("1 PDF here");
+  await expect(read).toBeEnabled();
+  await expect(chooser.getByTestId("papers-path")).toHaveValue(folder);
+});
+
 test("a folder with no papers cannot be read by accident", async ({ tab }) => {
   const empty = test.info().outputPath("empty");
   mkdirSync(empty, { recursive: true });

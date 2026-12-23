@@ -38,6 +38,7 @@ export default function FolderPicker({
   onClose: () => void;
 }) {
   const [listing, setListing] = useState<Listing | null>(null);
+  const [looking, setLooking] = useState(false);
   const [starts] = useState(() => startingPoints(typed));
 
   const heading =
@@ -74,6 +75,7 @@ export default function FolderPicker({
         pdfs={false}
         pathTestId="picker-path"
         onListing={setListing}
+        onLooking={setLooking}
         onEscape={onClose}
       />
 
@@ -93,7 +95,7 @@ export default function FolderPicker({
         <Button
           variant="ghost"
           data-testid="pick-folder"
-          disabled={!listing}
+          disabled={!listing || looking}
           onClick={() => listing && onPick(projectFolderFor(listing.path, name, mode))}
         >
           {commit}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Field, Pressable } from "../ui/controls";
 import { ChevronUpIcon, FolderIcon } from "../ui/icons";
 import api, { type Listing } from "../api";
@@ -26,6 +26,7 @@ export default function FolderBrowser({
   pdfs = true,
   pathTestId,
   onListing,
+  onLooking,
   onEscape,
 }: {
   /** Where to open, tried in order until one is a folder: a remembered or
@@ -40,23 +41,39 @@ export default function FolderBrowser({
   pdfs?: boolean;
   pathTestId: string;
   onListing: (listing: Listing) => void;
+  /** Whether a folder has been asked for and not answered yet, when what
+   *  `onListing` last said is a folder the person has already left. */
+  onLooking?: (looking: boolean) => void;
   onEscape: () => void;
 }) {
   const [typed, setTyped] = useState("");
   const [listing, setListing] = useState<Listing | null>(null);
   const [problem, setProblem] = useState("");
 
+  // Only the newest question's answer is drawn.  A home folder with a lot
+  // in it takes a while to count, and its listing used to land on top of
+  // the folder asked for since, or on a path half typed.
+  const asked = useRef(0);
+  const edits = useRef(0);
+
   const look = async (path: string): Promise<boolean> => {
+    const question = ++asked.current;
+    const edited = edits.current;
+    onLooking?.(true);
     try {
       const found = await api.browse(path, count, pdfs);
+      if (question !== asked.current) return true;
       setListing(found);
-      setTyped(found.path);
+      if (edited === edits.current) setTyped(found.path);
       setProblem("");
       onListing(found);
       return true;
     } catch (error: any) {
+      if (question !== asked.current) return true;
       setProblem(error.message);
       return false;
+    } finally {
+      if (question === asked.current) onLooking?.(false);
     }
   };
 
@@ -85,7 +102,10 @@ export default function FolderBrowser({
           data-testid={pathTestId}
           frameClassName={`w-full${problem ? " ring-1 ring-error" : ""}`}
           className="nx-field-mono"
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => {
+            edits.current += 1;
+            setTyped(event.target.value);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") void look(typed);
             if (event.key === "Escape") onEscape();

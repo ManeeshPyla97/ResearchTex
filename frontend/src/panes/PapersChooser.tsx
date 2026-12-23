@@ -39,6 +39,7 @@ export default function PapersChooser({
 }) {
   const [listing, setListing] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
+  const [looking, setLooking] = useState(false);
   const [haveReader, setHaveReader] = useState(true);
 
   const projectId = get().projectId;
@@ -56,7 +57,7 @@ export default function PapersChooser({
   const where = listing?.path ?? "";
 
   const start = async () => {
-    if (!projectId || busy || !where) return;
+    if (!projectId || busy || looking || !where) return;
     setBusy(true);
     try {
       await api.scanPapers(projectId, where);
@@ -86,6 +87,7 @@ export default function PapersChooser({
         count
         pathTestId="papers-path"
         onListing={setListing}
+        onLooking={setLooking}
         onEscape={onClose}
       />
 
@@ -115,7 +117,7 @@ export default function PapersChooser({
 
       <div className="nx-sheet-foot">
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="ghost" disabled={!total || busy || !haveReader} onClick={start}>
+        <Button variant="ghost" disabled={!total || busy || looking || !haveReader} onClick={start}>
           Read {total} paper{total === 1 ? "" : "s"}
         </Button>
       </div>

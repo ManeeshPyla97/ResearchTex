@@ -8561,6 +8561,9 @@ the row that goes up and the folders under the one being looked at, is
 `PapersChooser.tsx` so the two have one copy; the chooser keeps its PDF
 counts and its Read button around it, and asks `/api/browse` not to count
 PDFs for the picker, since that opens every child of home.
+Only the newest folder asked for is ever drawn, and the button that
+commits is off until it is: home can take a while to count, and its late
+answer used to replace the folder typed since, which Read then missed.
 
 What choosing means depends on the way in, and the footer says so.
 Pointing at a folder means that folder, since it already holds the
