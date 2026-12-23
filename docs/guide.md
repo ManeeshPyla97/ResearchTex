@@ -1175,12 +1175,10 @@ member and keep trying to reach you.
   and the bugs they found.
 - [bug-reports.md](bug-reports.md): what a bug report carries, and
   how one becomes a fix on `master` and a comment saying how to take it.
-- [TRACKER.md](../TRACKER.md): what is being worked on and what is waiting,
-  each waiting item with its reason. Working state rather than
-  documentation, which is why it sits outside `docs/`, and it is struck and
-  added to in the same commit as the code so it cannot drift out of date on
-  its own.
+- [The backlog](https://github.com/dakshitha-a/NextTex/issues?q=label%3Abacklog):
+  what is waiting, as GitHub issues, each with its reason. The closed ones
+  were decided against, and say what would change that.
 - [ROADMAP.md](../ROADMAP.md): what will be built next, in the order it
   should be built, with a reason on every item and on everything left out.
-  Working state like the tracker, which is why it is beside it rather than
-  under `docs/`; an item leaves it when the tracker takes it up.
+  Working state rather than documentation, which is why it sits outside
+  `docs/`; an item leaves it in the pull request that builds it.

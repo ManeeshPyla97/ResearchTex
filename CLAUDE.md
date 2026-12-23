@@ -25,6 +25,11 @@ and check every item against the diff before calling the work done.
 - Before a change that is more than a few lines goes in, have it reviewed
   by an agent that did not write it (`/code-review`), and fix what it finds
   about correctness.
+- Once reviewed, turn on auto-merge by rebase, so that GitHub merges it when
+  the checks pass: `gh pr merge N --auto --rebase`, or in a project thread
+  `gh api -X PUT repos/dakshitha-a/NextTex/pulls/N/ccr/auto_merge -f
+  merge_method=rebase`. A conflict with `master` is yours to resolve. Wait
+  for the owner only when they asked to see it first.
 - Fix what you notice in a file you are in, as its own commit. What you
   leave goes in a GitHub issue labelled `backlog`, with the reason.
 

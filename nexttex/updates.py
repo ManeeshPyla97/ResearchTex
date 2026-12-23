@@ -46,7 +46,8 @@ NOT_THE_PROGRAM = (
     "CLAUDE.md", ".claude/",
     # Working state: what is in hand, what comes next, and a review's
     # findings while they wait for a fix plan.  Struck and added to beside
-    # the code, and never read by a running install.
+    # the code, and never read by a running install.  `TRACKER.md` is gone,
+    # and an install updating past its removal still sees the path.
     "TRACKER.md", "ROADMAP.md", "REVIEW.md",
     # The repository's own furniture: what git ignores and how it checks
     # files out.  Neither reaches a running install.

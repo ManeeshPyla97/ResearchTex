@@ -134,6 +134,11 @@ not when the bug is believed.
 `wontfix`: with the whole reason, and what the reporter can do instead. A
 reason short enough to fit a label is not a reason.
 
+`backlog`: opened by whoever is doing the work, for what a change turned up
+and left. The body says why it was left, because an item with no reason is
+one nobody can decide about later. One decided against is closed as not
+planned and says what would change that; reopen it when that happens.
+
 `invalid`: for something that is not NextTex, with a sentence about what it
 is instead. Rare; most things that look like a LaTeX problem or a Claude CLI
 problem are still worth a line in the README if two people hit them.
@@ -186,9 +191,10 @@ goes in.
 
 A change owes the documents it made wrong: `docs/architecture.md` when the
 mechanics moved, `docs/design.md` when the interface did, `README.md` when
-something a reader would act on changed, and `TRACKER.md` for whatever the
-fix turned up and left. They go in the commit with the code, because a
-documentation commit that trails the change is one nobody writes.
+something a reader would act on changed. They go in the commit with the
+code, because a documentation commit that trails the change is one nobody
+writes. Whatever the fix turned up and left is a GitHub issue labelled
+`backlog`, with the reason.
 `tests/test_documents_match_the_code.py` checks that every path, route and
 `NEXTTEX_*` name the documents use exists.
 

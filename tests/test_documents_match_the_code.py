@@ -23,7 +23,6 @@ ROOT = Path(__file__).resolve().parent.parent
 
 DOCUMENTS = [
     "README.md",
-    "TRACKER.md",
     "ROADMAP.md",
     "REVIEW.md",
     "docs/architecture.md",
@@ -63,6 +62,9 @@ NOT_OURS = {
     # the tracked file, and it is gitignored, so it exists only on the
     # machine that wrote it and never where CI runs this test.
     "CLAUDE.local.md",
+    # The backlog until 23 December 2026, when its items became GitHub
+    # issues. `docs/design.md` names it where it tells what a run left.
+    "TRACKER.md",
 }
 
 # `yml` joined the list late: the four workflows had been named in the

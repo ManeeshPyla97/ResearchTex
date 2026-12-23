@@ -95,7 +95,7 @@ LOG_ENV = {
     # What *is* enforced everywhere tested is the other direction:
     # `openout_any` defaults to paranoid, so a document cannot write outside
     # the project.  That asymmetry is the whole shape of the remaining
-    # problem, and it is written up in the tracker rather than papered over:
+    # problem, and it is written up in the backlog rather than papered over:
     # a document can read anything this user can read and write it into a
     # file *inside* the project, which on a shared project is then gossiped
     # to every peer.

@@ -1,11 +1,10 @@
 # What NextTex builds next, in order
 
-This is working state, like `TRACKER.md`, and it sits beside it rather than
-under `docs/` for the same reason: it describes what does not exist yet.
-`TRACKER.md` is what is in hand and what finished work left behind. This
-file is what to build next, in the order it should be built. An item leaves
-this file when it enters the tracker's *In hand*, in the same commit, so the
-two never describe the same work.
+This is working state, which is why it sits outside `docs/`: it describes
+what does not exist yet. What finished work left behind, each item with its
+reason, is in the [GitHub issues](https://github.com/dakshitha-a/NextTex/issues)
+labelled `backlog`. This file is what to build next, in the order it should
+be built. An item leaves this file in the pull request that builds it.
 
 **How the order was chosen.** Three questions, asked of every candidate.
 How often does somebody writing a paper meet this need: weekly, once per
