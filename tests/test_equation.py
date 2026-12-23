@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import struct
 
@@ -69,8 +70,9 @@ def test_the_projects_own_macro_is_typeset_into_an_svg(tmp_path):
     # Cut to the equation, not a letter page: a line of maths is far
     # wider than it is tall.
     text = made.data.decode()
-    width = float(text.split('width="', 1)[1].split("pt", 1)[0])
-    height = float(text.split('height="', 1)[1].split("pt", 1)[0])
+    # Cairo wrote the unit until 1.18 and has left it off since.
+    width, height = (float(re.search(rf'{side}="([\d.]+)(?:pt)?"', text)[1])
+                     for side in ("width", "height"))
     assert 20 < width < 300 and height < 40
     # The scratch directory is gone.
     assert list((tmp_path / "build").iterdir()) == []

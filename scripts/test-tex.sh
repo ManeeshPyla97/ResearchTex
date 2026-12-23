@@ -28,7 +28,7 @@ PATH="$bin:$PATH"
 export PATH
 tlmgr option repository "$mirror" >/dev/null
 tlmgr install synctex chktex texcount latexdiff biber biblatex logreq \
-  csquotes siunitx lipsum cleveref todonotes \
+  csquotes siunitx lipsum cleveref todonotes standalone \
   collection-latexrecommended collection-fontsrecommended >&2
 
 for tool in pdflatex latexmk synctex biber chktex; do

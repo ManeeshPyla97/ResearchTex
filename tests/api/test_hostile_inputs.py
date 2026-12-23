@@ -6,6 +6,7 @@ directory that went read-only because Dropbox is syncing it.  Each one used
 to be, or could have been, a 500.
 """
 
+import os
 import stat
 
 import pytest
@@ -69,6 +70,8 @@ def test_a_file_that_vanishes_between_the_listing_and_the_read(client, opened,
                       params={"path": "gone.tex"}).status_code == 404
 
 
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0,
+                    reason="root may write into a read-only directory")
 def test_a_save_into_a_read_only_directory_leaves_the_original_alone(
     client, opened, project_dir
 ):
