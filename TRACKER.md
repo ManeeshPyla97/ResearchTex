@@ -828,11 +828,6 @@ OpenAI provider against OpenAI itself.
       conversations' Delete removes NextTex's record only, and says so.
       Removing the CLI's own file under the home folder too would need
       the CLI's folder naming, which is its business, not ours.
-- [ ] **The hostile peer tests depend on what ran before them.** Twelve
-      tests in `tests/collab/test_hostile_peers.py` fail when some of the
-      top-level test files run first in the same process, seen on
-      21 December 2026 while running the suite in parts. They pass alone
-      and in the suite's own order; which file leaks is not yet known.
 - [ ] **An update repairs nothing an install step fixed.** `scripts/update.sh`
       does not run the TeX extras step again, so a missing synctex stays
       missing after an update that fixed the step, and it does not rewrite

@@ -709,7 +709,26 @@ def test_choosing_openai_never_loads_the_claude_sdk(monkeypatch, tmp_path):
     assert type(agent).__name__ == "OpenAIAgent"
 
 
-def test_two_installs_never_default_to_the_same_port(monkeypatch):
+@pytest.fixture
+def reloaded_modules():
+    """Puts `nexttex.project` and `nexttex.config` back as they were found.
+
+    A reload runs the module again into the same namespace, so every class
+    in it becomes a new one while the modules that imported the old ones
+    keep them.  Twelve tests in tests/collab/test_hostile_peers.py then
+    failed whenever these ran first in the same process, which nothing
+    noticed while the suite had one order.
+    """
+    from nexttex import config, project
+
+    before = [(module, dict(vars(module))) for module in (project, config)]
+    yield
+    for module, names in before:
+        vars(module).clear()
+        vars(module).update(names)
+
+
+def test_two_installs_never_default_to_the_same_port(monkeypatch, reloaded_modules):
     """A second NextTex that defaults to 8450 does not start; it says the
     port is taken, which is a message about the wrong thing entirely."""
     import importlib
@@ -728,7 +747,7 @@ def test_two_installs_never_default_to_the_same_port(monkeypatch):
     assert config.default_port() == 8450
 
 
-def test_an_instance_name_cannot_escape_its_directory(monkeypatch):
+def test_an_instance_name_cannot_escape_its_directory(monkeypatch, reloaded_modules):
     import importlib
     from nexttex import project
 
