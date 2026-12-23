@@ -2488,9 +2488,20 @@ def _offered_files(store, project: Project, plan: list | None = None) -> list[di
 @app.post("/api/collab/join/accept")
 async def accept_join(token: str = Body(..., embed=True)):
     """Write what arrived, and make it a project."""
-    pending = PENDING_JOINS.pop(token, None)
+    pending = PENDING_JOINS.get(token)
     if pending is None:
         raise HTTPException(404, "That invite is no longer waiting to be answered.")
+    if not pending.target.is_dir():
+        # Removed while the offer was on screen. An empty folder the join
+        # made is made again; a copy that had files is not ours to invent,
+        # and the invite waits in case the folder comes back.
+        if pending.made is not None:
+            raise HTTPException(409, "That folder is no longer there. Put it back, or discard the invite.")
+        try:
+            pending.target.mkdir(parents=True, exist_ok=True)
+        except OSError as error:
+            raise HTTPException(400, f"Could not make that folder: {error}")
+    PENDING_JOINS.pop(token, None)
     try:
         # Every record, not only the ones an observer happened to mark
         # dirty. `_dirty` is filled by the watcher on a document that
@@ -2909,16 +2920,22 @@ async def _fetch_missing_blob(session, sha: str, seconds: float = 6.0) -> None:
 
 def _open_session(project: Project, quiet: bool = False) -> ProjectSession:
     """Build a session for a project and put it in service."""
-    session = ProjectSession(
-        project,
-        model=SETTINGS.model,
-        provider=SETTINGS.provider,
-        api_key=SETTINGS.openai_key,
-        base_url=SETTINGS.openai_base_url,
-        # The live object rather than a fresh read, so a permission given
-        # through a route reaches the next build without a restart.
-        settings=lambda: SETTINGS,
-    )
+    try:
+        session = ProjectSession(
+            project,
+            model=SETTINGS.model,
+            provider=SETTINGS.provider,
+            api_key=SETTINGS.openai_key,
+            base_url=SETTINGS.openai_base_url,
+            # The live object rather than a fresh read, so a permission given
+            # through a route reaches the next build without a restart.
+            settings=lambda: SETTINGS,
+        )
+    except FileNotFoundError:
+        # Moved away between the look at its folder and here.
+        if project.root.is_dir():
+            raise
+        raise HTTPException(404, "the project's folder is not there") from None
     session.quiet = quiet
     SESSIONS[project.id] = session
     session.start_agent_pump()
@@ -7378,7 +7395,8 @@ async def words(
             # from the tree, the watcher and every walk, so a temporary
             # file there cannot appear in front of the writer or in a share.
             if not session.project.root.is_dir():
-                return None
+                # Raised, since an answer would be remembered for this text.
+                raise FileNotFoundError(session.project.root)
             session.project.build_dir.mkdir(parents=True, exist_ok=True)
             slice_file = session.project.build_dir / f".words-{uuid.uuid4().hex}.tex"
             slice_file.write_text("\n".join(chosen) + "\n", encoding="utf-8")

@@ -157,6 +157,22 @@ def test_accepting_writes_every_document_and_only_then(client, tmp_path, monkeyp
     )
 
 
+def test_a_copy_moved_away_under_its_offer_keeps_the_invite(client, tmp_path, monkeypatch):
+    """A folder that had files is not made up again; the yes can be given
+    once it is back."""
+    pending = Pending(tmp_path)
+    pending.made = server_main.JoinMade()
+    monkeypatch.setitem(server_main.PENDING_JOINS, "tok", pending)
+    pending.target.rename(tmp_path / "elsewhere")
+
+    response = client.post("/api/collab/join/accept", json={"token": "tok"})
+
+    assert response.status_code == 409
+    assert "no longer there" in response.json()["detail"]
+    assert server_main.PENDING_JOINS["tok"] is pending
+    assert not pending.did and not pending.target.exists()
+
+
 def test_discarding_writes_nothing_and_takes_the_folder(client, tmp_path, monkeypatch):
     """Nothing was written while the card was up, so discarding has nothing
     to undo. It used to have the whole project to delete."""

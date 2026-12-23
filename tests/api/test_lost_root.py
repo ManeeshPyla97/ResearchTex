@@ -213,3 +213,23 @@ def test_the_reaper_notices_a_folder_the_watcher_did_not(client, opened, project
 
     assert session.root_lost is True
     assert _wait(lambda: project_id not in server_main.SESSIONS)
+
+
+def test_a_folder_moved_away_while_it_opens_answers_that_it_is_gone(
+    client, project_dir, monkeypatch,
+):
+    listed = client.post("/api/projects", json={"path": str(project_dir)}).json()
+    read = server_main._read_project
+
+    def read_then_moved(project_id):
+        found = read(project_id)
+        project_dir.rename(project_dir.with_name("elsewhere"))
+        return found
+
+    monkeypatch.setattr(server_main, "_read_project", read_then_moved)
+    answer = client.get(f"/api/projects/{listed['id']}/tree")
+
+    assert answer.status_code == 404, answer.text
+    assert "folder is not there" in answer.json()["detail"]
+    assert not project_dir.exists()
+    assert listed["id"] not in server_main.SESSIONS

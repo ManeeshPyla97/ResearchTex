@@ -95,6 +95,21 @@ def test_a_rejoin_brings_the_project_and_needs_no_invite(client, them, tmp_path)
     assert card["path"] == str(mine.resolve())
 
 
+def test_the_empty_folder_removed_while_the_offer_waits_is_made_again(client, them, tmp_path):
+    """The folder a join makes looks empty until the yes, so somebody
+    tidying up may delete it with the offer still on screen."""
+    _write_card(them["share"], them["network"].share.members, str(tmp_path / "went"))
+    mine = tmp_path / "mine-again"
+    body = client.post("/api/collab/rejoin",
+                       json={"share": them["share"], "path": str(mine)}).json()
+    shutil.rmtree(mine)
+
+    accepted = client.post("/api/collab/join/accept", json={"token": body["token"]})
+
+    assert accepted.status_code == 200, accepted.text
+    assert (mine / "notes.tex").read_text() == "Notes.\n"
+
+
 def test_a_rejoin_takes_the_missing_entrys_place(client, them, tmp_path):
     old = tmp_path / "mine-that-went"
     old.mkdir()

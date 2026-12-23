@@ -999,10 +999,13 @@ class ProjectSession:
         )
 
         async def announce() -> None:
+            # Lost while this session was still being built, there are no
+            # peers yet.
+            peers = getattr(self, "peers", None)
             await self.events.publish({
                 "type": "root_lost",
                 "name": self.project.config.name,
-                "shared": bool(self.peers.share.share_id),
+                "shared": bool(peers and peers.share.share_id),
             })
             if self.on_root_lost is not None:
                 await self.on_root_lost()
