@@ -12,8 +12,12 @@ import { join } from "node:path";
  *  chapter 00 left the gutter, the drawer and the strip the moment the
  *  writer typed in chapter 01, and the strip said the build was clean.
  *
- *  A counting loop in the preamble makes every build take over two
- *  seconds on two short chapters, which is what earns the scoping. */
+ *  A loop in the preamble makes every build take over two seconds on two
+ *  short chapters, which is what earns the scoping.  It watches TeX's own
+ *  clock, in units of 1/65536 s: one that counted to nine million was under
+ *  two seconds on a faster machine, and the spec waited for a scoped build
+ *  that never came. */
+const SLOW = "\\pdfresettimer\\loop\\ifnum\\pdfelapsedtime<180000 \\repeat";
 
 type Done = { type: string; scope?: string; diagnostics?: { file?: string; severity?: string }[] };
 
@@ -23,7 +27,7 @@ test("an error in one chapter survives a build of another", async ({ app, projec
   mkdirSync(join(root, "chapters"), { recursive: true });
   writeFileSync(join(root, "main.tex"), [
     "\\documentclass{article}",
-    "\\newcount\\slowN \\loop\\advance\\slowN by 1 \\ifnum\\slowN<9000000 \\repeat",
+    SLOW,
     "\\begin{document}",
     "\\include{chapters/00}",
     "\\include{chapters/01}",
@@ -96,7 +100,7 @@ test("errors from a build the file changed under are set apart, and not counted"
     "\\newcommand{\\revised}[1]{#1}",
     "\\begin{document}",
     "\\input{part}",
-    "\\newcount\\slowN \\loop\\advance\\slowN by 1 \\ifnum\\slowN<12000000 \\repeat",
+    SLOW,
     "\\end{document}",
     "",
   ].join("\n"));
