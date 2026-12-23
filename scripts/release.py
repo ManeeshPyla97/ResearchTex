@@ -37,8 +37,8 @@ class Problem(Exception):
 
 
 def git(root: Path, *args: str) -> str:
-    return subprocess.run(("git", *args), cwd=root, check=True, text=True,
-                          capture_output=True).stdout
+    return subprocess.run(("git", *args), cwd=root, check=True, capture_output=True,
+                          encoding="utf-8", errors="replace").stdout
 
 
 def numbers(version: str) -> tuple:
