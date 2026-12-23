@@ -17,23 +17,45 @@ set -eu
 parent="${1:-$HOME}"
 bin="$parent/.TinyTeX/bin/x86_64-linux"
 bundle="https://github.com/rstudio/tinytex-releases/releases/download/daily/TinyTeX-1-linux-x86_64.tar.xz"
-# A named mirror, because mirror.ctan.org redirects to a different host each
-# time and a cloud workspace allows hosts by name.
-mirror="${NEXTTEX_TEST_CTAN:-https://ctan.math.illinois.edu/systems/texlive/tlnet}"
+packages="synctex chktex texcount biber biblatex logreq csquotes siunitx
+  lipsum cleveref todonotes standalone enumitem
+  collection-latexrecommended collection-fontsrecommended"
+# A named mirror first, because mirror.ctan.org redirects to a different host
+# each time and a cloud workspace allows hosts by name.
+mirrors="https://ctan.math.illinois.edu/systems/texlive/tlnet
+  https://mirror.ctan.org/systems/texlive/tlnet"
+
+# What a finished run installed, so that a copy restored from a cache is
+# used as it is, with nothing asked of the network.
+done="$parent/.TinyTeX/nexttex-packages"
+if [ -f "$done" ] && [ "$(cat "$done")" = "$packages" ]; then
+  echo "$bin"
+  exit 0
+fi
 
 if [ ! -x "$bin/pdflatex" ]; then
   mkdir -p "$parent"
-  curl -fsSL --retry 3 "$bundle" | tar -xJf - -C "$parent"
+  curl -fsSL --retry 3 --max-time 300 "$bundle" | tar -xJf - -C "$parent"
 fi
 
 PATH="$bin:$PATH"
 export PATH
-tlmgr option repository "$mirror" >/dev/null
-tlmgr install synctex chktex texcount biber biblatex logreq \
-  csquotes siunitx lipsum cleveref todonotes standalone enumitem \
-  collection-latexrecommended collection-fontsrecommended >&2
+# A mirror can accept the connection and then send nothing, which held one
+# runner for twelve minutes, so each is given three and the next one asked.
+installed=""
+for mirror in $mirrors; do
+  tlmgr option repository "$mirror" >/dev/null
+  # shellcheck disable=SC2086
+  if timeout 180 tlmgr install $packages >&2; then
+    installed=yes
+    break
+  fi
+  echo "test-tex: $mirror did not finish" >&2
+done
+[ -n "$installed" ] || exit 1
 
 for tool in pdflatex latexmk synctex biber chktex; do
   command -v "$tool" >/dev/null || { echo "test-tex: no $tool after installing" >&2; exit 1; }
 done
+printf "%s\n" "$packages" > "$done"
 echo "$bin"

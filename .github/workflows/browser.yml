@@ -50,6 +50,16 @@ jobs:
             fi
           fi
           echo "needed=$needed" >> "$GITHUB_OUTPUT"
+      # The TeX is fetched here, once, and only when the script that says
+      # what is in it has changed: eight runners asking one mirror for the
+      # same packages is how one of them came to wait for ever.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        if: steps.look.outputs.needed == 'true'
+        with:
+          path: ~/.TinyTeX
+          key: test-tex-${{ hashFiles('scripts/test-tex.sh') }}
+      - if: steps.look.outputs.needed == 'true'
+        run: sh scripts/test-tex.sh
 
   shard:
     needs: scope

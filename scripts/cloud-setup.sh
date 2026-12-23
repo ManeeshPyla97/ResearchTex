@@ -27,7 +27,6 @@ python_packages() {
 }
 
 tex() {
-  command -v synctex >/dev/null && command -v biber >/dev/null && return 0
   bin="$(sh scripts/test-tex.sh | tail -n 1)"
   [ -x "$bin/tlmgr" ] || return 1
   "$bin/tlmgr" option sys_bin /usr/local/bin >/dev/null
