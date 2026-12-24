@@ -458,7 +458,7 @@ test("a long reason from git does not carry Try again off the sheet", async ({
           reason: "could not reach the repository",
           restart: "manual",
           error:
-            "fatal: unable to access 'https://github.com/ManeeshPyla97/ResearchTex/': " +
+            "fatal: unable to access 'https://git.example/r/': " +
             "Could not resolve host: github.com, and the proxy this machine is " +
             "behind did not answer either, so nothing was read, and nothing " +
             "below this line was read off a fetch that happened; the numbers " +
