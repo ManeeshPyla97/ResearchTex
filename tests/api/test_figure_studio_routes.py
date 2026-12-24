@@ -54,7 +54,7 @@ def test_the_script_comes_back_with_where_to_save_it(client, opened, project_dir
     assert answer.status_code == 200, answer.text
     body = answer.json()
     assert body["path"] == "scripts/studio_demo.py"
-    assert "preset='acs'" in body["text"]
+    assert "figure(3.25, aspect=0.62)" in body["text"]
     assert (project_dir / "scripts" / "figure.py").is_file()
 
 

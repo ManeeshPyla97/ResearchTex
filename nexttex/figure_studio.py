@@ -246,7 +246,8 @@ def render(data: str, choice: dict) -> str:
         "from pathlib import Path",
         "",
         "import matplotlib.pyplot as plt",
-        "from figure import figure, panel_labels, save",
+        "from figure import figure, save"
+        + (", panel_labels" if c["panel"] else ""),
         "",
         f"DATA = Path(__file__).resolve().parent.parent / {data!r}",
         f"DELIMITER = {_delimiter(Path(data))!r}",
@@ -267,7 +268,11 @@ def render(data: str, choice: dict) -> str:
         f"# The {c['palette']} colours and the {c['font']} lettering.",
         f"plt.rcParams['axes.prop_cycle'] = plt.cycler(color={PALETTES[c['palette']]!r})",
         *([f"plt.rcParams.update({FONTS[c['font']]!r})"] if FONTS[c["font"]] else []),
-        f"fig, ax = figure({c['width']!r}, preset={c['preset']!r})",
+        # The width is written out too, for the same reason as the colours:
+        # a figure.py copied before a journal was added does not know it.
+        f"# {c['preset']} {c['width']} width, {PRESETS[c['preset']][c['width']]} in.",
+        f"fig, ax = figure({PRESETS[c['preset']][c['width']]!r}, "
+        f"aspect={ASPECT[c['width']]!r})",
     ]
     if c["kind"] == "bar":
         lines += [

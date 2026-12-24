@@ -49,6 +49,24 @@ const KEPT = "nexttex.figure-studio";
 
 type Kept = Partial<Pick<StudioChoices, "kind" | "preset" | "width" | "palette" | "font" | "formats" | "dpi">>;
 
+/** The remembered choices the server still offers; anything else is
+ *  dropped so the default shows, rather than a choice the screen draws
+ *  one way and the server refuses. */
+function offered(kept: Kept, options: StudioOptions): Kept {
+  const out: Kept = {};
+  if (kept.kind && options.kinds.includes(kept.kind)) out.kind = kept.kind;
+  if (kept.preset && kept.preset in options.presets) out.preset = kept.preset;
+  if (kept.width && options.widths.includes(kept.width)) out.width = kept.width;
+  if (kept.palette && options.palettes.some((one) => one.name === kept.palette)) out.palette = kept.palette;
+  if (kept.font && options.fonts.includes(kept.font)) out.font = kept.font;
+  if (kept.dpi && options.dpis.includes(kept.dpi)) out.dpi = kept.dpi;
+  if (Array.isArray(kept.formats)) {
+    const formats = kept.formats.filter((one) => options.formats.includes(one));
+    if (formats.length) out.formats = formats;
+  }
+  return out;
+}
+
 export default function FigureStudio({ onMade }: { onMade: (path: string) => void }) {
   const projectId = useStore((s) => s.projectId);
   const tree = useStore((s) => s.tree);
@@ -81,14 +99,17 @@ export default function FigureStudio({ onMade }: { onMade: (path: string) => voi
   }, [data, files]);
 
   useEffect(() => {
-    if (!projectId || !data) return;
+    if (!projectId || !data || !options) return;
     let live = true;
     setProblem("");
+    // The last file's choices are not this one's: Make waits for these.
+    setColumns(null);
+    setChoice(null);
     api.studioColumns(projectId, data)
       .then((answer) => {
         if (!live) return;
         setColumns(answer);
-        setChoice(startingChoices(data, answer, recall<Kept>(KEPT, {})));
+        setChoice(startingChoices(data, answer, offered(recall<Kept>(KEPT, {}), options)));
       })
       .catch((error: any) => {
         if (!live) return;
@@ -99,7 +120,7 @@ export default function FigureStudio({ onMade }: { onMade: (path: string) => voi
     return () => {
       live = false;
     };
-  }, [projectId, data]);
+  }, [projectId, data, options]);
 
   const change = (patch: Partial<StudioChoices>) => {
     setChoice((now) => {
@@ -197,7 +218,14 @@ export default function FigureStudio({ onMade }: { onMade: (path: string) => voi
                           aria-label="Column across"
                           data-testid="studio-x"
                           className="nx-studio-select"
-                          onChange={(event) => change({ x: event.target.value })}
+                          onChange={(event) => {
+                            const x = event.target.value;
+                            // A column across is not also a column up: its
+                            // chip goes, so it could not be taken off.
+                            const y = choice.y.filter((one) => one !== x);
+                            const rest = columns.columns.find((one) => one !== x);
+                            change({ x, y: y.length ? y : rest ? [rest] : [] });
+                          }}
                         >
                           {columns.columns.map((name) => (
                             <option key={name} value={name}>{name}</option>
@@ -623,7 +651,13 @@ function Sketch({
                 <g fontSize={face.tick} fill={SKETCH_INK.text}>
                   {series.map((one, k) => (
                     <g key={one.name} transform={`translate(${left + plotW - 4} ${top + 6 + k * face.tick * 1.3})`}>
-                      <path d="M-14 0 h10" stroke={colour(k)} strokeWidth={1.2} />
+                      {choice.kind === "scatter" ? (
+                        <circle cx={-9} cy={0} r={1.75} fill={colour(k)} />
+                      ) : bar ? (
+                        <rect x={-13} y={-3} width={8} height={6} fill={colour(k)} />
+                      ) : (
+                        <path d="M-14 0 h10" stroke={colour(k)} strokeWidth={1.2} />
+                      )}
                       <text x={-18} y={0} textAnchor="end" dominantBaseline="middle">{one.name}</text>
                     </g>
                   ))}

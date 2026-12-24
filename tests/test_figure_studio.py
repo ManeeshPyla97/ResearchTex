@@ -220,3 +220,10 @@ def test_the_pyla_style_draws_in_its_own_colours(tmp_path):
     first = result["out"].splitlines()[0].split()
     assert first[0].lower() == "#1f77b4"
     assert first[1] == "bold"
+
+
+def test_the_width_is_written_out_so_an_older_helper_draws_a_new_journal():
+    choice = studio.check({"x": "t", "y": ["signal"], "preset": "aip", "width": "page"}, ["t", "signal"])
+    source = studio.render("data.csv", choice)
+    assert "figure(6.69, aspect=0.45)" in source
+    assert "preset=" not in source

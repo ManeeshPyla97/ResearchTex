@@ -13219,9 +13219,12 @@ colours in the order the menu shows them, the lettering, the formats and the
 resolutions. The colours are written in `nexttex/figure_studio.py` and in
 `figure_helper.py` only, held equal by `test_figure_studio.py`, so the
 swatches, the sketch and the script cannot disagree. The script no longer
-calls `use_palette(name)`: it sets the colour cycle and the lettering from
-the values, because a project's `figure.py` is never overwritten and one
-copied before Gold or Ocean existed refused their names.
+calls `use_palette(name)` or pass `preset=name`: it sets the colour cycle and
+the lettering from the values and gives `figure()` the width in inches and
+the aspect, because a project's `figure.py` is never overwritten and one
+copied before Gold, Ocean or the AIP width existed refused their names.
+`panel_labels` is imported only when the panel letter is asked for, since
+the oldest helpers do not have it.
 
 The palettes are fourteen, more than a segmented control holds, so they
 take the chooser the style guide gives a long choice: the chosen one as a
