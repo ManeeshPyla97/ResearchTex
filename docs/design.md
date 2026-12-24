@@ -12980,7 +12980,7 @@ citation moved the view to the bibliography and the reader scrolled back
 by hand. Each followed link now remembers where it left from, twenty
 jumps deep, and the preview's foot shows a quiet inline "Back to page 3"
 with an arrow, after the Scroll and Page pair and before the pager,
-present only while a jump is on record and dropping under 452 px. While
+present only while a jump is on record and dropping under 390 px. While
 it shows, the foot's other controls drop about 140 px sooner, the room it
 takes, and every drop point was measured again: with 16 px between its
 controls the foot clipped at 400, 470 and 600 px, so the gap is 12 px,
@@ -12988,13 +12988,6 @@ which keeps the points where they were and Download in a default window. Alt+Lef
 on record, never from a field or the editor, where it is the caret's or
 the browser's. The arrow is a new glyph in `icons.tsx`, since a chevron
 there would read as Previous page.
-
-The Recompile button that section 135 put in the same foot took about 78
-px and moved none of the drop points, so the foot clipped at every width
-from 300 to 650 px, and `pdf-links.spec.ts` and `pdf-zoom.spec.ts` had been
-red since. The points are 638, 516, 452 and 402 px for the fit pair,
-Download, View and the layout pair, Recompile itself drops under 310, and
-Back under 452; with Back showing the others are 140 px later, as before.
 
 A project opens where it was left. The editor shows the line that was at
 the top of the pane and puts the caret back where it was, in each file,
