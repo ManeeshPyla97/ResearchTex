@@ -101,3 +101,16 @@ test("the rows say what they hold: a title, a subtitle where it earns its place,
   // Rows are 46 px or taller, as the page draws them.
   expect(rowBox.height).toBeGreaterThanOrEqual(46);
 });
+
+test("the Colour row turns the vivid accent on and off, and the choice is kept", async ({ tab }) => {
+  const sheet = await open(tab);
+  const root = tab.locator("html");
+  await expect(root).toHaveAttribute("data-accent", "classic");
+  await sheet.getByTestId("accent-vivid").click();
+  await expect(root).toHaveAttribute("data-accent", "vivid");
+  await tab.reload();
+  await expect(root).toHaveAttribute("data-accent", "vivid");
+  const again = await open(tab);
+  await again.getByTestId("accent-classic").click();
+  await expect(root).toHaveAttribute("data-accent", "classic");
+});

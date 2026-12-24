@@ -324,6 +324,11 @@ the look of its first page.
   ones the text never mentions marked.
 - **Limits in view.** A word limit on the abstract or a section, counted beside
   it in the outline, and the pages against the page limit under the source.
+- **A vivid colour setting.** Settings, How it looks, Colour: tinted
+  surfaces and brighter accents in both themes, with the same contrast floor.
+- **Figures sized for a journal.** A figure script can draw at ACS, RSC,
+  Nature, Elsevier, APS or IEEE widths, save PDF, PNG and SVG at 600 dpi from
+  one drawing, and use a colourful palette with bold panel letters.
 - **Spelling in five languages**, and grammar in English, all on your machine.
   English spelling knows the words of science papers too, so "enthalpy" and
   "eigenvector" go unmarked.

@@ -84,13 +84,13 @@ describe("what is remembered", () => {
 
   it("reads back what was applied", () => {
     applyAppearance({
-      theme: "light", scale: 125, editor: 17, editorTheme: "match",
+      theme: "light", accent: "vivid", scale: 125, editor: 17, editorTheme: "match",
       weight: 500, syntax: "colour", emphasis: "plain", preview: "sharper",
       spelling: true, spellingVariety: "british", spellingScience: false, grammar: true, keymap: "vim",
       hover: false, hoverKinds: { ...DEFAULTS.hoverKinds, figures: false },
     });
     expect(storedAppearance()).toEqual({
-      theme: "light", scale: 125, editor: 17, editorTheme: "match",
+      theme: "light", accent: "vivid", scale: 125, editor: 17, editorTheme: "match",
       weight: 500, syntax: "colour", emphasis: "plain", preview: "sharper",
       spelling: true, spellingVariety: "british", spellingScience: false, grammar: true, keymap: "vim",
       hover: false, hoverKinds: { ...DEFAULTS.hoverKinds, figures: false },
@@ -117,7 +117,7 @@ describe("what is remembered", () => {
 
   it("stamps the document so CSS can use it", () => {
     applyAppearance({
-      theme: "light", scale: 150, editor: 21, editorTheme: "match",
+      theme: "light", accent: "classic", scale: 150, editor: 21, editorTheme: "match",
       weight: 300, syntax: "colour", emphasis: "plain", preview: "sharper",
       spelling: true, spellingVariety: "american", spellingScience: false, grammar: true, keymap: "emacs",
       hover: true, hoverKinds: { ...DEFAULTS.hoverKinds, maths: false, cites: false },
@@ -252,5 +252,25 @@ describe("the keymap", () => {
     expect(storedAppearance().keymap).toBe("default");
     window.localStorage.setItem("nexttex.editor.keymap", "emacs");
     expect(storedAppearance().keymap).toBe("emacs");
+  });
+});
+
+
+describe("the colour setting", () => {
+  it("is classic until somebody chooses vivid, and a stray value reads as classic", () => {
+    expect(DEFAULTS.accent).toBe("classic");
+    expect(storedAppearance().accent).toBe("classic");
+    window.localStorage.setItem("nexttex.accent", "neon");
+    expect(storedAppearance().accent).toBe("classic");
+  });
+
+  it("is stored, published on the root, and counted as a change from the default", () => {
+    const vivid = { ...DEFAULTS, accent: "vivid" as const };
+    expect(isDefault(vivid)).toBe(false);
+    applyAppearance(vivid);
+    expect(document.documentElement.dataset.accent).toBe("vivid");
+    expect(storedAppearance().accent).toBe("vivid");
+    applyAppearance(DEFAULTS);
+    expect(document.documentElement.dataset.accent).toBe("classic");
   });
 });

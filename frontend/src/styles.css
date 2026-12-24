@@ -370,6 +370,55 @@
   color-scheme: dark;
 }
 
+/* ---- the vivid accent ----------------------------------------------------
+   An opt-in colour setting, off by default.  It tints the four surfaces
+   toward indigo and lifts every accent, keeping the same contrast floor as
+   the classic palettes: each ink and accent below is at least 4.5:1 on all
+   four surfaces, which contrast.test.ts holds.  The white page and the
+   editor's white ground are left alone, so the typeset page is still the
+   brightest thing on screen.  The selectors repeat the root's accent so a
+   subtree that is handed a palette (a floating card) is tinted too. */
+:root[data-accent="vivid"][data-theme="dark"],
+:root[data-accent="vivid"] .nx-theme-dark {
+  --surround: #12142A;
+  --surface: #191C3A;
+  --surface-2: #232750;
+  --surface-3: #2F3464;
+  --ink: #E8EAFF;
+  --ink-2: #CDD1F2;
+  --ink-3: #B2B8EA;
+  --pen: #E08BFF;
+  --hint: #2DD4E0;
+  --error: #FF7A6B;
+  --warn: #FFC247;
+  --ok: #4ADE80;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: dark;
+}
+:root[data-accent="vivid"][data-theme="light"],
+:root[data-accent="vivid"] .nx-theme-light:not(.nx-theme-white) {
+  --surround: #D0D4F5;
+  --surface: #ECEEFC;
+  --surface-2: #E0E3F9;
+  --surface-3: #D2D6F3;
+  --ink: #14152E;
+  --ink-2: #2D2F57;
+  --ink-3: #3E4478;
+  --pen: #7F1AA8;
+  --hint: #005F7E;
+  --error: #A60F26;
+  --warn: #7A4200;
+  --ok: #0A5F2D;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: light;
+}
+
 /* ---- the white page ------------------------------------------------------
    One brighter page for the editor, for the writer who has always composed
    on white and does not want a proofing grey under the words.  It is the

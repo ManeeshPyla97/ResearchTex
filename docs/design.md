@@ -13135,3 +13135,35 @@ of tiles pushed into a grid breaks the rows around it.
 the two view buttons; tiles leave out the path. With folders closed the list
 is shorter. Nothing moves on disk: a folder is ResearchTex's own grouping, kept in
 `folders.json` beside the list of projects.
+
+## 134. A vivid colour setting and a figure studio in the helper
+
+Two additions, made in the ResearchTex fork, both opt-in and both off by
+default so that nothing a writer already has moves.
+
+**The Colour row.** Settings, How it looks, has a Classic and Vivid choice
+beside Theme. Vivid sets `data-accent="vivid"` on the root, and the
+stylesheet then tints the four surfaces toward indigo and lifts the inks and
+the five accents, in both the light and the dark palette. The typeset page and
+the editor's white ground are left as they were, so the page is still the
+brightest thing on screen, which is the reason the classic palette is
+restrained and the reason vivid is a setting rather than the new default.
+The syntax families are not changed: `contrast.test.ts` holds them to
+lightness and hue rules that a tinted ground would have to be re-tuned
+against, and they read well on both. The four new palette blocks are listed
+in the contrast test's measured set, composed over the classic palette the way
+the browser composes them, so every ink and accent is held to 4.5:1 on all
+four surfaces. A block that moves an ink also redeclares `--line` and the
+washes, for the reason the derived-token test records.
+
+**The figure helper.** `scripts/figure.py` gained `PRESETS`, the stated
+column and page widths of ACS, RSC, Nature, Elsevier, APS and IEEE, so that
+`figure("column", preset="acs")` draws at the width the journal prints at.
+`save` takes `formats` and `dpi`, writing a vector and a raster copy from one
+drawing, 600 dpi by default; a name with an extension still means that one
+format, and a bare name is still a PDF. `palette`, `use_palette` and
+`panel_labels` give four named colour cycles, one of them the colour-blind
+safe default, and bold panel letters. The widths are what each publisher
+states and a publisher can change them, which the comment says. A project's
+existing `figure.py` is never overwritten, so the agent's tool text tells it
+to read the file for `PRESETS` before it calls these.
