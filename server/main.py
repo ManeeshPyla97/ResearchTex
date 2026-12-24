@@ -6382,7 +6382,7 @@ async def download(
         if said:
             # What became of the figures, for the download menu to show:
             # quoted, since a header carries no more than Latin-1.
-            headers["X-ResearchTex-Export-Notes"] = url_quote(said)
+            headers["X-NextTex-Export-Notes"] = url_quote(said)
         return Response(content=data, media_type=media, headers=headers)
 
     session = SESSIONS.get(project_id)

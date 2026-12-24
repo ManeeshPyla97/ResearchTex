@@ -138,7 +138,7 @@ def print_url(root: Path, instance: str) -> tuple[str, int, str, str]:
 
 def ask(base: str, path: str, token: str, method: str = "GET", timeout: float = 5.0):
     request = urllib.request.Request(base + path, method=method,
-                                     headers={"X-ResearchTex-Token": token})
+                                     headers={"X-NextTex-Token": token})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.status, json.loads(response.read().decode("utf-8") or "null")
 
