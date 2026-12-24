@@ -243,3 +243,12 @@ test("a turned page still finds the source, and the source still finds it", asyn
   await choose(tab, "pdf-upright");
   await expect(tab.getByTestId("pdf-sheet")).not.toHaveAttribute("data-rotation", "90");
 });
+
+
+test("a Recompile button in the preview's foot builds the document", async ({ tab }) => {
+  const button = tab.getByTestId("pdf-recompile");
+  await expect(button).toBeVisible();
+  const build = tab.waitForRequest((request) => request.url().endsWith("/compile") && request.method() === "POST");
+  await button.click();
+  await build;
+});

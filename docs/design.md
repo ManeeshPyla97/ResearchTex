@@ -13169,3 +13169,12 @@ safe default, and bold panel letters. The widths are what each publisher
 states and a publisher can change them, which the comment says. A project's
 existing `figure.py` is never overwritten, so the agent's tool text tells it
 to read the file for `PRESETS` before it calls these.
+
+## 135. A Recompile button in the preview's foot
+
+Rebuild lived in the Build drawer and on Mod-S, which a writer coming from
+Overleaf does not find, since there the button sits over the page. The
+preview's foot now has Recompile, first in the row, always shown. It runs the
+same build as Rebuild in the drawer: it saves first, then builds the whole
+document in front. `onRecompile` is passed to the pane from `buildNow`, and a
+browser spec in `pdf-view.spec.ts` clicks it and waits for the compile request.
