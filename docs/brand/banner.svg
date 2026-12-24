@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="ResearchTex: write papers, see the page, make figures that print">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A0F24"/><stop offset="0.55" stop-color="#1A1140"/><stop offset="1" stop-color="#0B2A33"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE9A8"/><stop offset="0.5" stop-color="#E8B923"/><stop offset="1" stop-color="#B8860B"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.85" cy="0.15" r="0.6">
+      <stop offset="0" stop-color="#E8B923" stop-opacity="0.35"/><stop offset="1" stop-color="#E8B923" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.1" cy="1" r="0.7">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity="0.30"/><stop offset="1" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow3" cx="0.55" cy="0.0" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.30"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#glow1)"/>
+  <rect width="1280" height="640" fill="url(#glow2)"/>
+  <rect width="1280" height="640" fill="url(#glow3)"/>
+
+  <!-- the logo mark: a DNA double helix -->
+  <g transform="translate(88 118)">
+    <rect width="92" height="92" rx="22" fill="#12183A" stroke="url(#gold)" stroke-width="3"/>
+    <g transform="scale(2.8750)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11.78 4.97 L20.22 4.97 M8.55 8.12 L23.45 8.12 M9.68 14.43 L22.32 14.43 M9.68 17.57 L22.32 17.57 M8.55 23.88 L23.45 23.88 M11.78 27.03 L20.22 27.03" stroke="#EDEBFF" stroke-width="1.2"/>
+      <path d="M16.00 3.40 L18.21 4.19 L20.22 4.97 L21.87 5.76 L23.02 6.55 L23.56 7.34 L23.45 8.12 L22.70 8.91 L21.37 9.70 L19.58 10.49 L17.48 11.28 L15.26 12.06 L13.09 12.85 L11.18 13.64 L9.68 14.43 L8.73 15.21 L8.40 16.00 L8.73 16.79 L9.68 17.57 L11.18 18.36 L13.09 19.15 L15.26 19.94 L17.48 20.73 L19.58 21.51 L21.37 22.30 L22.70 23.09 L23.45 23.88 L23.56 24.66 L23.02 25.45 L21.87 26.24 L20.22 27.03 L18.21 27.81 L16.00 28.60" stroke="#EDEBFF" stroke-width="1.9"/>
+      <path d="M16.00 3.40 L13.79 4.19 L11.78 4.97 L10.13 5.76 L8.98 6.55 L8.44 7.34 L8.55 8.12 L9.30 8.91 L10.63 9.70 L12.42 10.49 L14.52 11.28 L16.74 12.06 L18.91 12.85 L20.82 13.64 L22.32 14.43 L23.27 15.21 L23.60 16.00 L23.27 16.79 L22.32 17.57 L20.82 18.36 L18.91 19.15 L16.74 19.94 L14.52 20.73 L12.42 21.51 L10.63 22.30 L9.30 23.09 L8.55 23.88 L8.44 24.66 L8.98 25.45 L10.13 26.24 L11.78 27.03 L13.79 27.81 L16.00 28.60" stroke="url(#gold)" stroke-width="1.9"/>
+    </g>
+  </g>
+  <text x="206" y="188" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" fill="url(#gold)">ResearchTex</text>
+  <text x="90" y="278" font-family="Georgia, 'Times New Roman', serif" font-size="38" fill="#EDEBFF">Write the paper. Watch the page.</text>
+  <text x="90" y="326" font-family="Georgia, 'Times New Roman', serif" font-size="38" fill="#EDEBFF">Make figures that print.</text>
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" font-weight="600">
+    <rect x="90" y="394" width="190" height="46" rx="23" fill="#E8B923" fill-opacity="0.16" stroke="#E8B923"/>
+    <text x="185" y="425" text-anchor="middle" fill="#FFE9A8">Live LaTeX page</text>
+    <rect x="296" y="394" width="258" height="46" rx="23" fill="#14B8A6" fill-opacity="0.16" stroke="#14B8A6"/>
+    <text x="425" y="425" text-anchor="middle" fill="#8EF0E3">600 dpi journal figures</text>
+    <rect x="570" y="394" width="206" height="46" rx="23" fill="#8B5CF6" fill-opacity="0.18" stroke="#8B5CF6"/>
+    <text x="673" y="425" text-anchor="middle" fill="#D7C6FF">Colour themes</text>
+  </g>
+  <text x="90" y="520" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="22" fill="#9AA3C7">Runs on your computer. Your files stay LaTeX. Nothing is uploaded.</text>
+
+  <!-- the page card -->
+  <g transform="translate(840 78) rotate(4 190 240)" filter="url(#shadow)">
+    <rect width="380" height="480" rx="14" fill="#FFFFFF"/>
+    <rect x="34" y="34" width="190" height="14" rx="4" fill="#1B1F3A"/>
+    <rect x="34" y="60" width="130" height="9" rx="3" fill="#9AA3C7"/>
+    <g fill="#CDD2E6"><rect x="34" y="96" width="312" height="7" rx="3"/><rect x="34" y="112" width="296" height="7" rx="3"/><rect x="34" y="128" width="312" height="7" rx="3"/><rect x="34" y="144" width="240" height="7" rx="3"/></g>
+    <!-- a figure drawn on the page -->
+    <rect x="34" y="176" width="312" height="190" rx="8" fill="#F7F8FD" stroke="#D8DCEE"/>
+    <path d="M58 340 L58 198 M58 340 L326 340" stroke="#3B4160" stroke-width="2" fill="none"/>
+    <path d="M62 320 C100 300 120 250 160 244 S230 270 262 222 S300 214 322 206" stroke="#D6A100" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M62 330 C104 322 130 300 170 296 S236 300 266 276 S304 262 322 252" stroke="#0E9F8E" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M62 336 C110 330 140 322 176 322 S240 316 270 306 S306 300 322 296" stroke="#7C3AED" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <text x="40" y="190" font-family="Georgia, serif" font-size="14" font-weight="700" fill="#1B1F3A">a</text>
+    <g fill="#CDD2E6"><rect x="34" y="388" width="312" height="7" rx="3"/><rect x="34" y="404" width="270" height="7" rx="3"/><rect x="34" y="420" width="312" height="7" rx="3"/><rect x="34" y="436" width="180" height="7" rx="3"/></g>
+  </g>
+</svg>

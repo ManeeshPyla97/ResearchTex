@@ -264,7 +264,7 @@ export default function SettingsSheet({
                 onChange={(theme) => change({ theme })}
               />
             </SRow>
-            <SRow title="Colour" note="Vivid and Olive tint the interface and lift the accents. The typeset page stays white.">
+            <SRow title="Colour" note="Vivid, Olive, Gold, Ocean and Rose tint the interface and lift the accents. The typeset page stays white.">
               <Segmented
                 label="Colour"
                 value={look.accent}
@@ -272,6 +272,9 @@ export default function SettingsSheet({
                   { value: "classic", label: "Classic", testid: "accent-classic", ariaLabel: "Colour classic" },
                   { value: "vivid", label: "Vivid", testid: "accent-vivid", ariaLabel: "Colour vivid" },
                   { value: "olive", label: "Olive", testid: "accent-olive", ariaLabel: "Colour olive" },
+                  { value: "gold", label: "Gold", testid: "accent-gold", ariaLabel: "Colour gold" },
+                  { value: "ocean", label: "Ocean", testid: "accent-ocean", ariaLabel: "Colour ocean" },
+                  { value: "rose", label: "Rose", testid: "accent-rose", ariaLabel: "Colour rose" },
                 ]}
                 onChange={(accent) => change({ accent })}
               />

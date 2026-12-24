@@ -464,6 +464,131 @@
   color-scheme: light;
 }
 
+/* ---- more accents: gold, ocean and rose ----------------------------------
+   Surfaces and inks tinted toward a hue, the classic accents kept, each
+   held to 4.5:1 on all four surfaces by contrast.test.ts, as vivid and olive
+   are.  Generated from one table so that the six blocks cannot drift. */
+:root[data-accent="gold"][data-theme="dark"],
+:root[data-accent="gold"] .nx-theme-dark {
+  --surround: #16120A;
+  --surface: #1E1910;
+  --surface-2: #2A2317;
+  --surface-3: #382F20;
+  --ink: #F3EBD3;
+  --ink-2: #D9CFB0;
+  --ink-3: #BDB28F;
+  --pen: #C988E7;
+  --hint: #3FC6D2;
+  --error: #FF7A6B;
+  --warn: #D9A539;
+  --ok: #5ABD7B;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: dark;
+}
+:root[data-accent="gold"][data-theme="light"],
+:root[data-accent="gold"] .nx-theme-light:not(.nx-theme-white) {
+  --surround: #DDD3B3;
+  --surface: #F4EEDB;
+  --surface-2: #EBE3C8;
+  --surface-3: #DDD4B5;
+  --ink: #231B08;
+  --ink-2: #3E3315;
+  --ink-3: #54471F;
+  --pen: #6F2998;
+  --hint: #00626D;
+  --error: #971710;
+  --warn: #6A4600;
+  --ok: #196131;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: light;
+}
+:root[data-accent="ocean"][data-theme="dark"],
+:root[data-accent="ocean"] .nx-theme-dark {
+  --surround: #091620;
+  --surface: #0E202B;
+  --surface-2: #152C3A;
+  --surface-3: #1D3B4E;
+  --ink: #DDF0F7;
+  --ink-2: #B9D6E2;
+  --ink-3: #9DBFCF;
+  --pen: #C988E7;
+  --hint: #3FC6D2;
+  --error: #FF7A6B;
+  --warn: #D9A539;
+  --ok: #5ABD7B;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: dark;
+}
+:root[data-accent="ocean"][data-theme="light"],
+:root[data-accent="ocean"] .nx-theme-light:not(.nx-theme-white) {
+  --surround: #BFD8E2;
+  --surface: #E4F0F5;
+  --surface-2: #D5E7EF;
+  --surface-3: #C3DAE5;
+  --ink: #0B1E28;
+  --ink-2: #1F3A48;
+  --ink-3: #2F5163;
+  --pen: #6F2998;
+  --hint: #00626D;
+  --error: #971710;
+  --warn: #6A4600;
+  --ok: #196131;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: light;
+}
+:root[data-accent="rose"][data-theme="dark"],
+:root[data-accent="rose"] .nx-theme-dark {
+  --surround: #1E0F18;
+  --surface: #281520;
+  --surface-2: #351D2B;
+  --surface-3: #462839;
+  --ink: #F8E4EE;
+  --ink-2: #E0C0D0;
+  --ink-3: #C7A3B6;
+  --pen: #C988E7;
+  --hint: #3FC6D2;
+  --error: #FF7A6B;
+  --warn: #D9A539;
+  --ok: #5ABD7B;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: dark;
+}
+:root[data-accent="rose"][data-theme="light"],
+:root[data-accent="rose"] .nx-theme-light:not(.nx-theme-white) {
+  --surround: #E6C8D6;
+  --surface: #F8ECF2;
+  --surface-2: #F0DCE6;
+  --surface-3: #E6CBD8;
+  --ink: #2A0F1C;
+  --ink-2: #4A2236;
+  --ink-3: #63364D;
+  --pen: #6F2998;
+  --hint: #00626D;
+  --error: #971710;
+  --warn: #6A4600;
+  --ok: #196131;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: light;
+}
+
 /* ---- the white page ------------------------------------------------------
    One brighter page for the editor, for the writer who has always composed
    on white and does not want a proofing grey under the words.  It is the

@@ -38,14 +38,12 @@ and looking: it is the largest that still leaves a margin, and the smallest
 whose page outline survives 16 px, where it lands at eight tenths of a pixel
 and antialiases to a legible hairline.
 
-One number is a hair off the faithful scaling.  The backslash is 2.7 where
-2.88 would be exact, because a light stroke on a dark ground blooms, and at
-the exact weight it filled the page and turned the mark into a frame around
-a violet bar.  That is an optical correction and not a second opinion about
-the drawing.
+The mark is a DNA double helix, drawn from the numbers below, and
+`frontend/src/Logo.tsx` carries the same two strands as paths.
 """
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
@@ -68,29 +66,57 @@ PEN = "#C988E7"      # --pen, dark
 BOX = 32.0
 TILE_RADIUS = 7.0    # the same corner the app draws on its own surfaces
 
-PAGE_X, PAGE_Y = 7.9, 4.3
-PAGE_W, PAGE_H = 16.2, 23.4
-PAGE_RADIUS = 1.8
-PAGE_STROKE = 1.7
+# The mark is a DNA double helix: two strands that cross twice, joined by
+# rungs, one strand in the ink and the other in the pen. It replaced a page
+# struck through with a backslash, which a writer read as a slash in a box.
+HELIX_CX = 16.0
+HELIX_Y0, HELIX_Y1 = 3.4, 28.6
+HELIX_AMP = 7.6
+HELIX_TURNS = 1.5
+STRAND_STROKE = 1.9
+RUNG_STROKE = 1.2
+RUNGS = 8
+STEPS = 32
 
-# The backslash, at the same fractions of the page it sits on as in the live
-# drawing: it starts a quarter of the way in and finishes three quarters
-# along, and it falls further than it travels, which is what makes it a
-# backslash rather than a diagonal.
-SLASH_FROM = (0.272, 0.231)
-SLASH_TO = (0.728, 0.769)
-SLASH_STROKE = 2.7
+
+def strands() -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Both strands as polylines in box units."""
+    first, second = [], []
+    for i in range(STEPS + 1):
+        t = i / STEPS
+        y = HELIX_Y0 + t * (HELIX_Y1 - HELIX_Y0)
+        dx = HELIX_AMP * math.sin(2 * math.pi * HELIX_TURNS * t)
+        first.append((HELIX_CX + dx, y))
+        second.append((HELIX_CX - dx, y))
+    return first, second
+
+
+def rungs() -> list[tuple[float, float, float]]:
+    """(y, left x, right x) for each rung; none where the strands cross."""
+    out = []
+    for i in range(RUNGS):
+        t = (i + 0.5) / RUNGS
+        y = HELIX_Y0 + t * (HELIX_Y1 - HELIX_Y0)
+        dx = HELIX_AMP * math.sin(2 * math.pi * HELIX_TURNS * t)
+        if abs(dx) < 3.0:
+            continue
+        out.append((y, HELIX_CX - abs(dx), HELIX_CX + abs(dx)))
+    return out
+
+
+def path_d(points: list[tuple[float, float]]) -> str:
+    head, *rest = points
+    return f"M{head[0]:.2f} {head[1]:.2f}" + "".join(
+        f" L{x:.2f} {y:.2f}" for x, y in rest
+    )
+
+
+def rung_d() -> str:
+    return " ".join(f"M{l:.2f} {y:.2f} L{r:.2f} {y:.2f}" for y, l, r in rungs())
+
 
 SUPERSAMPLE = 8
 ICO_SIZES = (16, 32, 48, 64, 128, 256)
-
-
-def slash_points() -> tuple[tuple[float, float], tuple[float, float]]:
-    """The two ends of the stroke, in box units."""
-    return (
-        (PAGE_X + SLASH_FROM[0] * PAGE_W, PAGE_Y + SLASH_FROM[1] * PAGE_H),
-        (PAGE_X + SLASH_TO[0] * PAGE_W, PAGE_Y + SLASH_TO[1] * PAGE_H),
-    )
 
 
 def draw(size: int) -> Image.Image:
@@ -108,40 +134,42 @@ def draw(size: int) -> Image.Image:
         radius=u(TILE_RADIUS),
         fill=GROUND,
     )
-    pen.rounded_rectangle(
-        (u(PAGE_X), u(PAGE_Y), u(PAGE_X + PAGE_W), u(PAGE_Y + PAGE_H)),
-        radius=u(PAGE_RADIUS),
-        outline=INK,
-        width=max(1, round(u(PAGE_STROKE))),
-    )
 
-    # Pillow has no round cap, so the stroke is a line with a disc at each
-    # end.  Without them the backslash ends in two flat edges at an angle,
-    # which reads as broken rather than as drawn.
-    (x0, y0), (x1, y1) = slash_points()
-    width = max(1, round(u(SLASH_STROKE)))
-    pen.line((u(x0), u(y0), u(x1), u(y1)), fill=PEN, width=width)
-    for x, y in ((x0, y0), (x1, y1)):
+    def stroke(points, colour, weight):
+        # Pillow has no round cap or join, so each stroke is a polyline
+        # with a disc at every vertex.
+        width = max(1, round(u(weight)))
+        flat = [(u(x), u(y)) for x, y in points]
+        pen.line(flat, fill=colour, width=width)
         r = width / 2
-        pen.ellipse((u(x) - r, u(y) - r, u(x) + r, u(y) + r), fill=PEN)
+        for x, y in flat:
+            pen.ellipse((x - r, y - r, x + r, y + r), fill=colour)
+
+    for y, left, right in rungs():
+        stroke([(left, y), (right, y)], INK, RUNG_STROKE)
+    first, second = strands()
+    stroke(first, INK, STRAND_STROKE)
+    stroke(second, PEN, STRAND_STROKE)
 
     return image.resize((size, size), Image.LANCZOS)
 
 
 def svg() -> str:
     """The same tile, as vector, for the README and for the tab."""
-    (x0, y0), (x1, y1) = slash_points()
+    first, second = strands()
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
         f'viewBox="0 0 32 32" role="img" aria-label="ResearchTex">'
         f"<title>ResearchTex</title>"
         f'<rect width="32" height="32" rx="{TILE_RADIUS:g}" fill="{GROUND}"/>'
-        f'<rect x="{PAGE_X:g}" y="{PAGE_Y:g}" width="{PAGE_W:g}" '
-        f'height="{PAGE_H:g}" rx="{PAGE_RADIUS:g}" fill="none" '
-        f'stroke="{INK}" stroke-width="{PAGE_STROKE:g}"/>'
-        f'<path d="M{x0:.2f} {y0:.2f} L{x1:.2f} {y1:.2f}" fill="none" '
-        f'stroke="{PEN}" stroke-width="{SLASH_STROKE:g}" '
-        f'stroke-linecap="round"/>'
+        f'<path d="{rung_d()}" fill="none" stroke="{INK}" '
+        f'stroke-width="{RUNG_STROKE:g}" stroke-linecap="round"/>'
+        f'<path d="{path_d(first)}" fill="none" stroke="{INK}" '
+        f'stroke-width="{STRAND_STROKE:g}" stroke-linecap="round" '
+        f'stroke-linejoin="round"/>'
+        f'<path d="{path_d(second)}" fill="none" stroke="{PEN}" '
+        f'stroke-width="{STRAND_STROKE:g}" stroke-linecap="round" '
+        f'stroke-linejoin="round"/>'
         f"</svg>"
     )
 
