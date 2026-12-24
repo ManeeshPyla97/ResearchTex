@@ -432,6 +432,7 @@ export default function Pdf({
   onNavigate,
   onLoadTemplate,
   onOpenBuild,
+  onRecompile,
   handleRef,
   document: showing = "",
   source,
@@ -440,6 +441,9 @@ export default function Pdf({
   onLoadTemplate?: () => void;
   /** Opens the Build drawer, from the line over a kept page. */
   onOpenBuild?: () => void;
+  /** Builds the document now, from the button in the foot.  The same build
+   *  as Rebuild in the Build drawer and Mod-S, put where the page is. */
+  onRecompile?: () => void;
   handleRef: (handle: PdfHandle) => void;
   /** Which document's PDF this pane is showing.  Empty means whichever the
    *  server has in front, which is what a project with a single document
@@ -2575,6 +2579,18 @@ export default function Pdf({
             onChange={setMode}
           />
         </span>
+        {onRecompile ? (
+          <span className="shrink-0">
+            <Button
+              size="inline"
+              data-testid="pdf-recompile"
+              title="Build the whole document now (Ctrl-S / \u2318S)"
+              onClick={onRecompile}
+            >
+              Recompile
+            </Button>
+          </span>
+        ) : null}
         {/* Present only after a jump, and gone once used; under 390 it
             drops, and Alt+Left still works there. */}
         {backTo !== null ? (

@@ -3517,6 +3517,7 @@ export default function App() {
             handleRef={(handle) => (pdf.current = handle)}
             onNavigate={(file, line, hint) => openFile(file, line, hint)}
             onOpenBuild={() => openDrawer("build")}
+            onRecompile={() => void buildNow(false)}
             onLoadTemplate={async () => {
               const id = get().projectId;
               if (!id) return;
