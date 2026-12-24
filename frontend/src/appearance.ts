@@ -58,9 +58,10 @@ export type Emphasis = "bold" | "plain";
 export type { PreviewQuality } from "./panes/pdf-raster";
 
 /** How colourful the interface is.  Classic is the restrained palette the
- *  typeset page stands out against; vivid tints the surfaces and lifts every
- *  accent, with the same contrast floor. */
-export type Accent = "classic" | "vivid";
+ *  typeset page stands out against; vivid tints the surfaces toward indigo and
+ *  lifts the accents; olive does the same toward green.  The same contrast
+ *  floor holds for all three. */
+export type Accent = "classic" | "vivid" | "olive";
 
 export type Appearance = {
   theme: Theme;
@@ -258,7 +259,7 @@ export function storedAppearance(): Appearance {
     // Dark by default: this is an instrument you sit in front of for hours,
     // beside a white page that supplies all the brightness the eye needs.
     theme: theme === "light" || theme === "dark" ? theme : DEFAULTS.theme,
-    accent: accent === "vivid" ? "vivid" : DEFAULTS.accent,
+    accent: accent === "vivid" || accent === "olive" ? accent : DEFAULTS.accent,
     scale: scale ? nearest(scale, SCALES) : DEFAULTS.scale,
     editor: editor ? nearest(editor, EDITOR_SIZES) : DEFAULTS.editor,
     // A retired ground (light, dark, warm, cool) reads as the default.

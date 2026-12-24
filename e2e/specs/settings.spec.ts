@@ -111,6 +111,8 @@ test("the Colour row turns the vivid accent on and off, and the choice is kept",
   await tab.reload();
   await expect(root).toHaveAttribute("data-accent", "vivid");
   const again = await open(tab);
+  await again.getByTestId("accent-olive").click();
+  await expect(root).toHaveAttribute("data-accent", "olive");
   await again.getByTestId("accent-classic").click();
   await expect(root).toHaveAttribute("data-accent", "classic");
 });

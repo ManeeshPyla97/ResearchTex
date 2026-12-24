@@ -262,6 +262,8 @@ describe("the colour setting", () => {
     expect(storedAppearance().accent).toBe("classic");
     window.localStorage.setItem("nexttex.accent", "neon");
     expect(storedAppearance().accent).toBe("classic");
+    window.localStorage.setItem("nexttex.accent", "olive");
+    expect(storedAppearance().accent).toBe("olive");
   });
 
   it("is stored, published on the root, and counted as a change from the default", () => {

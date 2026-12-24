@@ -163,7 +163,7 @@ def test_a_named_palette_replaces_the_colour_cycle(tmp_path):
     lines = result["out"].splitlines()
     assert lines[0] == "8"
     assert lines[1].lower() == "#4f46e5"
-    assert "okabe_ito" in lines[2] and "vivid" in lines[2]
+    assert "okabe_ito" in lines[2] and "vivid" in lines[2] and "olive" in lines[2]
 
 
 @needs_matplotlib

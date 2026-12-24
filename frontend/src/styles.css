@@ -419,6 +419,51 @@
   color-scheme: light;
 }
 
+/* ---- the olive accent ----------------------------------------------------
+   The same idea as vivid in a quieter key: surfaces and inks tinted toward olive,
+   with the classic accents kept as they are (a lime hint would sit within
+   35 degrees of the green ok) and the agent's pen violet.  Held to the same 4.5:1 floor on all four surfaces. */
+:root[data-accent="olive"][data-theme="dark"],
+:root[data-accent="olive"] .nx-theme-dark {
+  --surround: #14170D;
+  --surface: #1C2012;
+  --surface-2: #262B19;
+  --surface-3: #323822;
+  --ink: #ECEFD9;
+  --ink-2: #CED3B5;
+  --ink-3: #B3BA97;
+  --pen: #D3A5F2;
+  --hint: #3FC6D2;
+  --error: #FF7A6B;
+  --warn: #D9A539;
+  --ok: #5ABD7B;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: dark;
+}
+:root[data-accent="olive"][data-theme="light"],
+:root[data-accent="olive"] .nx-theme-light:not(.nx-theme-white) {
+  --surround: #D5D9BE;
+  --surface: #EEF0DF;
+  --surface-2: #E3E6CE;
+  --surface-3: #D6DABF;
+  --ink: #1D2110;
+  --ink-2: #363C20;
+  --ink-3: #4A5130;
+  --pen: #7A2A9E;
+  --hint: #00626D;
+  --error: #971710;
+  --warn: #6A4600;
+  --ok: #196131;
+  --line: color-mix(in oklab, var(--ink-3) 55%, transparent);
+  --wash: color-mix(in oklab, var(--ink-3) 12%, transparent);
+  --pen-wash: color-mix(in oklab, var(--pen) 12%, transparent);
+  --hint-wash: color-mix(in oklab, var(--hint) 14%, transparent);
+  color-scheme: light;
+}
+
 /* ---- the white page ------------------------------------------------------
    One brighter page for the editor, for the writer who has always composed
    on white and does not want a proofing grey under the words.  It is the
