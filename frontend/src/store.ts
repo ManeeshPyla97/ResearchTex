@@ -263,6 +263,9 @@ export type State = {
    *  the script forward; clicking a document tab puts the page back
    *  without closing it. */
   previewShowing: "document" | "script" | "markdown";
+  /** The Figure studio, when it is open, and the data file it opened on;
+   *  "" lets the writer choose one. */
+  studio: { data: string } | null;
   /** Which documents are previewed, in tab order, main first. */
   previews: string[];
   /** The tab in front.  It builds first and waits the shorter debounce. */
@@ -506,6 +509,7 @@ const state: State = {
   markdown: null,
   markdownSource: null,
   previewShowing: "document",
+  studio: null,
   previews: [],
   activePreview: "",
   candidates: [],

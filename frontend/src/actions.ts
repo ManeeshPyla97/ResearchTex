@@ -55,6 +55,8 @@ export const ACTIONS: readonly Action[] = [
   { id: "palette", label: "Every action, setting and file, by typing", group: "View", chord: "Mod-K",
     does: "This list, every setting and every file, found by typing" },
   { id: "settings", label: "Open the settings sheet", group: "Settings" },
+  { id: "figure-studio", label: "Make a figure from a data file", group: "Project",
+    does: "Open the Figure studio" },
   { id: "tutorial", label: "Open the tutorial", group: "View" },
   // The count at any width: the strip drops it on a narrow pane, and a
   // writer with a word limit had no other way to read it (Q-064).

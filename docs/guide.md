@@ -241,7 +241,7 @@ makes typing slower on the day it happens.
 | A settled edit written to disk | 1.4 ms | 40 ms |
 | The same, with its version recorded | 3.0 ms | 60 ms |
 | Whole project as a zip | 67 ms | 3 s |
-| Interface bundle | 357.4 kB | 400 kB |
+| Interface bundle | 359.2 kB | 400 kB |
 
 The first row is the one worth keeping. The compile rewrites `build/main.pdf`,
 the symbol cache's stamp walk used to count it, and every build therefore
@@ -697,9 +697,25 @@ publishers' stated ones, so check the current author guide before you submit.
 `save(fig, "name", formats=("pdf", "png", "svg"), dpi=600)` writes a vector
 copy for the paper and a 600 dpi raster for a slide or an upload form from the
 one drawing. `use_palette("vivid")` swaps the colour-blind-safe default for a
-saturated one, and `panel_labels(axes)` adds bold a, b, c. A project that
+saturated one, `use_font("pyla")` sets the lettering of your own papers,
+Times New Roman with bold axis labels, and `panel_labels(axes)` adds bold
+a, b, c. A project that
 already has a `figure.py` keeps it as it is; copy the new functions across, or
 delete the file and the next plot writes the new one.
+
+**Or let the Figure studio write the script.** Open a `.csv`, `.tsv` or
+`.txt` file's menu in the Files drawer and choose *Make a figure…*, or press
+*Make a figure* under the Figures list in the Sections drawer. Choose the
+column across and up to six up, the journal and whether it spans a column or
+the page, the palette, the lettering, the formats and the resolution; the
+sketch beside the form redraws from the file's first rows at the size the
+figure prints at. *Make figure* saves `scripts/studio_<name>.py` and runs it,
+and the script's pane shows the real figure and the files it wrote into
+`figures/`. The palettes start with Ocean and Gold, then two from your own
+papers: matplotlib's ten colours, which the curves in your pyridine paper use,
+and the primary blue, red and green of its points. The script carries the
+colours and the lettering written out, so it draws the same in a project
+whose `figure.py` is older than the palette.
 
 Figures are written as PDF, because a figure in a paper is vector line work
 and a PNG of it is resolution-locked the moment it is written. Pass a name

@@ -60,6 +60,13 @@ surface moves the inks with it, so that `--ink-3` keeps 4.5:1 on
 
 There is no second accent and no blue.
 
+A figure is content, as the typeset page is, and the one place colours and
+a serif come from outside these tokens is a figure drawn in the interface:
+the Figure studio's swatches and sketch take a palette's own colours from
+the server's options, and the sketch is set in the lettering the script
+will print in, on the paper white, from `SKETCH_FACE` and `SKETCH_INK` in
+`frontend/src/figure-studio.ts`. Everything around them is the tokens.
+
 The window is a frame holding the panes. The four first rows (the
 project's name over the bar and the drawer, the source tabs, the preview
 tabs, the Claude header) are one 36 px band on `--surround`, class

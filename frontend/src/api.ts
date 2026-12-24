@@ -1,3 +1,4 @@
+import type { StudioChoices, StudioColumns, StudioOptions } from "./figure-studio";
 // One place that knows how to talk to the server.  Every call goes through
 // `request`, so the token, the error shape and the JSON handling are decided
 // once rather than at each call site.
@@ -988,6 +989,19 @@ const api = {
   /** Each citation key whose paper is a PDF on disk; see
    *  `nexttex/paperpdfs.py`. `paper_pdfs_changed` brings a change. */
   paperPdfs: (id: string) => request<{ links: Record<string, PaperLink>; version: number }>(`/projects/${id}/papers/pdfs`),
+
+  /** The Figure studio's choices: journals, palettes, lettering, formats. */
+  studioOptions: (id: string) =>
+    request<StudioOptions>(`/projects/${id}/figures/studio/options`),
+  /** A data file's header, its first rows and a sample for the sketch. */
+  studioColumns: (id: string, path: string) =>
+    request<StudioColumns>(`/projects/${id}/figures/studio/columns?path=${encodeURIComponent(path)}`),
+  /** The script the studio's choices make, and where it is to be saved. */
+  studioScript: (id: string, data: string, choices: StudioChoices) =>
+    request<{ path: string; text: string; formats: string[]; figure: string }>(
+      `/projects/${id}/figures/studio/script`,
+      json({ data, choices }),
+    ),
 
   /** Run a script from the source pane.  The answer is the same shape the
    *  `script_done` event carries, so a window that asked and one that

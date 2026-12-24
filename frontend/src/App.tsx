@@ -93,6 +93,7 @@ const Tutorial = lazy(() => import("./panes/tutorial/Tutorial"));
 const PeoplePanel = lazy(() => import("./panes/PeoplePanel"));
 const DownloadPanel = lazy(() => import("./panes/DownloadPanel"));
 const ReportSheet = lazy(() => import("./panes/ReportSheet"));
+const FigureStudio = lazy(() => import("./panes/FigureStudio"));
 const CommandPalette = lazy(() => import("./panes/CommandPalette"));
 /** The sign-in screen is a whole screen, and a machine that is signed in
  *  never draws it; fetched when it is shown. */
@@ -673,6 +674,11 @@ export default function App() {
   const pdfLast = useRef(0);
 
   const projectId = useStore((s) => s.projectId);
+  const studio = useStore((s) => s.studio);
+  // The Figure studio belongs to the project it was opened in.
+  useEffect(() => {
+    set({ studio: null });
+  }, [projectId]);
   /** Letters typed after the search chord, held until the drawer's box has
    *  the caret (Q-067). */
   const heldSearch = useRef<Held | null>(null);
@@ -2485,6 +2491,9 @@ export default function App() {
       case "settings":
         setSettingsNonce((count) => count + 1);
         break;
+      case "figure-studio":
+        set({ studio: { data: "" } });
+        break;
       case "tutorial":
         openTutorial();
         break;
@@ -3706,6 +3715,16 @@ export default function App() {
       {reporting ? (
         <Suspense fallback={null}>
           <ReportSheet onClose={() => setReporting(false)} />
+        </Suspense>
+      ) : null}
+      {studio && projectId ? (
+        <Suspense fallback={null}>
+          <FigureStudio
+            onMade={(path) => {
+              openFile(path);
+              void runScript(path);
+            }}
+          />
         </Suspense>
       ) : null}
 
