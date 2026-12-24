@@ -65,6 +65,47 @@ COLUMN_INCHES = 3.4
 ASPECT = {"page": 0.45, "column": 0.62}
 DEFAULT_ASPECT = 0.5
 
+#: Where a journal's own author guide has been read, its column and page
+#: widths in inches, so that a figure is drawn at the width it prints at.
+#: These are the widths the publishers state for a single column and for the
+#: full text width; check the current guide for yours before submitting,
+#: since a publisher can change them. Pass preset="name" to figure(), or add
+#: a line here for a journal that is not listed.
+PRESETS = {
+    "article": {"column": 3.4, "page": 6.5},
+    "acs": {"column": 3.25, "page": 7.0},
+    "rsc": {"column": 3.27, "page": 6.73},
+    "nature": {"column": 3.5, "page": 7.2},
+    "elsevier": {"column": 3.54, "page": 7.48},
+    "aps": {"column": 3.4, "page": 7.0},
+    "ieee": {"column": 3.5, "page": 7.16},
+}
+
+#: Dots per inch for a raster copy. Journals ask for 300 for colour and 600
+#: for line art, and 600 is fine for both at these sizes.
+DEFAULT_DPI = 600
+
+#: Colour cycles, as hex strings. "okabe_ito" is the style sheet's own and is
+#: safe for every kind of colour blindness. "vivid" is saturated and varied
+#: for slides, posters and screens, and its first four are still distinct in
+#: greyscale only by lightness, so give lines a marker or a dash as well.
+PALETTES = {
+    "okabe_ito": [
+        "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9", "#E69F00",
+        "#000000",
+    ],
+    "vivid": [
+        "#4F46E5", "#0EA5A4", "#D6336C", "#F59F00", "#2F9E44", "#339AF0",
+        "#9C36B5", "#E8590C",
+    ],
+    "ocean": [
+        "#03396C", "#0077B6", "#00A6A6", "#48CAE4", "#2A9D8F", "#8AB17D",
+    ],
+    "sunset": [
+        "#6A0572", "#C2185B", "#E64A19", "#F57C00", "#FBC02D", "#7B1FA2",
+    ],
+}
+
 STYLE = HERE / "plotstyle.mplstyle"
 
 # The style sheet is yours to edit, rename or delete. Gone, every figure
@@ -83,7 +124,7 @@ except OSError:
     )
 
 
-def figure(width="page", aspect=None, **kwargs):
+def figure(width="page", aspect=None, preset=None, **kwargs):
     r"""A figure and its axes, at the width it will be printed at.
 
     `width` is "page", "column", or a number of inches. The default is the
@@ -92,6 +133,9 @@ def figure(width="page", aspect=None, **kwargs):
     `\documentclass{article}` and this app's own template produce. In a
     two-column class, pass width="column".
 
+    `preset` names a journal in PRESETS, whose column and page widths then
+    replace the two numbers above, e.g. figure("column", preset="acs").
+
     `aspect` is the height as a fraction of the width, and it defaults to
     something sensible for the width you asked for. Pass 1.0 for a matrix or
     a panel of maps.
@@ -99,7 +143,15 @@ def figure(width="page", aspect=None, **kwargs):
     Extra arguments go to `plt.subplots`, so `figure(ncols=2)` gives two
     panels side by side that still add up to one text width.
     """
-    inches = {"column": COLUMN_INCHES, "page": PAGE_INCHES}.get(width, width)
+    widths = {"column": COLUMN_INCHES, "page": PAGE_INCHES}
+    if preset is not None:
+        if preset not in PRESETS:
+            raise ValueError(
+                f"unknown journal preset {preset!r}; the ones here are "
+                + ", ".join(sorted(PRESETS))
+            )
+        widths = PRESETS[preset]
+    inches = widths.get(width, width)
     inches = float(inches)
     if aspect is None:
         aspect = ASPECT.get(width, DEFAULT_ASPECT)
@@ -107,23 +159,77 @@ def figure(width="page", aspect=None, **kwargs):
     return plt.subplots(figsize=(inches, inches * float(aspect) * rows), **kwargs)
 
 
-def save(fig, name):
-    r"""Write the figure into the project's figures/ directory, as a PDF.
+RASTER = (".png", ".jpg", ".jpeg", ".tif", ".tiff")
+KNOWN = (".pdf", ".svg", ".eps") + RASTER
 
-    A PDF because a figure in a paper is vector line work, and a PNG of it
-    is resolution-locked the moment it is written: it will be the wrong size
-    for the next journal that asks. Pass a name ending in .png for the cases
-    where a raster is honestly right, a micrograph or a heatmap with a
-    million cells.
 
-    Returns the path, project-relative, which is what \includegraphics
-    wants.
+def save(fig, name, formats=None, dpi=None):
+    r"""Write the figure into the project's figures/ directory.
+
+    With only a name, a PDF, as before: a figure in a paper is vector line
+    work, and a PNG of it is resolution-locked the moment it is written. A
+    name that ends in an extension (.png, .tiff, .svg, .eps) writes just that.
+
+    `formats` writes several at once from one drawing, e.g.
+    formats=("pdf", "png", "svg"): the vector copy for the paper and a raster
+    for a slide or a journal's upload form. `dpi` is for the raster ones and
+    defaults to DEFAULT_DPI.
+
+    Returns the project-relative path, which is what \includegraphics
+    wants, or a list of them when `formats` asked for more than one.
     """
     name = str(name)
-    if not name.lower().endswith((".pdf", ".png", ".jpg", ".jpeg")):
-        name += ".pdf"
+    stem = Path(name).name
+    if formats is None:
+        suffix = Path(stem).suffix.lower()
+        if suffix in KNOWN:
+            stem = stem[: -len(suffix)]
+            formats = (suffix[1:],)
+        else:
+            formats = ("pdf",)
+    wanted = [f.lower().lstrip(".") for f in ([formats] if isinstance(formats, str) else formats)]
+    for f in wanted:
+        if f"." + f not in KNOWN:
+            raise ValueError(f"cannot save a figure as .{f}")
+    if stem.lower().endswith(KNOWN):
+        stem = stem[: stem.rfind(".")]
     FIGURES.mkdir(parents=True, exist_ok=True)
-    out = FIGURES / Path(name).name
-    fig.savefig(out)
+    made = []
+    for f in wanted:
+        out = FIGURES / f"{stem}.{f}"
+        if f"." + f in RASTER:
+            fig.savefig(out, dpi=dpi or DEFAULT_DPI)
+        else:
+            fig.savefig(out)
+        made.append(out.relative_to(PROJECT).as_posix())
     plt.close(fig)
-    return out.relative_to(PROJECT).as_posix()
+    return made[0] if len(made) == 1 else made
+
+
+def palette(name):
+    """The colours of a named palette, as a list of hex strings."""
+    if name not in PALETTES:
+        raise ValueError(
+            f"unknown palette {name!r}; the ones here are "
+            + ", ".join(sorted(PALETTES))
+        )
+    return list(PALETTES[name])
+
+
+def use_palette(name):
+    """Make a named palette the colour cycle for the figures drawn after it."""
+    plt.rcParams["axes.prop_cycle"] = matplotlib.cycler(color=palette(name))
+
+
+def panel_labels(axes, start="a", dx=-0.14, dy=1.04):
+    """Bold panel letters, a, b, c, at the top left of each set of axes.
+
+    Takes the axes figure() returned: one, a list, or a grid.
+    """
+    flat = list(getattr(axes, "flat", None) or ([axes] if not hasattr(axes, "__iter__") else axes))
+    size = plt.rcParams["font.size"] + 1
+    for k, ax in enumerate(flat):
+        ax.text(
+            dx, dy, chr(ord(start) + k), transform=ax.transAxes,
+            fontsize=size, fontweight="bold", va="bottom", ha="right",
+        )
