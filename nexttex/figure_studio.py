@@ -17,11 +17,99 @@ import csv
 import re
 from pathlib import Path
 
-#: Kept equal to PRESETS and PALETTES in figure_helper.py by a test, rather
-#: than imported, because that file imports matplotlib and this one runs in
-#: the server, which need not have it.
-PRESET_NAMES = ("article", "acs", "rsc", "nature", "elsevier", "aps", "ieee")
-PALETTE_NAMES = ("okabe_ito", "vivid", "olive", "gold", "rose", "ocean", "sunset")
+#: Kept equal to PRESETS, PALETTES and FONTS in figure_helper.py by a test,
+#: rather than imported, because that file imports matplotlib and this one
+#: runs in the server, which need not have it. The script carries the
+#: colours and the lettering written out rather than by name, so that a
+#: project whose figure.py was copied before a palette existed still draws
+#: with it. The order here is the order the studio's menu offers them in.
+PRESETS = {
+    "article": {"column": 3.4, "page": 6.5},
+    "acs": {"column": 3.25, "page": 7.0},
+    "rsc": {"column": 3.27, "page": 6.73},
+    "nature": {"column": 3.5, "page": 7.2},
+    "elsevier": {"column": 3.54, "page": 7.48},
+    "aps": {"column": 3.4, "page": 7.0},
+    "ieee": {"column": 3.5, "page": 7.16},
+    "aip": {"column": 3.37, "page": 6.69},
+}
+PRESET_NAMES = tuple(PRESETS)
+ASPECT = {"page": 0.45, "column": 0.62}
+PALETTES = {
+    "ocean": [
+        "#03396C", "#0077B6", "#00A6A6", "#48CAE4", "#2A9D8F", "#8AB17D",
+    ],
+    "gold": [
+        "#B8860B", "#1F4E79", "#8C2D19", "#2F6F4F", "#6A4C93", "#D9A300",
+    ],
+    # The colours of Maneesh Pyla's own papers, read off the figures of
+    # "Exploring electronic resonances in pyridine" (J. Chem. Phys. 161,
+    # 154306, 2024): its stabilization curves are matplotlib's ten, in
+    # matplotlib's order, and its points and avoided crossings are the
+    # primary blue, red and green.
+    "pyla": [
+        "#1F77B4", "#FF7F0E", "#2CA02C", "#D62728", "#9467BD", "#8C564B",
+        "#E377C2", "#7F7F7F", "#BCBD22", "#17BECF",
+    ],
+    "pyla_marks": ["#0000FF", "#FF0000", "#008000"],
+    "okabe_ito": [
+        "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9", "#E69F00",
+        "#000000",
+    ],
+    "vivid": [
+        "#4F46E5", "#0EA5A4", "#D6336C", "#F59F00", "#2F9E44", "#339AF0",
+        "#9C36B5", "#E8590C",
+    ],
+    "olive": [
+        "#4B5D16", "#8F9E2A", "#D6A400", "#2F6F4F", "#8C4A2F", "#5B7DB1",
+        "#6A4C93",
+    ],
+    "rose": [
+        "#9B1D5A", "#D6336C", "#7A3E9D", "#2F6F8F", "#E08A00", "#4B5563",
+    ],
+    "sunset": [
+        "#6A0572", "#C2185B", "#E64A19", "#F57C00", "#FBC02D", "#7B1FA2",
+    ],
+    "lagoon": [
+        "#005F73", "#0A9396", "#94D2BD", "#EE9B00", "#CA6702", "#AE2012",
+    ],
+    "forest": [
+        "#264027", "#3C6E47", "#87A96B", "#B5651D", "#6B4226", "#D4A373",
+    ],
+    "berry": [
+        "#5F0F40", "#9A031E", "#E36414", "#FB8B24", "#0F4C5C", "#7B2CBF",
+    ],
+    "nordic": [
+        "#2E3440", "#5E81AC", "#88C0D0", "#A3BE8C", "#EBCB8B", "#BF616A",
+        "#B48EAD",
+    ],
+    "mono": ["#000000", "#404040", "#737373", "#A6A6A6"],
+}
+PALETTE_NAMES = tuple(PALETTES)
+FONTS = {
+    "paper": {},
+    "pyla": {
+        "font.family": "serif",
+        "font.serif": [
+            "Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif",
+        ],
+        "mathtext.fontset": "dejavusans",
+        "axes.labelweight": "bold",
+        "font.size": 11,
+        "axes.labelsize": 12,
+        "xtick.labelsize": 11,
+        "ytick.labelsize": 11,
+        "legend.fontsize": 9,
+    },
+    "sans": {
+        "font.family": "sans-serif",
+        "font.sans-serif": [
+            "Helvetica", "Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans",
+        ],
+        "mathtext.fontset": "dejavusans",
+    },
+}
+FONT_NAMES = tuple(FONTS)
 KINDS = ("line", "scatter", "bar")
 WIDTHS = ("column", "page")
 FORMATS = ("pdf", "png", "svg", "tiff")
@@ -31,10 +119,30 @@ DPIS = (150, 300, 600, 1200)
 #: columns: the header and a few rows, never the whole file.
 DATA_SUFFIXES = (".csv", ".tsv", ".txt")
 HEAD_ROWS = 5
+#: How many rows the studio's sketch is drawn from, beside the menus.
+SAMPLE_ROWS = 200
 MAX_COLUMNS = 200
 MAX_Y = 6
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 LABEL_LIMIT = 80
+
+
+def options() -> dict:
+    """Every choice the studio's screen offers, in the order it offers them.
+
+    The screen draws its swatches and its sketch from these, so the colours
+    and the widths are written down here and in figure_helper.py only."""
+    return {
+        "presets": PRESETS,
+        "aspect": ASPECT,
+        "palettes": [{"name": name, "colours": PALETTES[name]} for name in PALETTE_NAMES],
+        "fonts": list(FONT_NAMES),
+        "kinds": list(KINDS),
+        "widths": list(WIDTHS),
+        "formats": list(FORMATS),
+        "dpis": list(DPIS),
+        "max_y": MAX_Y,
+    }
 
 
 class StudioError(ValueError):
@@ -55,17 +163,17 @@ def columns(path: Path) -> dict:
             header = next(reader, None)
             if not header:
                 raise StudioError("that file is empty")
-            rows = []
+            sample = []
             for row in reader:
-                rows.append(row[: len(header)])
-                if len(rows) >= HEAD_ROWS:
+                sample.append(row[: len(header)])
+                if len(sample) >= SAMPLE_ROWS:
                     break
     except (OSError, UnicodeDecodeError, csv.Error):
         raise StudioError("that file cannot be read as text") from None
     names = [cell.strip() for cell in header][:MAX_COLUMNS]
     if len(set(names)) != len(names) or not all(names):
         raise StudioError("the first row must name every column once")
-    return {"columns": names, "rows": rows}
+    return {"columns": names, "rows": sample[:HEAD_ROWS], "sample": sample}
 
 
 def check(spec: dict, available: list[str]) -> dict:
@@ -91,6 +199,9 @@ def check(spec: dict, available: list[str]) -> dict:
     palette = spec.get("palette", "okabe_ito")
     if palette not in PALETTE_NAMES:
         raise StudioError(f"the palette must be one of {', '.join(PALETTE_NAMES)}")
+    font = spec.get("font", "paper")
+    if font not in FONT_NAMES:
+        raise StudioError(f"the font must be one of {', '.join(FONT_NAMES)}")
     formats = spec.get("formats") or ["pdf"]
     if (
         not isinstance(formats, list)
@@ -113,7 +224,7 @@ def check(spec: dict, available: list[str]) -> dict:
         labels[key] = text
     return {
         "kind": kind, "x": x, "y": y, "preset": preset, "width": width,
-        "palette": palette, "formats": formats, "dpi": dpi, "name": name,
+        "palette": palette, "font": font, "formats": formats, "dpi": dpi, "name": name,
         "panel": bool(spec.get("panel", False)), **labels,
     }
 
@@ -134,7 +245,8 @@ def render(data: str, choice: dict) -> str:
         "import csv",
         "from pathlib import Path",
         "",
-        "from figure import figure, panel_labels, save, use_palette",
+        "import matplotlib.pyplot as plt",
+        "from figure import figure, panel_labels, save",
         "",
         f"DATA = Path(__file__).resolve().parent.parent / {data!r}",
         f"DELIMITER = {_delimiter(Path(data))!r}",
@@ -152,7 +264,9 @@ def render(data: str, choice: dict) -> str:
         "with DATA.open(encoding='utf-8-sig', newline='') as handle:",
         "    rows = list(csv.DictReader(handle, delimiter=DELIMITER))",
         "",
-        f"use_palette({c['palette']!r})",
+        f"# The {c['palette']} colours and the {c['font']} lettering.",
+        f"plt.rcParams['axes.prop_cycle'] = plt.cycler(color={PALETTES[c['palette']]!r})",
+        *([f"plt.rcParams.update({FONTS[c['font']]!r})"] if FONTS[c["font"]] else []),
         f"fig, ax = figure({c['width']!r}, preset={c['preset']!r})",
     ]
     if c["kind"] == "bar":

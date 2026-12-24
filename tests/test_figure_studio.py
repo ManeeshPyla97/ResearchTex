@@ -33,9 +33,91 @@ def helper_names(variable: str) -> tuple:
     raise AssertionError(variable)
 
 
+def helper_value(variable: str):
+    """The literal value of PALETTES or FONTS in figure_helper.py."""
+    tree = ast.parse(Path("nexttex/figure_helper.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and node.targets[0].id == variable:
+            return ast.literal_eval(node.value)
+    raise AssertionError(variable)
+
+
 def test_the_studio_offers_exactly_the_presets_and_palettes_the_helper_has():
     assert studio.PRESET_NAMES == helper_names("PRESETS")
     assert set(studio.PALETTE_NAMES) == set(helper_names("PALETTES"))
+
+
+def test_the_options_carry_every_choice_for_the_screen():
+    options = studio.options()
+    assert [p["name"] for p in options["palettes"]] == list(studio.PALETTE_NAMES)
+    assert options["palettes"][0] == {"name": "ocean", "colours": studio.PALETTES["ocean"]}
+    assert options["presets"]["aip"] == {"column": 3.37, "page": 6.69}
+    assert options["fonts"] == list(studio.FONT_NAMES)
+    assert options["dpis"] == list(studio.DPIS) and options["formats"] == list(studio.FORMATS)
+    assert options["aspect"] == {"page": 0.45, "column": 0.62}
+    assert options["max_y"] == studio.MAX_Y
+
+
+def test_the_studio_colours_and_fonts_are_the_helpers_own():
+    # The script carries the colours and the fonts written out, so that a
+    # project whose figure.py is older than a palette still draws with it;
+    # the two copies are held equal here.
+    assert studio.PALETTES == helper_value("PALETTES")
+    assert studio.PRESETS == helper_value("PRESETS")
+    assert studio.ASPECT == helper_value("ASPECT")
+    assert studio.FONTS == helper_value("FONTS")
+
+
+def test_ocean_and_gold_come_first_then_the_writers_own():
+    assert studio.PALETTE_NAMES[:4] == ("ocean", "gold", "pyla", "pyla_marks")
+    for name in ("okabe_ito", "vivid", "olive", "rose", "sunset"):
+        assert name in studio.PALETTE_NAMES
+    assert len(studio.PALETTE_NAMES) >= 12
+
+
+def test_the_pyla_style_is_matplotlibs_ten_and_times_with_bold_labels():
+    assert studio.PALETTES["pyla"][:4] == ["#1F77B4", "#FF7F0E", "#2CA02C", "#D62728"]
+    assert len(studio.PALETTES["pyla"]) == 10
+    assert studio.PALETTES["pyla_marks"] == ["#0000FF", "#FF0000", "#008000"]
+    pyla = studio.FONTS["pyla"]
+    assert pyla["font.serif"][0] == "Times New Roman"
+    assert pyla["axes.labelweight"] == "bold"
+    assert studio.FONTS["paper"] == {}
+
+
+def test_every_palette_is_a_list_of_hex_colours():
+    import re
+
+    for name, colours in studio.PALETTES.items():
+        assert len(colours) >= 3, name
+        assert all(re.fullmatch(r"#[0-9A-F]{6}", c) for c in colours), name
+
+
+def test_the_font_is_checked_and_defaults_to_the_style_sheet():
+    cols = ["t", "signal"]
+    assert studio.check({"x": "t", "y": ["signal"]}, cols)["font"] == "paper"
+    assert studio.check({"x": "t", "y": ["signal"], "font": "pyla"}, cols)["font"] == "pyla"
+    with pytest.raises(studio.StudioError, match="font"):
+        studio.check({"x": "t", "y": ["signal"], "font": "comic"}, cols)
+
+
+def test_the_script_writes_the_colours_out_rather_than_naming_them():
+    choice = studio.check(
+        {"x": "t", "y": ["signal"], "palette": "pyla", "font": "pyla"}, ["t", "signal"],
+    )
+    source = studio.render("data.csv", choice)
+    ast.parse(source)
+    assert "use_palette" not in source
+    assert "'#1F77B4'" in source
+    assert "'Times New Roman'" in source
+
+
+def test_a_sample_of_rows_comes_back_for_the_sketch(tmp_path):
+    rows = "".join(f"{k},{k * k}\n" for k in range(500))
+    answer = studio.columns(data(tmp_path, "x,y\n" + rows))
+    assert len(answer["rows"]) == studio.HEAD_ROWS
+    assert len(answer["sample"]) == studio.SAMPLE_ROWS
+    assert answer["sample"][3] == ["3", "9"]
 
 
 def test_the_header_and_first_rows_come_back_for_the_menus(tmp_path):
@@ -64,6 +146,7 @@ def test_every_bad_choice_is_named():
         ({**good, "kind": "pie"}, "kind of plot"),
         ({**good, "preset": "bad"}, "journal"),
         ({**good, "palette": "bad"}, "palette"),
+        ({**good, "font": "bad"}, "font"),
         ({**good, "formats": ["exe"]}, "formats"),
         ({**good, "dpi": 7}, "resolution"),
         ({**good, "name": "../x"}, "name"),
@@ -115,3 +198,25 @@ def test_each_kind_draws_and_saves_every_format_asked_for(tmp_path, kind):
 
     with Image.open(root / "figures" / "demo.png") as png:
         assert png.size[0] == round(3.25 * 300)
+
+
+@needs_matplotlib
+def test_the_pyla_style_draws_in_its_own_colours(tmp_path):
+    root = tmp_path / "paper"
+    root.mkdir()
+    (root / "data.csv").write_text(CSV, encoding="utf-8")
+    plots.ensure_baseline(root)
+    choice = studio.check(
+        {"x": "t", "y": ["signal", "noise"], "palette": "pyla", "font": "pyla",
+         "formats": ["png"], "dpi": 150, "name": "mine"},
+        ["t", "signal", "noise"],
+    )
+    path = root / studio.script_name("mine")
+    text = studio.render("data.csv", choice)
+    text = text.replace("print('Saved'", "print(ax.lines[0].get_color(), ax.xaxis.label.get_fontweight())\nprint('Saved'")
+    path.write_text(text, encoding="utf-8")
+    result = asyncio.run(plots.run(root, tmp_path / "state", path))
+    assert result["ok"], result
+    first = result["out"].splitlines()[0].split()
+    assert first[0].lower() == "#1f77b4"
+    assert first[1] == "bold"

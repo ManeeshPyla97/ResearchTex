@@ -79,6 +79,7 @@ PRESETS = {
     "elsevier": {"column": 3.54, "page": 7.48},
     "aps": {"column": 3.4, "page": 7.0},
     "ieee": {"column": 3.5, "page": 7.16},
+    "aip": {"column": 3.37, "page": 6.69},
 }
 
 #: Dots per inch for a raster copy. Journals ask for 300 for colour and 600
@@ -90,6 +91,22 @@ DEFAULT_DPI = 600
 #: for slides, posters and screens, and its first four are still distinct in
 #: greyscale only by lightness, so give lines a marker or a dash as well.
 PALETTES = {
+    "ocean": [
+        "#03396C", "#0077B6", "#00A6A6", "#48CAE4", "#2A9D8F", "#8AB17D",
+    ],
+    "gold": [
+        "#B8860B", "#1F4E79", "#8C2D19", "#2F6F4F", "#6A4C93", "#D9A300",
+    ],
+    # The colours of Maneesh Pyla's own papers, read off the figures of
+    # "Exploring electronic resonances in pyridine" (J. Chem. Phys. 161,
+    # 154306, 2024): its stabilization curves are matplotlib's ten, in
+    # matplotlib's order, and its points and avoided crossings are the
+    # primary blue, red and green.
+    "pyla": [
+        "#1F77B4", "#FF7F0E", "#2CA02C", "#D62728", "#9467BD", "#8C564B",
+        "#E377C2", "#7F7F7F", "#BCBD22", "#17BECF",
+    ],
+    "pyla_marks": ["#0000FF", "#FF0000", "#008000"],
     "okabe_ito": [
         "#0072B2", "#D55E00", "#009E73", "#CC79A7", "#56B4E9", "#E69F00",
         "#000000",
@@ -102,18 +119,55 @@ PALETTES = {
         "#4B5D16", "#8F9E2A", "#D6A400", "#2F6F4F", "#8C4A2F", "#5B7DB1",
         "#6A4C93",
     ],
-    "gold": [
-        "#B8860B", "#1F4E79", "#8C2D19", "#2F6F4F", "#6A4C93", "#D9A300",
-    ],
     "rose": [
         "#9B1D5A", "#D6336C", "#7A3E9D", "#2F6F8F", "#E08A00", "#4B5563",
-    ],
-    "ocean": [
-        "#03396C", "#0077B6", "#00A6A6", "#48CAE4", "#2A9D8F", "#8AB17D",
     ],
     "sunset": [
         "#6A0572", "#C2185B", "#E64A19", "#F57C00", "#FBC02D", "#7B1FA2",
     ],
+    "lagoon": [
+        "#005F73", "#0A9396", "#94D2BD", "#EE9B00", "#CA6702", "#AE2012",
+    ],
+    "forest": [
+        "#264027", "#3C6E47", "#87A96B", "#B5651D", "#6B4226", "#D4A373",
+    ],
+    "berry": [
+        "#5F0F40", "#9A031E", "#E36414", "#FB8B24", "#0F4C5C", "#7B2CBF",
+    ],
+    "nordic": [
+        "#2E3440", "#5E81AC", "#88C0D0", "#A3BE8C", "#EBCB8B", "#BF616A",
+        "#B48EAD",
+    ],
+    "mono": ["#000000", "#404040", "#737373", "#A6A6A6"],
+}
+
+#: Lettering, as matplotlib settings laid over plotstyle.mplstyle. "paper"
+#: is the style sheet as it is. "pyla" is the lettering of the same papers
+#: as the "pyla" colours: Times New Roman for the numbers, the axis labels
+#: in bold, a little larger than the sheet's. "sans" is Helvetica or Arial,
+#: which some journals ask for.
+FONTS = {
+    "paper": {},
+    "pyla": {
+        "font.family": "serif",
+        "font.serif": [
+            "Times New Roman", "Times", "Nimbus Roman", "STIXGeneral", "DejaVu Serif",
+        ],
+        "mathtext.fontset": "dejavusans",
+        "axes.labelweight": "bold",
+        "font.size": 11,
+        "axes.labelsize": 12,
+        "xtick.labelsize": 11,
+        "ytick.labelsize": 11,
+        "legend.fontsize": 9,
+    },
+    "sans": {
+        "font.family": "sans-serif",
+        "font.sans-serif": [
+            "Helvetica", "Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans",
+        ],
+        "mathtext.fontset": "dejavusans",
+    },
 }
 
 STYLE = HERE / "plotstyle.mplstyle"
@@ -229,6 +283,16 @@ def palette(name):
 def use_palette(name):
     """Make a named palette the colour cycle for the figures drawn after it."""
     plt.rcParams["axes.prop_cycle"] = matplotlib.cycler(color=palette(name))
+
+
+def use_font(name):
+    """Lay a named set of lettering from FONTS over the style sheet."""
+    if name not in FONTS:
+        raise ValueError(
+            f"unknown font style {name!r}; the ones here are "
+            + ", ".join(sorted(FONTS))
+        )
+    plt.rcParams.update(FONTS[name])
 
 
 def panel_labels(axes, start="a", dx=-0.14, dy=1.04):
