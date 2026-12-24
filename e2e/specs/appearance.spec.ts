@@ -272,7 +272,7 @@ test("turning off compile as you type stops builds, and leaves a button", async 
 
   // The build control renames itself: with nothing building by itself, it
   // is the primary action rather than a fallback.
-  await expect(tab.getByRole("button", { name: "Compile" })).toBeVisible();
+  await expect(tab.getByRole("button", { name: "Compile", exact: true })).toBeVisible();
 
   await tab.locator(".cm-content").click();
   await tab.keyboard.type("A sentence typed with autocompile off.");
@@ -285,7 +285,7 @@ test("turning off compile as you type stops builds, and leaves a button", async 
   // And the button does what nothing else will now do.  What the build
   // *says* is not the point -- typing lands wherever the caret was, which
   // may well break the document -- only that one ran at all.
-  await tab.getByRole("button", { name: "Compile" }).click();
+  await tab.getByRole("button", { name: "Compile", exact: true }).click();
   await expect(tab.getByTestId("status")).toHaveAttribute("data-state", "compiling");
   await expect
     .poll(async () => tab.getByTestId("status").getAttribute("data-state"), {
@@ -320,7 +320,7 @@ test("a keystroke during a build is not forgotten when the build lands", async (
   await tab.getByRole("switch", { name: "Compile as you type" }).click();
   await tab.keyboard.press("Escape");
 
-  await tab.getByRole("button", { name: "Compile" }).click({ modifiers: ["Shift"] });
+  await tab.getByRole("button", { name: "Compile", exact: true }).click({ modifiers: ["Shift"] });
   await expect(tab.getByTestId("status")).toHaveAttribute("data-state", "compiling");
 
   await tab.locator(".cm-content").click();
