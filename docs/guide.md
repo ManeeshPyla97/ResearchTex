@@ -689,6 +689,18 @@ is why a default figure is unreadable and why this one is not.
 Both files are yours. Open them, change them, and nothing overwrites them
 again.
 
+**For a journal, a slide or a poster, the same helper does the sizing.** Name
+the journal and the figure is drawn at its column or page width:
+`figure("column", preset="acs")`. Presets are in `figure.py` for ACS, RSC,
+Nature, Elsevier, APS, IEEE and a plain article, and the widths are the
+publishers' stated ones, so check the current author guide before you submit.
+`save(fig, "name", formats=("pdf", "png", "svg"), dpi=600)` writes a vector
+copy for the paper and a 600 dpi raster for a slide or an upload form from the
+one drawing. `use_palette("vivid")` swaps the colour-blind-safe default for a
+saturated one, and `panel_labels(axes)` adds bold a, b, c. A project that
+already has a `figure.py` keeps it as it is; copy the new functions across, or
+delete the file and the next plot writes the new one.
+
 Figures are written as PDF, because a figure in a paper is vector line work
 and a PNG of it is resolution-locked the moment it is written. Pass a name
 ending in `.png` for the cases where a raster is honestly right, a
