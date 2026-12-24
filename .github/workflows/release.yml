@@ -92,7 +92,7 @@ jobs:
             verb=create
           fi
           gh release "$verb" "$tag" \
-            --title "NextTex ${{ steps.version.outputs.number }}" \
+            --title "ResearchTex ${{ steps.version.outputs.number }}" \
             --notes-file notes.md \
             --latest="$latest"
 

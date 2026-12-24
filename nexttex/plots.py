@@ -165,7 +165,7 @@ def _clip(raw: bytes) -> tuple[str, bool]:
 
 #: The program that runs a script when what it draws is wanted: see
 #: `script_runner.py`, which is standard library only and imports nothing
-#: of NextTex, since the script's directory replaces its own on `sys.path`.
+#: of ResearchTex, since the script's directory replaces its own on `sys.path`.
 RUNNER = Path(__file__).resolve().with_name("script_runner.py")
 
 

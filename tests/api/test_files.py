@@ -119,7 +119,7 @@ def test_a_write_lands_and_is_versioned(client, opened, project_dir):
     versions = client.get(
         f"/api/projects/{opened['id']}/history", params={"path": "main.tex"}
     ).json()["versions"]
-    # The state before NextTex saw it, and the state after.
+    # The state before ResearchTex saw it, and the state after.
     assert len(versions) == 2
     assert versions[-1]["op"] == "create"
 

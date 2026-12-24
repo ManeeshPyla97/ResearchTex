@@ -7,11 +7,11 @@ This writes something double-clickable instead.
 All three run the same thing, `server/run.py --open`, rather than pointing at
 a saved URL. A URL in a file is a copy of the token that goes stale the
 moment the port or the token changes, and it does nothing at all when the
-server is not running. The launcher asks the configuration where NextTex is,
+server is not running. The launcher asks the configuration where ResearchTex is,
 starts it if nothing answers, and opens the browser once it does. One source
 of truth, and it works from both states.
 
-Linux is the platform that may have no desktop at all: NextTex runs on
+Linux is the platform that may have no desktop at all: ResearchTex runs on
 headless boxes reached from another machine, and writing `~/Desktop` on one
 of those invents a directory nobody asked for. So the directory is looked
 for and the step is skipped when it is absent, rather than created.
@@ -29,7 +29,7 @@ from pathlib import Path
 
 
 def shortcut_name(instance: str) -> str:
-    return f"NextTex ({instance})" if instance else "NextTex"
+    return f"ResearchTex ({instance})" if instance else "ResearchTex"
 
 
 def instance_flag(instance: str) -> str:
@@ -89,7 +89,7 @@ def command_script(root: Path, python: Path, instance: str) -> str:
     entry = root / "server" / "run.py"
     return (
         "#!/bin/sh\n"
-        f"# {shortcut_name(instance)}. Opens NextTex, starting it first if\n"
+        f"# {shortcut_name(instance)}. Opens ResearchTex, starting it first if\n"
         "# nothing is listening yet.\n"
         f'exec "{python}" "{entry}" --open{instance_flag(instance)}\n'
     )

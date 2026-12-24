@@ -80,7 +80,7 @@ test("the interface scales, and the projects screen scales with it", async ({
   // The whole point of putting it on #root: it covers the screens that
   // return before the editor shell is ever built.
   await tab.getByTestId("switch-project").click();
-  await expect(tab.getByRole("heading", { name: "NextTex" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "ResearchTex" })).toBeVisible();
   await expect(tab.locator("#root")).toHaveCSS("zoom", "1.1");
   await expect(tab.getByTestId("appearance")).toBeVisible();
 });
@@ -242,7 +242,7 @@ test("the project switches are absent when there is no project", async ({ tab })
   await tab.keyboard.press("Escape");
 
   await tab.getByTestId("switch-project").click();
-  await expect(tab.getByRole("heading", { name: "NextTex" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "ResearchTex" })).toBeVisible();
   await open(tab);
   // Scoped to the card: leaving the editor does not clear `projectId` --
   // the app keeps it so a reload comes back to the document -- so this has

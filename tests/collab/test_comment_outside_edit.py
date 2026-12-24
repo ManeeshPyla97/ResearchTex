@@ -1,4 +1,4 @@
-"""A comment whose text was replaced outside NextTex is shown as detached.
+"""A comment whose text was replaced outside ResearchTex is shown as detached.
 
 A thread on "converges quickly" survives small outside edits well: text
 added above moves it, a rewording keeps it on the new words. But when

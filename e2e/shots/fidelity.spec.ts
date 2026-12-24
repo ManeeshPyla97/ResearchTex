@@ -270,7 +270,7 @@ const SURFACES: Record<string, Surface> = {
     open: async (tab) => {
       if (ctx) {
         const block = (id: string) => [
-          `% NextTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict ${id}}`,
+          `% ResearchTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict ${id}}`,
           `% Version from Alice {nexttex-conflict ${id} 1}`,
           "The decay is fitted with two exponentials, whose time constants differ by an order of magnitude.",
           "",
@@ -963,7 +963,7 @@ const SURFACES: Record<string, Surface> = {
   },
   "projects-join-offer": {
     // The join sheet holding an offer: the join's answer played back, as
-    // moved-project.spec.ts does for a rejoin, since a second NextTex is
+    // moved-project.spec.ts does for a rejoin, since a second ResearchTex is
     // not here.  Nothing on disk moves.
     open: async (tab) => {
       const home = `${path.dirname(ctx!.root)}/thesis`;
@@ -1055,7 +1055,7 @@ const SURFACES: Record<string, Surface> = {
           checkout: true, checked: false, head: "abc1234", behind: 0, changing: 0,
           commits: [], dirty: [], rebuild: false, build_ok: true, build_reason: "",
           can_update: false, reason: "could not reach the repository", restart: "manual",
-          error: "fatal: unable to access 'https://github.com/dakshitha-a/NextTex/': Could not resolve host: github.com",
+          error: "fatal: unable to access 'https://github.com/ManeeshPyla97/ResearchTex/': Could not resolve host: github.com",
           updating: false, phase: "",
         }),
       }));

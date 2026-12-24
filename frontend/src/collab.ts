@@ -34,7 +34,7 @@ import type { CommentMark } from "./panes/comment-marks";
  *  it was made in.
  *
  *  Both speak the y-protocols framing, which is what the server speaks
- *  through pycrdt.  Nothing here is NextTex's own invention.
+ *  through pycrdt.  Nothing here is ResearchTex's own invention.
  */
 
 const MESSAGE_SYNC = 0;

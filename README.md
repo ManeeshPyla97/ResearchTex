@@ -2,15 +2,15 @@
 
 <img src="docs/logo.svg" width="72" alt="">
 
-# NextTex
+# ResearchTex
 
 **Write LaTeX on your own computer, watch the page typeset as you type, and
 bring in an AI agent when you want one.**
 
 Like a Jupyter notebook for papers.
 
-[![release](https://img.shields.io/github/v/release/dakshitha-a/NextTex?color=8b55b3&label=release)](https://github.com/dakshitha-a/NextTex/releases)
-[![tests](https://img.shields.io/github/actions/workflow/status/dakshitha-a/NextTex/python.yml?branch=master&label=tests)](https://github.com/dakshitha-a/NextTex/actions)
+[![release](https://img.shields.io/github/v/release/ManeeshPyla97/ResearchTex?color=8b55b3&label=release)](https://github.com/ManeeshPyla97/ResearchTex/releases)
+[![tests](https://img.shields.io/github/actions/workflow/status/ManeeshPyla97/ResearchTex/python.yml?branch=master&label=tests)](https://github.com/ManeeshPyla97/ResearchTex/actions)
 ![runs on](https://img.shields.io/badge/runs%20on-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-3b6fb6)
 [![license](https://img.shields.io/badge/license-MIT-6b7280)](LICENSE)
 
@@ -26,6 +26,10 @@ Like a Jupyter notebook for papers.
 
 </div>
 
+<sub>ResearchTex is a fork of [NextTex](https://github.com/dakshitha-a/NextTex)
+by dakshitha-a, used under its MIT license. The fork adds a colour theme and
+a publication figure studio.</sub>
+
 <table>
 <tr>
 <td align="center" width="33%"><img src="docs/tour/icon-machine.svg" width="32" alt=""><br><b>Runs on your machine</b><br><sub>Start it, and it opens in a browser tab.</sub></td>
@@ -39,16 +43,16 @@ Like a Jupyter notebook for papers.
 **macOS and Linux**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.sh | sh
 ```
 
 **Windows**, in PowerShell
 
 ```powershell
-irm https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.ps1 | iex
 ```
 
-1. **Answer two questions.** Where to put NextTex, and whether its plan looks
+1. **Answer two questions.** Where to put ResearchTex, and whether its plan looks
    right.
 2. **Open the link it prints.** It carries a key, just like the link `jupyter
    notebook` gives you.
@@ -81,7 +85,7 @@ installer](docs/install.md#installing)
 <summary><b>Start, stop and update by hand</b></summary>
 <br>
 
-NextTex updates itself from the projects screen: the update button lights up
+ResearchTex updates itself from the projects screen: the update button lights up
 when a new version has passed its tests. A tab left open across an update
 says so and offers Reload, or reloads itself if you are not looking at it.
 The commands for starting, stopping and updating by hand on Linux, macOS
@@ -261,7 +265,7 @@ in the middle.
 ### Start from your venue's template
 
 ACM, IEEE, Springer, Elsevier, AMS, REVTeX, Oxford, a thesis or a CV, each
-on the publisher's own class, which NextTex installs if your TeX lacks it.
+on the publisher's own class, which ResearchTex installs if your TeX lacks it.
 For the conference kits nobody may pass on, it says where to get them.
 
 [More on templates →](docs/guide.md#a-project-on-disk)
@@ -280,10 +284,10 @@ worked step by step, a table for a co-author, a summary to read on your
 phone. The maths is typeset with your own macros, the figures are the ones in
 your project, and an equation can be quoted straight from your source.
 
-Before you see it, NextTex opens the page in a browser and tells the agent
+Before you see it, ResearchTex opens the page in a browser and tells the agent
 what went wrong, so a broken page gets fixed rather than handed to you. Each
 page gets an icon for its browser tab, and opens in the same light or dark
-theme as NextTex. Open it, or copy the link.
+theme as ResearchTex. Open it, or copy the link.
 
 [More on pages →](docs/guide.md#it-publishes-a-page-you-can-send)
 
@@ -320,6 +324,12 @@ the look of its first page.
   ones the text never mentions marked.
 - **Limits in view.** A word limit on the abstract or a section, counted beside
   it in the outline, and the pages against the page limit under the source.
+- **A vivid colour setting.** Settings, How it looks, Colour: Vivid (indigo)
+  or Olive (green) tinted surfaces in both themes, with the same contrast
+  floor.
+- **Figures sized for a journal.** A figure script can draw at ACS, RSC,
+  Nature, Elsevier, APS or IEEE widths, save PDF, PNG and SVG at 600 dpi from
+  one drawing, and use a colourful palette with bold panel letters.
 - **Spelling in five languages**, and grammar in English, all on your machine.
   English spelling knows the words of science papers too, so "enthalpy" and
   "eigenvector" go unmarked.
@@ -332,7 +342,7 @@ the look of its first page.
   the preview and it takes you to the section, figure, table, equation or
   bibliography entry it names, when the document loads hyperref.
 - **A citation opens its paper.** Hover a `\cite` and press Open PDF, or click
-  its entry in the typeset bibliography. NextTex finds the PDF wherever it is
+  its entry in the typeset bibliography. ResearchTex finds the PDF wherever it is
   in the project, by its name, its DOI or the link Zotero or JabRef wrote, and
   opens the DOI page when there is no PDF.
 
@@ -347,13 +357,13 @@ the look of its first page.
 
 ## Writing together
 
-Sharing in NextTex works like handing someone a copy of the folder that keeps
+Sharing in ResearchTex works like handing someone a copy of the folder that keeps
 itself up to date.
 
-1. **Share.** Press *Share* on the project's row. NextTex makes an invite.
+1. **Share.** Press *Share* on the project's row. ResearchTex makes an invite.
 2. **Send the invite.** Send it the way you would send a password. It works
    once, then expires.
-3. **They open it in their NextTex.** They get every file and its history, in
+3. **They open it in their ResearchTex.** They get every file and its history, in
    a folder of their own.
 
 From then on, the two copies stay in step.
@@ -361,11 +371,11 @@ From then on, the two copies stay in step.
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/collab-dark.svg">
-  <img alt="Two NextTex installs, each holding a whole copy of the project, connected directly and encrypted to the other's key. A relay forwards ciphertext only when a direct route cannot be made. There are no accounts and nothing in the middle." src="docs/collab-light.svg" width="760">
+  <img alt="Two ResearchTex installs, each holding a whole copy of the project, connected directly and encrypted to the other's key. A relay forwards ciphertext only when a direct route cannot be made. There are no accounts and nothing in the middle." src="docs/collab-light.svg" width="760">
 </picture>
 </p>
 
-| When this happens | NextTex does this |
+| When this happens | ResearchTex does this |
 |---|---|
 | You both type at once | You see each other's cursor, with a name, live. |
 | One of you was offline | The edits merge when you reconnect. Nothing is refused. |
@@ -389,7 +399,7 @@ on each copy is its owner's. The file tree marks such a file *not shared*.
 
 Your co-author writes at night, and you write in the morning. Without help,
 your edits only cross when you are both online. An always-on host fixes that.
-It is an ordinary NextTex on a machine that stays on. It keeps a copy of every
+It is an ordinary ResearchTex on a machine that stays on. It keeps a copy of every
 project you share, and passes edits along whenever anyone is online.
 
 <p align="center">
@@ -398,12 +408,12 @@ project you share, and passes edits along whenever anyone is online.
   <img alt="Three writers' computers, each connected to one always-on host in the middle. A writer online in the morning and one online at night both reach the host, so their edits cross even though they are never online together." src="docs/host-light.svg" width="760">
 </picture>
 <br>
-<sub>Each writer still runs their own NextTex, with their own name and their own agent. The host only keeps the shared projects in step.</sub>
+<sub>Each writer still runs their own ResearchTex, with their own name and their own agent. The host only keeps the shared projects in step.</sub>
 </p>
 
 **Set one up**
 
-1. **Install NextTex on the machine that stays on**, the usual way.
+1. **Install ResearchTex on the machine that stays on**, the usual way.
 2. **Turn it on.** In its *Settings*, open *This install* and switch on
    *Always-on host*. It shows a pairing code.
 3. **Pair each writer once.** Each writer opens *Settings*, *Hosts*, *Add a
@@ -425,7 +435,7 @@ opens.
 
 On Linux, the host's settings offer *Start at boot*, or tell you the one
 command to run. On Windows, run the installer's task helper with `-AtStartup`
-from an administrator's PowerShell. A Mac starts NextTex only once somebody
+from an administrator's PowerShell. A Mac starts ResearchTex only once somebody
 logs in.
 
 </details>
@@ -448,7 +458,7 @@ on sharing](docs/guide.md#writing-it-with-somebody-else)
 | **You need** | The Claude app, signed in | An API key | Ollama, LM Studio or vLLM | Nothing |
 | **Your words go to** | Anthropic | OpenAI | Nowhere | Nowhere |
 
-You choose when NextTex first opens, and you can change it any time. Going
+You choose when ResearchTex first opens, and you can change it any time. Going
 manual is a real option. Everything else still works.
 
 > [!NOTE]
@@ -460,7 +470,7 @@ manual is a real option. Everything else still works.
 You need **git**. The installer fetches Python and TeX for you, and the agent
 if you choose one.
 
-Left running, NextTex uses about 90 MB of memory and almost no processor. An
+Left running, ResearchTex uses about 90 MB of memory and almost no processor. An
 install is about 300 MB, plus about 460 MB for TeX.
 
 <details>
@@ -468,7 +478,7 @@ install is about 300 MB, plus about 460 MB for TeX.
 <br>
 
 pandoc for Word, HTML and Markdown downloads, poppler's `pdftotext` for a
-folder of papers, `gh` for a backup to GitHub, Tailscale to reach NextTex from
+folder of papers, `gh` for a backup to GitHub, Tailscale to reach ResearchTex from
 your other machines, and a few more. [The full
 table](docs/install.md#requirements)
 
@@ -549,7 +559,7 @@ never written.
    the git host whose URL you typed.
 8. **Only for German, French, Spanish or Portuguese:** that language's word
    list from `cdn.jsdelivr.net`, once per machine, checked against a hash
-   NextTex carries.
+   ResearchTex carries.
 
 That is the whole list, and a test fails if a new host appears in the code
 without this section changing. How sign-in, passwords and TLS work is in
@@ -579,6 +589,6 @@ what you expected. [What happens next →](docs/bug-reports.md)
 
 MIT. See [LICENSE](LICENSE).
 
-NextTex was built for writing scientific papers: documents that live in git,
+ResearchTex was built for writing scientific papers: documents that live in git,
 carry a bibliography, and get rewritten more often than written. Issues are
 welcome; pull requests are not promised.

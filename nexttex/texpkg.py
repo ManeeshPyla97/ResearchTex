@@ -2,7 +2,7 @@
 
 The commonest build failure on a TinyTeX install is a `.sty` that is not
 there, and until this the drawer's row for it was the one instruction in
-NextTex that sent somebody to a terminal: "run `tlmgr install <name>`".
+ResearchTex that sent somebody to a terminal: "run `tlmgr install <name>`".
 This maps the file to its package, with tlmgr's own file search, and
 installs it, so the row can carry a button instead.
 

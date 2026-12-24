@@ -2,7 +2,7 @@
 
 Everything in tests/test_report.py stubs PowerShell.  This file runs the
 real branch, on the Windows runner the python workflow's other-platforms
-job provides, and asserts only what a machine that has never run NextTex
+job provides, and asserts only what a machine that has never run ResearchTex
 can promise: the section renders one of its three shapes, or says that
 PowerShell was given up on or failed, in words, and raises nothing.
 Skipped everywhere else.

@@ -2665,7 +2665,7 @@ export default function App() {
     return (
       <div className="flex h-full items-center justify-center bg-surround" data-testid="loading-screen">
         <p className="t-ui text-ink-3" role="status">
-          Opening NextTex
+          Opening ResearchTex
         </p>
       </div>
     );
@@ -2679,7 +2679,7 @@ export default function App() {
     return (
       <div className="flex h-full items-center justify-center bg-surround" data-testid="offline-screen">
         <div className="max-w-105 px-6 text-center">
-          <p className="t-ui text-ink">Waiting for NextTex</p>
+          <p className="t-ui text-ink">Waiting for ResearchTex</p>
           <p className="t-meta mt-1 text-ink-2">
             {waitingBecause || "The server is not answering."} This page
             reconnects on its own.

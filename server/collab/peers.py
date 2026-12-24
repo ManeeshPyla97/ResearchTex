@@ -1,4 +1,4 @@
-"""Other people's NextTex, and how a project comes to be shared with them.
+"""Other people's ResearchTex, and how a project comes to be shared with them.
 
 There is no server in the middle and no owner.  A shared project is a set of
 installs that each hold the whole thing -- the files, the history, the git

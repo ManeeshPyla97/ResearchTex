@@ -1,7 +1,7 @@
 # The interface's style guide
 
 Read this before adding or changing anything a writer sees. It is the
-look the visual overhaul of September 2026 gave NextTex, written down so
+look the visual overhaul of September 2026 gave ResearchTex, written down so
 that what comes after keeps it. The direction page that overhaul was
 built against is a record; this file is the rule. Everything it names
 exists in the code, and `tests/test_documents_match_the_code.py` checks

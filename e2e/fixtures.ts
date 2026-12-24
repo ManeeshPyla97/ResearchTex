@@ -6,7 +6,7 @@ type Fixtures = {
   project: { id: string; root: string };
   /** A browser tab already inside the project, with the token accepted. */
   tab: Page;
-  /** Whether this test gets a NextTex of its own rather than the one its
+  /** Whether this test gets a ResearchTex of its own rather than the one its
    *  worker shares.  A spec that changes something the whole install
    *  holds, the agent provider, the writer's name, or that counts the rows
    *  of the projects screen, which on a shared server lists every other
@@ -15,12 +15,12 @@ type Fixtures = {
 };
 
 type WorkerFixtures = {
-  /** The NextTex this worker's tests share, held in a box so a server that
+  /** The ResearchTex this worker's tests share, held in a box so a server that
    *  has died can be replaced for the tests after it. */
   shared: { current: Instance | null };
 };
 
-/** Each worker starts one NextTex and every test it runs reuses it, which
+/** Each worker starts one ResearchTex and every test it runs reuses it, which
  *  is most of what the browser tier used to spend: a server started and
  *  stopped per test, 619 times.  A test still seeds a project of its own,
  *  under a unique name, and still gets a fresh browser context, so what

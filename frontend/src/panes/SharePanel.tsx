@@ -4,9 +4,9 @@ import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field, Heading, Input } from "../ui/controls";
 
-/** Sharing a project with somebody else's NextTex.
+/** Sharing a project with somebody else's ResearchTex.
  *
- *  Every collaborator installs NextTex and holds the whole project: the
+ *  Every collaborator installs ResearchTex and holds the whole project: the
  *  files, the version history, their own git repository.  There is no server
  *  in the middle and there is no owner, so this has no roles in it and no
  *  permissions to set: every member can invite, and every member can
@@ -181,7 +181,7 @@ export function ShareWords({ state }: { state: CollabState }) {
         </p>
         <p className="t-meta mt-2 text-ink-2">
           It needs iroh, which publishes builds for Linux, Windows and
-          Apple-silicon Macs. Everything else in NextTex works as it does
+          Apple-silicon Macs. Everything else in ResearchTex works as it does
           anywhere.
         </p>
       </>

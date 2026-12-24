@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "../fixtures";
 
-// A NextTex of its own: this spec renames rows of the projects screen and
+// A ResearchTex of its own: this spec renames rows of the projects screen and
 // reads the list back, and a shared server holds every other test's rows.
 test.use({ ownServer: true });
 

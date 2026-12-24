@@ -11,14 +11,14 @@ assumes them.
 ## Writing a report
 
 Something broke, and the thing that makes the difference between a fix and a
-question back is knowing what this install is and what it saw. NextTex writes
+question back is knowing what this install is and what it saw. ResearchTex writes
 that down for you. On the projects screen, the app bar's **Report a
 problem** button puts the report on your clipboard, shows it to you, and offers
 to open the issue form on GitHub with the platform and commit already filled
 in. From a terminal, the same text is:
 
 ```sh
-cd ~/apps/NextTex
+cd ~/apps/ResearchTex
 .venv/bin/python server/run.py --report
 ```
 
@@ -31,7 +31,7 @@ python3 -m nexttex.report
 
 Either prints a report. It carries the commit the code is on and the commit
 the interface was built from, the settings with a yes or no in place of
-every secret, each tool NextTex looks for and where it found it, whether a
+every secret, each tool ResearchTex looks for and where it found it, whether a
 service is running it, and what the Claude CLI says about itself (never the
 account). It ends with the last eighty lines of every log the install
 keeps: on Linux the user journal (`journalctl --user -u nexttex` is what it
@@ -52,7 +52,7 @@ file the report reads and asserts none of them comes out. It is still yours
 to read before you paste it: it names your hostname, your tailnet address if
 you have one, and the commit subjects of your last update.
 
-Open an issue at [github.com/dakshitha-a/NextTex/issues](https://github.com/dakshitha-a/NextTex/issues),
+Open an issue at [github.com/ManeeshPyla97/ResearchTex/issues](https://github.com/ManeeshPyla97/ResearchTex/issues),
 say what happened and what you expected, and paste the report. A fix lands
 on `master`; when the issue closes, the comment on it names the commit, and
 taking the fix is the update sheet's **Update** button or `scripts/update.sh`
@@ -62,7 +62,7 @@ in the rest of this document.
 ## What arrives
 
 The issue form has five fields. *What happened* and *How to make it happen
-again* are the reporter's own words. *Where NextTex runs* and *Commit* are
+again* are the reporter's own words. *Where ResearchTex runs* and *Commit* are
 filled in by the footer's **Report a problem** from the install itself, and
 *The report* is the text that control puts on the clipboard, which
 `python server/run.py --report` prints from a terminal and
@@ -139,7 +139,7 @@ and left. The body says why it was left, because an item with no reason is
 one nobody can decide about later. One decided against is closed as not
 planned and says what would change that; reopen it when that happens.
 
-`invalid`: for something that is not NextTex, with a sentence about what it
+`invalid`: for something that is not ResearchTex, with a sentence about what it
 is instead. Rare; most things that look like a LaTeX problem or a Claude CLI
 problem are still worth a line in the README if two people hit them.
 

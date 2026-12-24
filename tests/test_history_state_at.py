@@ -35,7 +35,7 @@ def test_a_file_first_seen_after_the_moment_stood_as_first_seen(tmp_path, clock)
     store = History(tmp_path / "history")
     store.record("main.tex", "v1")
     moment = store.versions("main.tex")[-1].at
-    # A chapter NextTex had never changed until later: its seed version is
+    # A chapter ResearchTex had never changed until later: its seed version is
     # what it held all along.
     store.record("intro.tex", "as found", op="create", why=History.FIRST_SEEN)
     store.record("intro.tex", "rewritten")

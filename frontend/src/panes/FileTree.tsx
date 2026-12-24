@@ -1007,7 +1007,7 @@ export default function FileTree({
               // tree with links and machinery left out.
               ...(onDuplicate ? [["duplicate", "Duplicate"]] : []),
               ["move", "Move to…"],
-              // Where it is on the machine running NextTex, for a terminal
+              // Where it is on the machine running ResearchTex, for a terminal
               // or an editor beside it; a name-and-place item, so it sits
               // with them (asked for by the writer, 1 October 2026).
               ["copypath", "Copy path"],

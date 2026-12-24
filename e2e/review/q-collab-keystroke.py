@@ -4,7 +4,7 @@ Not a check: a review driver, run by hand from the repository root with
 `.venv/bin/python e2e/review/q-collab-keystroke.py`.  Two loopback peers
 share a project; one character at a time is typed into Alice's document,
 and the time until Bob's document holds it is printed, over the in-process
-transport the tests use.  It says what NextTex's own path costs, not what
+transport the tests use.  It says what ResearchTex's own path costs, not what
 a network adds.
 """
 import asyncio, statistics, sys, tempfile, time

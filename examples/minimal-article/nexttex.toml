@@ -1,5 +1,5 @@
-# NextTex reads this when the project is opened.  Every field is optional;
-# without the file NextTex guesses, and usually guesses right.
+# ResearchTex reads this when the project is opened.  Every field is optional;
+# without the file ResearchTex guesses, and usually guesses right.
 [project]
 name = "Minimal Article"
 build_dir = "build"

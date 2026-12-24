@@ -241,7 +241,7 @@ def install_iroh(console: Console, root: Path, platform: str, uv: str) -> Result
     """Sharing a project needs iroh, which publishes wheels for Linux, Windows
     and Apple-silicon Macs and no source distribution at all.
 
-    Allowed to fail: everything else in NextTex works without it, and the
+    Allowed to fail: everything else in ResearchTex works without it, and the
     share card says so rather than offering a button that cannot work.
     """
     return install_optional(console, root, platform, uv, "iroh",
@@ -306,7 +306,7 @@ def tinytex_unix_argv(platform: str, script: Path, work: Path) -> list:
     for a password to write `/etc/paths.d/TinyTeX`.  sudo reads the
     terminal directly, so its "Password:" was drawn over by the spinner
     and the install sat waiting on a question nobody could see (a Mac
-    install on 26 October 2026).  NextTex finds the TeX through
+    install on 26 October 2026).  ResearchTex finds the TeX through
     `TEX_HINTS` and the recorded directory and needs none of that, so
     `--no-path` skips it, and the closing screen says how to put TeX on
     the shell's PATH for anyone who wants it there.

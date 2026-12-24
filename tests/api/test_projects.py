@@ -165,7 +165,7 @@ def test_a_project_whose_folder_has_gone_can_still_be_removed(client, project_di
 
 
 def test_a_moved_project_can_be_pointed_at_its_new_home(client, project_dir, tmp_path):
-    """Moving a folder outside NextTex should not mean losing the entry."""
+    """Moving a folder outside ResearchTex should not mean losing the entry."""
     import shutil
 
     added = client.post("/api/projects", json={"path": str(project_dir)}).json()

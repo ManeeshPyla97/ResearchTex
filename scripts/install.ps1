@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Install NextTex on Windows.
+  Install ResearchTex on Windows.
 
 .DESCRIPTION
   A bootstrap, and nothing more. It does the three things that cannot be
@@ -24,7 +24,7 @@
   Take the defaults and ask nothing. The plan is still printed.
 
 .PARAMETER Dir
-  Where to install. The default is ~\apps\NextTex, and NEXTTEX_DIR does the
+  Where to install. The default is ~\apps\ResearchTex, and NEXTTEX_DIR does the
   same job. Only meaningful on a first install.
 
 .PARAMETER Tex
@@ -40,16 +40,16 @@
   The installer says so on screen rather than silently omitting the choice.
 
 .PARAMETER Instance
-  Install a second, separate NextTex on this machine -- its own state, its
+  Install a second, separate ResearchTex on this machine -- its own state, its
   own port, its own logon task.
 
 .PARAMETER Service
-  Arrange for NextTex to start when you log in, without being asked.
+  Arrange for ResearchTex to start when you log in, without being asked.
   Interactively this is the default; unattended, with -Yes or no console,
   the default is not to, so an unattended install that wants it says so.
 
 .PARAMETER NoService
-  Do not arrange for NextTex to start when you log in.
+  Do not arrange for ResearchTex to start when you log in.
 
 .PARAMETER Shortcut
   Put a shortcut on the desktop.  This is the default either way; the
@@ -62,11 +62,11 @@
   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 .EXAMPLE
-  irm https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.ps1 | iex
+  irm https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.ps1 | iex
 
 .EXAMPLE
   # `iex` has no way to pass arguments. To give one, build the script block:
-  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.ps1))) -Dir 'D:\NextTex'
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.ps1))) -Dir 'D:\ResearchTex'
 #>
 [CmdletBinding()]
 param(
@@ -149,7 +149,7 @@ function Resolve-Target {
   $Path = $Path.Trim().Trim('"').Trim("'")
   if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
   # PowerShell only expands ~ for its own providers, and never in a string
-  # that came from Read-Host, so "~\code\NextTex" would otherwise become a
+  # that came from Read-Host, so "~\code\ResearchTex" would otherwise become a
   # directory actually called "~".  The tail is checked for emptiness
   # because Join-Path refuses an empty ChildPath -- somebody answering "~\"
   # would otherwise be handed the same complaint about an empty string that
@@ -215,12 +215,12 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
 } else {
   if (-not (Have 'git')) {
     Write-Host ''
-    Write-Host 'NextTex needs git.' -ForegroundColor Red
+    Write-Host 'ResearchTex needs git.' -ForegroundColor Red
     Write-Host '  winget install --id Git.Git -e'
     return
   }
 
-  $default = Join-Path $HOME 'apps\NextTex'
+  $default = Join-Path $HOME 'apps\ResearchTex'
   $target = ''
   if ($Dir) { $target = $Dir }
   if (-not $target -and $env:NEXTTEX_DIR) { $target = $env:NEXTTEX_DIR }
@@ -230,7 +230,7 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
       $target = $default
     } else {
       Write-Host ''
-      Write-Host '  Where should NextTex be installed?' -ForegroundColor White
+      Write-Host '  Where should ResearchTex be installed?' -ForegroundColor White
       Write-Host '    Everything it needs lives in this one directory, including its'
       Write-Host '    Python environment. Your projects live outside it and are not'
       Write-Host '    touched by an install, an update or an uninstall.'
@@ -251,7 +251,7 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
         }
         if (Test-Path $candidate -PathType Container) {
           Write-Host "    $candidate already has something in it." -ForegroundColor Red
-          Write-Host '    Choose an empty directory, or an existing NextTex checkout to update.'
+          Write-Host '    Choose an empty directory, or an existing ResearchTex checkout to update.'
         } else {
           Write-Host "    $candidate is a file." -ForegroundColor Red
         }
@@ -260,7 +260,7 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
   }
 
   $target = Resolve-Target $target
-  $repo = if ($env:NEXTTEX_REPO) { $env:NEXTTEX_REPO } else { 'https://github.com/dakshitha-a/NextTex.git' }
+  $repo = if ($env:NEXTTEX_REPO) { $env:NEXTTEX_REPO } else { 'https://github.com/ManeeshPyla97/ResearchTex.git' }
 
   if (Test-Path (Join-Path $target '.git')) {
     Write-Host ''
@@ -276,7 +276,7 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
     & git clone $repo $target
     if ($LASTEXITCODE -ne 0) {
       Write-Host ''
-      Write-Host 'git could not clone NextTex.' -ForegroundColor Red
+      Write-Host 'git could not clone ResearchTex.' -ForegroundColor Red
       return
     }
   }
@@ -299,7 +299,7 @@ if ($scriptDir -and (Test-Path (Join-Path $scriptDir '..\requirements.txt'))) {
 #
 # Any Python 3.10 or newer will do.  The installer is standard library only
 # and makes its own virtual environment, so this does not have to be the
-# Python NextTex ends up running on.
+# Python ResearchTex ends up running on.
 
 # No double quotes anywhere in the probe.  Windows PowerShell 5.1 builds a
 # native command line without escaping a double quote inside an argument,
@@ -337,7 +337,7 @@ if ($found) { $pythonExe = $found.Exe; $pythonArgs = $found.Args }
 
 if (-not $pythonExe -and (Have 'winget')) {
   Write-Host ''
-  Write-Host '  There is no Python 3.10 or newer here, so NextTex will install one.'
+  Write-Host '  There is no Python 3.10 or newer here, so ResearchTex will install one.'
   Write-Host ''
   & winget install --id Python.Python.3.12 --silent `
       --accept-package-agreements --accept-source-agreements
@@ -354,7 +354,7 @@ if (-not $pythonExe -and (Have 'winget')) {
 if (-not $pythonExe) {
   Write-Host ''
   Write-Host @'
-NextTex needs Python 3.10 or newer, and none was found.
+ResearchTex needs Python 3.10 or newer, and none was found.
 
   Install it from https://www.python.org/downloads/ or with:
     winget install Python.Python.3.12

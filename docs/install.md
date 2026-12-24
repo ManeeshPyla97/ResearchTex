@@ -1,34 +1,34 @@
-# Installing, running and updating NextTex
+# Installing, running and updating ResearchTex
 
-The README gives the one line that installs NextTex and the three steps
+The README gives the one line that installs ResearchTex and the three steps
 after it. This document is everything else: what the installer asks and
 does, how to start and stop the server by hand on each platform, how an
-update works, how to remove an install completely, what NextTex needs from
+update works, how to remove an install completely, what ResearchTex needs from
 the machine, and what has and has not been verified on Windows.
 
 ## Installing
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.ps1 | iex
 ```
 
 `iex` has no way to pass an argument, so if you want to answer something in
 advance rather than being asked, build the script block instead:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.ps1))) -Dir 'D:\NextTex'
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.ps1))) -Dir 'D:\ResearchTex'
 ```
 
 **It asks you two things, and it shows you everything before it asks either
 one.**
 
-The first is where to put itself. It offers `~/apps/NextTex`; press return to
+The first is where to put itself. It offers `~/apps/ResearchTex`; press return to
 take that, or type any empty directory you like. This one has to come first,
 because until it has cloned there is nothing to look at yet. If you would
 rather not be asked, `--dir=PATH` or the `NEXTTEX_DIR` variable answers in
@@ -71,7 +71,7 @@ stopped rather than one that carried on and told you it was ready. Run it
 again afterwards and it picks up where it left off.
 
 At the end it prints a URL with an access token in it, exactly like the link
-`jupyter notebook` gives you. That is how you get in the first time. NextTex
+`jupyter notebook` gives you. That is how you get in the first time. ResearchTex
 then offers to set a password, and after that any browser signs in with the
 password instead. You can skip that, and the URL stays the only way in, which
 is fine on a machine only you can reach.
@@ -79,7 +79,7 @@ is fine on a machine only you can reach.
 > [!WARNING]
 > Anyone who has that URL can read and edit your projects, password or not,
 > because it is also the way back in if you forget the password. Treat it like
-> a password itself, and do not put NextTex on the open internet.
+> a password itself, and do not put ResearchTex on the open internet.
 
 ### What the installer actually does
 
@@ -117,7 +117,7 @@ fresh TinyTeX's `tlmgr` is older than its repository. On a Mac, TinyTeX
 is not put on your shell's PATH, so it never asks for your password; the
 TeX step prints the one line to add to `~/.zshrc` if you want TeX in a
 terminal as well. The TeX it installs is the
-one NextTex builds with afterwards, even on a machine that already had
+one ResearchTex builds with afterwards, even on a machine that already had
 another: the installer writes it down in the install's `config.json` as
 `tex`, and `NEXTTEX_TEX`, a directory, overrides both. A writing agent, if any.
 Nothing is installed unless you say Claude, the default is none, and the app
@@ -140,8 +140,8 @@ missing and it picks up where it left off without touching your projects.
 
 ## Running it
 
-The installer sets NextTex to start at login, and puts a shortcut on your
-desktop. The shortcut opens NextTex in your browser, and starts it first if
+The installer sets ResearchTex to start at login, and puts a shortcut on your
+desktop. The shortcut opens ResearchTex in your browser, and starts it first if
 nothing is running, so it works whether or not you kept the start-at-login
 step. It runs the app rather than storing the address, so it does not go
 stale and it holds no copy of your access token. On a machine with no
@@ -175,8 +175,8 @@ tail -f ~/.local/share/nexttex/server.log
 **Windows**, in PowerShell:
 
 ```powershell
-Start-ScheduledTask -TaskName NextTex
-Stop-ScheduledTask  -TaskName NextTex
+Start-ScheduledTask -TaskName ResearchTex
+Stop-ScheduledTask  -TaskName ResearchTex
 ```
 
 Registering that task wants administrator, so on an ordinary account
@@ -189,7 +189,7 @@ it is the shortcut, there is no task to start or stop: run
 the shortcut is in.
 
 The task and the shortcuts run `pythonw.exe`, the interpreter with no
-window, so there is no terminal window holding NextTex that closing would
+window, so there is no terminal window holding ResearchTex that closing would
 stop it with. Each starts it with `--log-to-state`, which sends everything
 it prints to `server.log` and `server.err.log` beside the install log, so
 a server that will not start has left its last words there however it was
@@ -198,10 +198,10 @@ window of its own. An install set up before 3.17.2 has a task that still
 runs `python.exe`; run `scripts\register-task.ps1` once more, as the
 installer does, to move it over.
 
-If NextTex stops on its own, the task starts it again within five minutes,
+If ResearchTex stops on its own, the task starts it again within five minutes,
 as a Linux or Mac service does straight away. `Stop-ScheduledTask` stops it
 for good until the next sign-in or the next five minutes, so to keep it
-stopped, disable the task: `Disable-ScheduledTask -TaskName NextTex`. An
+stopped, disable the task: `Disable-ScheduledTask -TaskName ResearchTex`. An
 install set up before 3.18.7 has a task that only starts at sign-in; run
 `scripts\register-task.ps1` once more to give it the second trigger. If
 the task was first made from an administrator PowerShell, Windows lets
@@ -219,7 +219,7 @@ its address to its log and never the token, which is what this is for:
 ```
 
 To choose a new password from the machine itself, which also signs every
-browser out. Restart NextTex afterwards: a running server read its settings
+browser out. Restart ResearchTex afterwards: a running server read its settings
 when it started and is still checking against the old one.
 
 ```bash
@@ -246,7 +246,7 @@ pass; without it you are talking to the first install.
 `scripts\update.ps1` on Windows. Your projects live outside this directory and
 neither script touches them.
 
-You can also update from the project list. NextTex checks once when that
+You can also update from the project list. ResearchTex checks once when that
 screen opens and, if the repository is ahead, the update button at the top
 right of the screen turns the pen colour with a small ring; press it for the
 commit subjects and an Update button. It restarts itself afterwards and the
@@ -254,26 +254,26 @@ page comes back on its own.
 
 An update is offered only once its tests have passed on GitHub, so a version
 still being tested waits, usually for ten minutes or less, and one that failed
-its tests is not offered at all. If an update does not start, NextTex goes
+its tests is not offered at all. If an update does not start, ResearchTex goes
 back by itself to the version it was running: after three starts that never
 settle, it returns to the commit it left and the interface that went with it,
 and the update sheet says so the next time you open the list. The version it
 went back from is not offered again; the next one is.
 
 It is deliberately quiet. Commits that change only documentation or tests are
-reported as *"three new commits, none of which change NextTex"*, a grey line
+reported as *"three new commits, none of which change ResearchTex"*, a grey line
 rather than an alert, and a check that cannot reach GitHub says nothing unless
 you asked for it.
 
-NextTex has a version number. The app bar carries it beside the name, and
-the update sheet says what it means: *"NextTex 1.0.0, up to date"* when
-there is nothing to do, and *"NextTex 1.1.0 is available"* ahead of the
+ResearchTex has a version number. The app bar carries it beside the name, and
+the update sheet says what it means: *"ResearchTex 1.0.0, up to date"* when
+there is nothing to do, and *"ResearchTex 1.1.0 is available"* ahead of the
 commit count when there is.
 The number moves the way you would expect: the last part for fixes, the
 middle for something new you can see or do, the first when an update needs
 more than an update. In a terminal, `python3 -m nexttex.version` prints it
 with the commit the code is on and the one the interface was built from,
-and the [releases page](https://github.com/dakshitha-a/NextTex/releases)
+and the [releases page](https://github.com/ManeeshPyla97/ResearchTex/releases)
 lists what each version changed.
 
 **Not now** puts the commit list away without losing it. The sheet then
@@ -312,7 +312,7 @@ Four things to remove, in this order: the service, the desktop shortcut,
 the install, and the state directory. Your projects are in none of them.
 
 **Your project *files* survive; your project *list* does not.** The state
-directory holds `projects.json`, so an uninstall takes NextTex's memory of
+directory holds `projects.json`, so an uninstall takes ResearchTex's memory of
 which folders were yours with it. Every folder is still there, with its
 `.nexttex` directory and so with its history and its trash, but a fresh
 install opens on an empty list and you point it at each project again.
@@ -327,8 +327,8 @@ was learned by following this section on a real machine on 23 September
 systemctl --user disable --now nexttex
 rm ~/.config/systemd/user/nexttex.service
 systemctl --user daemon-reload
-rm -f ~/Desktop/NextTex.desktop
-rm -rf ~/apps/NextTex ~/.local/share/nexttex
+rm -f ~/Desktop/ResearchTex.desktop
+rm -rf ~/apps/ResearchTex ~/.local/share/nexttex
 ```
 
 **macOS**
@@ -336,19 +336,19 @@ rm -rf ~/apps/NextTex ~/.local/share/nexttex
 ```bash
 launchctl unload ~/Library/LaunchAgents/com.nexttex.server.plist
 rm ~/Library/LaunchAgents/com.nexttex.server.plist
-rm -f ~/Desktop/NextTex.command
-rm -rf ~/apps/NextTex ~/.local/share/nexttex
+rm -f ~/Desktop/ResearchTex.command
+rm -rf ~/apps/ResearchTex ~/.local/share/nexttex
 ```
 
 **Windows**, in PowerShell:
 
 ```powershell
-Stop-ScheduledTask -TaskName NextTex -ErrorAction SilentlyContinue
-Unregister-ScheduledTask -TaskName NextTex -Confirm:$false -ErrorAction SilentlyContinue
-Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\NextTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-Remove-Item "$([Environment]::GetFolderPath('Startup'))\NextTex.lnk" -ErrorAction SilentlyContinue
-Remove-Item "$([Environment]::GetFolderPath('Desktop'))\NextTex.lnk" -ErrorAction SilentlyContinue
-Remove-Item -Recurse -Force "$HOME\apps\NextTex", "$HOME\.local\share\nexttex"
+Stop-ScheduledTask -TaskName ResearchTex -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName ResearchTex -Confirm:$false -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\ResearchTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+Remove-Item "$([Environment]::GetFolderPath('Startup'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+Remove-Item "$([Environment]::GetFolderPath('Desktop'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+Remove-Item -Recurse -Force "$HOME\apps\ResearchTex", "$HOME\.local\share\nexttex"
 ```
 
 The third line stops a server that the Startup shortcut started, which no
@@ -364,7 +364,7 @@ block at a PowerShell prompt is safe, because an interactive shell's
 command line is just the executable; it bites when the block is passed
 with `powershell -Command`, or by any script or tool that wraps it. The
 failure looks exactly like success, since the server does stop and
-NextTex does disappear from the browser, while the install directory, the
+ResearchTex does disappear from the browser, while the install directory, the
 state directory and both shortcuts are still there. Found on a real
 machine on 23 September 2026, by a run that did exactly that.
 
@@ -373,11 +373,11 @@ project you opened has a `.nexttex` directory inside it holding that
 project's history, its trash, the agent's transcript and context, and
 anything the library imported. That is the project's, not the install's,
 which is why it lives with the project and survives all of the above: a
-copy of the folder carries its past with it, and reinstalling NextTex
-finds everything where it was. If you want a project's NextTex state gone
+copy of the folder carries its past with it, and reinstalling ResearchTex
+finds everything where it was. If you want a project's ResearchTex state gone
 as well, delete the `.nexttex` directory inside that project. On a machine
 with a few projects and a full trash this can be the largest thing the
-uninstall leaves, and `~/apps` is left behind empty if NextTex was the
+uninstall leaves, and `~/apps` is left behind empty if ResearchTex was the
 only thing in it.
 
 If you installed somewhere else with `NEXTTEX_DIR`, that is the directory to
@@ -386,7 +386,7 @@ name above gains the same suffix (`nexttex-NAME`, `com.nexttex.server-NAME`,
 `~/.local/share/nexttex-NAME`) and the copies are independent, so removing
 one leaves the others alone.
 
-Everything NextTex fetched for itself is inside the install directory,
+Everything ResearchTex fetched for itself is inside the install directory,
 including the `uv` it may have downloaded and the Python environment, so
 deleting the folder really does remove them. The state directory holds
 `config.json`, which holds your token, your password and your list of
@@ -400,9 +400,9 @@ projects, so it goes too.
   below on [a project on disk](guide.md#a-project-on-disk) says what is in there.
 - **TeX.** TinyTeX at `~/.TinyTeX`, or `~/Library/TinyTeX` on macOS, is
   about 460 MB and is a normal TeX installation that anything else on the
-  machine can use. `tlmgr` did not put anything NextTex-specific in it.
-- **The Claude CLI**, and whatever account it is signed in to. NextTex never
-  held those credentials, so removing NextTex does not sign you out.
+  machine can use. `tlmgr` did not put anything ResearchTex-specific in it.
+- **The Claude CLI**, and whatever account it is signed in to. ResearchTex never
+  held those credentials, so removing ResearchTex does not sign you out.
 
 One thing worth knowing before you do it on a shared project: the state
 directory holds this install's identity as a peer. Remove it and reinstall
@@ -468,7 +468,7 @@ where the same build started from the desktop shortcut took twenty-five
 seconds, so if you reboot and look straight away you may think it did not
 start. And if you have two TeX distributions installed, check the TeX line
 in *Report a problem*: it now says when the engine on your PATH belongs to
-a different distribution from the one NextTex found, which is worth fixing
+a different distribution from the one ResearchTex found, which is worth fixing
 before you wonder why a one-page document takes a minute and a half.
 
 Reports welcome.
@@ -482,7 +482,7 @@ install it and run the installer again.
 
 | What | Why | Supplied by the installer? |
 |---|---|---|
-| `git` | NextTex is a checkout, and stays one so it can update itself | **named** |
+| `git` | ResearchTex is a checkout, and stays one so it can update itself | **named** |
 | Python 3.10+ | The server | yes, and `uv` brings one if this machine has none |
 | Node 22.13+ | Only to build the interface locally, if the prebuilt one cannot be downloaded | **named** |
 | `pdflatex`, `latexmk`, `synctex` | Typesetting and the two-way jump | yes: TinyTeX, or MiKTeX on Windows, if you let it |
@@ -502,7 +502,7 @@ Nothing in the bottom half of that table is needed to write and typeset.
 
 ### What it costs to leave running
 
-NextTex is meant to be left switched on, so what it uses while nothing is
+ResearchTex is meant to be left switched on, so what it uses while nothing is
 happening matters more than what it uses at its peak. Measured on Linux, on
 an install configured for Claude, with the thesis-shaped project the
 benchmarks use, which is forty source files and two megabytes of LaTeX:
@@ -514,7 +514,7 @@ benchmarks use, which is forty source files and two megabytes of LaTeX:
 | Processor, idle | 0.1% of one core |
 | The state directory | tens of kilobytes |
 
-The number that surprises people is the third one: an idle NextTex is
+The number that surprises people is the third one: an idle ResearchTex is
 genuinely idle. There is no polling loop and no scheduled work. The file
 watcher waits on the operating system, and a build only happens because you
 typed something. Choosing no agent, or OpenAI, takes the idle figure to about
@@ -522,11 +522,11 @@ typed something. Choosing no agent, or OpenAI, takes the idle figure to about
 
 What is *not* in those numbers is `latexmk`, which is a separate process that
 starts when a build does and exits when it finishes. A big build is the one
-time NextTex will use a whole core, and that is TeX rather than NextTex.
+time ResearchTex will use a whole core, and that is TeX rather than ResearchTex.
 
 On disk, an install is about 300 MB, nearly all of it the Python virtual
 environment. TeX is much larger than everything else here, since TinyTeX is
-about 460 MB installed, and it goes outside NextTex, shared with anything
+about 460 MB installed, and it goes outside ResearchTex, shared with anything
 else on the machine that typesets.
 
 Your projects are the rest, and they are yours: the version history is
@@ -557,7 +557,7 @@ which *browsers* may drive this install; a collaborator's public key decides
 which *installs* may exchange documents with it. Neither one grants the other.
 
 Signing in to Claude drives the CLI's own login and the credentials land where
-the CLI keeps them, so NextTex never sees or stores them. An OpenAI key goes
+the CLI keeps them, so ResearchTex never sees or stores them. An OpenAI key goes
 in the instance's config file, `chmod 600`.
 
 Tailscale is in here because the machine you want to write on is often not the

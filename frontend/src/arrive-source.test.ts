@@ -14,7 +14,7 @@ describe("what was typed", () => {
 
   test("a git URL on a transport that reaches a host, and not a path", () => {
     for (const url of [
-      "https://github.com/dakshitha-a/NextTex.git", "ssh://git@github.com/x/y",
+      "https://github.com/ManeeshPyla97/ResearchTex.git", "ssh://git@github.com/x/y",
       "git://example.org/r.git", "git@github.com:x/y.git",
     ]) expect(isGitUrl(url), url).toBe(true);
     for (const url of ["file:///home/me/repo", "/home/me/repo", "ext::sh -c id", "-oProxyCommand=id", "github.com/x/y", ""])
@@ -34,7 +34,7 @@ describe("the folder's name", () => {
   test("from the zip's stem, the id, or the repository", () => {
     expect(nameFor("", new File([""], "Thesis Draft.zip"))).toBe("Thesis Draft");
     expect(nameFor("math/0601001v2", null)).toBe("math-0601001v2");
-    expect(nameFor("https://github.com/dakshitha-a/NextTex.git", null)).toBe("NextTex");
+    expect(nameFor("https://github.com/ManeeshPyla97/ResearchTex.git", null)).toBe("ResearchTex");
     expect(nameFor("git@github.com:x/paper.git", null)).toBe("paper");
     expect(nameFor("https://example.org/repo/", null)).toBe("repo");
     expect(nameFor("nonsense", null)).toBe("");

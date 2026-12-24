@@ -1,7 +1,7 @@
 """A deleted record expires only once every member has seen the deletion.
 
 A tombstone is what tells a member who was away that a file went. Dropped
-before they saw it, their NextTex would find the file on their disk with
+before they saw it, their ResearchTex would find the file on their disk with
 no record and adopt it again. So a record goes only after every other
 member's manifest state has covered the deletion, and a grace period
 after that; see `server/collab/forgetting.py`.

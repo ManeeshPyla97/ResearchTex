@@ -1,12 +1,12 @@
 """Which TeX a machine with two of them compiles with.
 
-NextTex finds TeX by looking in a fixed list of the places distributions
+ResearchTex finds TeX by looking in a fixed list of the places distributions
 put themselves, because PATH alone is not enough: TinyTeX does not put its
 bin directory on PATH, and a server started by a logon task inherits a
 PATH that a terminal's does not have. The list is in a fixed order.
 
 On a machine with two TeXs that order decides, and it decided wrongly. A
-real install on 23 September 2026 had MiKTeX put there by NextTex's own
+real install on 23 September 2026 had MiKTeX put there by ResearchTex's own
 installer, at the writer's explicit request, and compiled with the TinyTeX
 that happened to already be there, because TinyTeX is four lines earlier
 in the list. Asking for MiKTeX installed MiKTeX and changed nothing about

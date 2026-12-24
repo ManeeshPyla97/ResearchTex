@@ -1,6 +1,6 @@
 /** What to call the agent on screen.
  *
- *  NextTex talks to two services and works with neither, so every label in
+ *  ResearchTex talks to two services and works with neither, so every label in
  *  the chat column is a variable rather than a word.  A writer who signed
  *  in with an OpenAI key being asked to "Ask Claude" is a small thing that
  *  makes the whole app look like it was built for somebody else.

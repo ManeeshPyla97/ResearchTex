@@ -66,7 +66,7 @@ export default function ScreenGuide({
       <div className="nx-guide-foot">
         <p className="t-micro text-ink-3">
           A project on disk stays an ordinary LaTeX project. Everything
-          NextTex adds lives in a <code className="t-code-sm">.nexttex/</code>{" "}
+          ResearchTex adds lives in a <code className="t-code-sm">.nexttex/</code>{" "}
           folder beside your files.
         </p>
       </div>
@@ -100,6 +100,6 @@ const ROWS: [string, string][] = [
   ],
   [
     "A row that says the folder is gone",
-    "It was moved or deleted. Find it points NextTex at where it is now; a shared project can also be rejoined from your collaborators' copies.",
+    "It was moved or deleted. Find it points ResearchTex at where it is now; a shared project can also be rejoined from your collaborators' copies.",
   ],
 ];

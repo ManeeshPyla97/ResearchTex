@@ -13,7 +13,7 @@ import {
 /** The New project sheet's body while the writer is choosing what to
  *  start from: a field over a list grouped by kind, with chips to narrow
  *  it to some kinds.  A template is chosen in one press and the sheet
- *  goes back to its form; a guide is a venue NextTex cannot ship, and
+ *  goes back to its form; a guide is a venue ResearchTex cannot ship, and
  *  opens in place to say how to get it, with the publisher's page.
  *
  *  Escape is the field's first, clearing what was typed, and the

@@ -3,7 +3,7 @@
 `text=True` without an `encoding` decodes with the locale's code page,
 which on Windows is cp1252: the laptop's `server.err.log` held repeated
 UnicodeDecodeErrors from a subprocess reader thread, raised by a byte
-cp1252 has no character for. The programs NextTex runs, git, TeX, pandoc,
+cp1252 has no character for. The programs ResearchTex runs, git, TeX, pandoc,
 poppler and the rest, write UTF-8, so each call says so, with
 `errors="replace"` so a stray byte costs a character and not the call.
 """

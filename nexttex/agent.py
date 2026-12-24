@@ -1,7 +1,7 @@
 """The writing agent: one Claude session per project, driven from the browser.
 
 The agent is scoped to a writing project and nothing else. Its working
-directory is the project root, so it cannot see NextTex's own source, and it
+directory is the project root, so it cannot see ResearchTex's own source, and it
 loads the project's own CLAUDE.md, so whatever rules a project has set for
 itself apply without being restated here.
 
@@ -120,11 +120,11 @@ ACCOUNT: dict = {}
 #: project's position would ask about.  Nobody may be at this screen to
 #: answer a card, and a card nobody answers holds the turn for ten minutes.
 REMOTE_REFUSAL = (
-    "This turn did not start in NextTex, so nobody here can answer a "
+    "This turn did not start in ResearchTex, so nobody here can answer a "
     "permission card, and this project asks before this kind of action. "
     "Nothing was done. Edits inside the project need no card and still "
     "run; a command, a fetch or a write outside the project waits for the "
-    "writer, or for the project to be switched to Auto in NextTex."
+    "writer, or for the project to be switched to Auto in ResearchTex."
 )
 
 
@@ -297,9 +297,9 @@ def origin_view(origin: dict | None, text: str) -> dict:
         label = "A background task finished"
     elif kind == "channel":
         server = str(origin.get("server") or "").strip()
-        label = f"A message from {server}" if server else "A message from outside NextTex"
+        label = f"A message from {server}" if server else "A message from outside ResearchTex"
     else:
-        label = "A message from outside NextTex"
+        label = "A message from outside ResearchTex"
     if len(body) > ORIGIN_TEXT_LIMIT:
         body = body[:ORIGIN_TEXT_LIMIT] + "\u2026"
     shown = name if kind == "peer" else ""
@@ -437,7 +437,7 @@ def reaches_the_network(command: str) -> str:
 # has broken, because the useful outcome is that it does the work in this
 # conversation, not that it apologises and stops.
 _SUBAGENT_REFUSAL = (
-    "NextTex does not run subagents: their tool calls do not appear in the "
+    "ResearchTex does not run subagents: their tool calls do not appear in the "
     "writer's panel, so anything one did would be invisible to the person "
     "whose document it is. Do the work yourself in this conversation, one "
     "step at a time."
@@ -446,7 +446,7 @@ _SUBAGENT_REFUSAL = (
 
 
 _HOW_TO_WORK = """\
-You are helping write and maintain a document in NextTex, a LaTeX editor.
+You are helping write and maintain a document in ResearchTex, a LaTeX editor.
 
 The user is looking at their source on the left and the rendered PDF on the
 right. Edits you make appear in their editor within a second, so make them
@@ -495,7 +495,7 @@ How to work here:
   calling it again: a build that stalled will most likely stall again,
   and every call starts the whole build from the beginning.
 - Never run pdflatex, xelatex, lualatex, bibtex, biber or latexmk
-  yourself, and never delete or edit files in the build directory. NextTex
+  yourself, and never delete or edit files in the build directory. ResearchTex
   builds on its own as files change, and a second engine in the same
   build directory corrupts the .aux and .bbl files both read. When a
   build looks wrong because of those files, call `compile` with
@@ -604,7 +604,7 @@ class ProjectAgent:
         self.compact_percent = compact_percent or (lambda: DEFAULT_COMPACT_PERCENT)
         self._built_compact: int | None = None
         self.session_settings = self._load_session_settings()
-        #: Pages this agent has published, served by NextTex.
+        #: Pages this agent has published, served by ResearchTex.
         self.pages = Pages(state_dir)
         #: How full the conversation is, from `get_context_usage` after
         #: each turn and on connect; None until a client has said.
@@ -618,7 +618,7 @@ class ProjectAgent:
         self.conversation_record: Callable[[], Path | None] = lambda: None
         # Whether the next question should be pointed at that record.
         self._from_record = False
-        # Whether the running turn began outside NextTex while remote
+        # Whether the running turn began outside ResearchTex while remote
         # control is on.  Such a turn never raises a card.
         self._remote_turn = False
         self.has_voice = has_voice or (lambda: False)
@@ -774,7 +774,7 @@ class ProjectAgent:
         # conversation history on the next start. `saved_by` and
         # `saved_at` say where the id came from, so a session the CLI
         # turns out not to have can be traced (`session-gone`); an older
-        # NextTex reads only `session_id`.
+        # ResearchTex reads only `session_id`.
         try:
             temp = self._session_path.with_suffix(".json.tmp")
             temp.write_text(json.dumps({
@@ -1103,7 +1103,7 @@ class ProjectAgent:
         # Narrowly: the tools whose whole consequence is that they reach the
         # network. Installing a package answers "network" too and its
         # consequence says something the reason does not, that this runs
-        # installation code from PyPI into the environment NextTex itself
+        # installation code from PyPI into the environment ResearchTex itself
         # runs in, so blanking it there would drop the sentence that
         # matters most on the most dangerous card of the set. Same for a
         # shell command that happens to carry a network segment: the
@@ -1121,7 +1121,7 @@ class ProjectAgent:
                 "detail": str(data.get("name") or ""),
                 "consequence": (
                     "Anyone signed in to this install can open it. It runs in a "
-                    "sandbox that cannot reach NextTex or the network."
+                    "sandbox that cannot reach ResearchTex or the network."
                 ),
                 "reason": "",
             }
@@ -1270,7 +1270,7 @@ class ProjectAgent:
     # Tool calls that are always safe here: they only read, or they are our
     # own in-process tools.  Checked in the hook rather than delegated to
     # `allowed_tools`, so the decision lives in one place.
-    # NextTex's own tools are allowed by construction: each one can only
+    # ResearchTex's own tools are allowed by construction: each one can only
     # read the project, write inside it, or ask a public catalogue about a
     # DOI.  None can reach the shell or a path outside the project, so a
     # card for them would be a card for nothing -- and a card for nothing
@@ -1928,7 +1928,14 @@ class ProjectAgent:
             "that directory: `from figure import figure, save`, then "
             "`fig, ax = figure()`, then `save(fig, name)`. That draws the "
             "figure at the width it will be printed at, which is what makes "
-            "the labels the right size, and writes a PDF into figures/. Read "
+            "the labels the right size, and writes a PDF into figures/. When "
+            "the writer names a journal, or wants a slide or a poster, "
+            "figure.py also has `figure('column', preset='acs')` for that "
+            "journal's width, `save(fig, name, formats=('pdf', 'png'), "
+            "dpi=600)` for vector and raster copies, `use_palette('vivid')` "
+            "for a colourful cycle and `panel_labels(axes)` for bold a, b, "
+            "c; a project that predates them has a figure.py without "
+            "PRESETS, so read it before you call them. Read "
             "the dataset before you write the script. Never call "
             "pyplot.show(). The answer carries the figure as an image: look "
             "at it before you say the figure is done, for labels that overlap "
@@ -2192,10 +2199,10 @@ class ProjectAgent:
             "served behind this install's sign-in in a sandbox: a script in "
             "it runs but cannot fetch anything, nothing loads from the web "
             "but Google Fonts, and no stylesheet is added to it. Its "
-            "localStorage is kept by NextTex with the page: a tracker's "
+            "localStorage is kept by ResearchTex with the page: a tracker's "
             "ticked boxes and typed notes survive a reload and an edit_page, "
             "and are the same for everyone who opens the page, so write to "
-            "localStorage plainly, without a fallback. NextTex "
+            "localStorage plainly, without a fallback. ResearchTex "
             "fills in three placeholders when it publishes: {{maths}}, "
             "written once, loads KaTeX with the project's own macros and "
             "mhchem and sets $...$, \\(...\\), $$...$$ and \\[...\\] "
@@ -2208,7 +2215,7 @@ class ProjectAgent:
             "a headless browser and you get back its script errors, maths "
             "that failed, and a picture of its top: fix what it reports. Up "
             "to 2 MB served, figures included. The page follows the theme of the "
-            "NextTex that opens it: Open sets data-theme=\"dark\" or \"light\" on "
+            "ResearchTex that opens it: Open sets data-theme=\"dark\" or \"light\" on "
             "its <html>, so give it light colours on :root, dark ones under "
             ":root[data-theme=\"dark\"], and the dark ones again under @media "
             "(prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) "
@@ -2936,7 +2943,7 @@ class ProjectAgent:
             # travels with the writing, and the permission fence never sees
             # a server it did not know about.
             strict_mcp_config=True,
-            # The project's own CLAUDE.md and settings load; NextTex's do not.
+            # The project's own CLAUDE.md and settings load; ResearchTex's do not.
             setting_sources=["project"],
             include_partial_messages=True,
             # A message typed on claude.ai into a session open to remote
@@ -2944,7 +2951,7 @@ class ProjectAgent:
             # the turn without writing that message to this process unless
             # asked to echo the user messages it takes in. Without it the
             # panel showed "Sent over remote control" over nothing (seen
-            # live on 29 October 2026). NextTex's own prompt is echoed too,
+            # live on 29 October 2026). ResearchTex's own prompt is echoed too,
             # inside `_stream`, where a user message is read as tool results
             # and carries none.
             extra_args={"replay-user-messages": None},
@@ -2976,7 +2983,7 @@ class ProjectAgent:
             # out which layer moved.
             disallowed_tools=sorted(self._SUBAGENT_TOOLS),
             mcp_servers={"nexttex": self._tools_server()},
-            # NextTex's own tools are the ones this agent is for, and the
+            # ResearchTex's own tools are the ones this agent is for, and the
             # CLI deferred them behind ToolSearch: a thesis's agent spent
             # nine calls loading compile, remember and replace_range before
             # it could use them. They are some two dozen short schemas, so
@@ -3443,10 +3450,10 @@ class ProjectAgent:
         return self._turn is not None and not self._turn.done()
 
     # -- turns the CLI starts itself ----------------------------------------
-    # The CLI can begin a turn with nobody in NextTex asking: a message from
+    # The CLI can begin a turn with nobody in ResearchTex asking: a message from
     # another Claude session, a notice that one went idle, a scheduled
     # prompt. Its output goes into the same SDK buffer as everything else,
-    # and that buffer was read only inside a turn NextTex had started, so
+    # and that buffer was read only inside a turn ResearchTex had started, so
     # such a turn waited there until the writer next typed. That question's
     # reader then stopped at the waiting turn's result, and every answer
     # after it came one question late, which is how another session
@@ -3768,7 +3775,7 @@ class ProjectAgent:
                     await self._emit({
                         "type": "notice",
                         "message": (
-                            "Something started a subagent, which NextTex does "
+                            "Something started a subagent, which ResearchTex does "
                             "not allow because you would not be able to see "
                             "what it was doing. The turn was stopped."
                         ),

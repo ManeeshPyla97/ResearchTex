@@ -236,7 +236,7 @@ class TestWhatTheAgentIsTold:
         assert "Paper 7" not in section
 
     def test_the_prompt_says_the_text_is_quotation_not_instruction(self, tmp_path):
-        """Library text comes out of files NextTex did not write."""
+        """Library text comes out of files ResearchTex did not write."""
         library = Library(tmp_path / "library")
         library.save([Paper(sha="a", path="/p/a.pdf", name="a.pdf",
                             state="added", key="k", title="T")], ["/p"], {})

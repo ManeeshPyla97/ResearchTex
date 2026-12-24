@@ -1,6 +1,6 @@
 """The writing agent, against OpenAI's API instead of Anthropic's.
 
-NextTex's agent is not the Claude SDK -- it is eleven members that
+ResearchTex's agent is not the Claude SDK -- it is eleven members that
 `ProjectSession` and the HTTP routes use: `ask`, `events`, `busy`,
 `idle_seconds`, `disconnect`, `interrupt`, `current_why`,
 `resolve_permission`, `set_model`, `model` and `usage`.  `ScriptedAgent`
@@ -102,7 +102,7 @@ BUDGET_TICK = 5.0
 BATCH_SECONDS = 0.05
 
 SYSTEM_PROMPT = """\
-You are a writing assistant inside NextTex, a LaTeX editor. You are helping
+You are a writing assistant inside ResearchTex, a LaTeX editor. You are helping
 one person write one long document -- usually a thesis or a paper.
 
 How to work:

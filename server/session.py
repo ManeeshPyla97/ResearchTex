@@ -1089,7 +1089,7 @@ class ProjectSession:
         A `.tex` file made, uploaded, renamed, restored or written by the
         agent can be a new document, or can start or stop reading another,
         and until this the strip's `+` and the row menus learned that only
-        when the project was next opened: the tutorial said NextTex finds
+        when the project was next opened: the tutorial said ResearchTex finds
         documents for you, and it found them once.  Debounced, because a
         template load publishes one event per file and the scan reads every
         `.tex` nothing reads.
@@ -1439,7 +1439,7 @@ class ProjectSession:
             for item in payload["diagnostics"]
         ])
         # Where to start, in words, with no model involved.  A writer using
-        # NextTex without an agent still gets told which error is the cause
+        # ResearchTex without an agent still gets told which error is the cause
         # and which are its consequences.
         payload["summary"] = summarise(payload["diagnostics"])
         payload.pop("pdf", None)   # a server path the browser cannot use
@@ -2199,7 +2199,7 @@ class ProjectSession:
     ) -> None:
         """Note a file's contents, before the next thing changes them.
 
-        `previous` seeds the file's history the first time NextTex sees it:
+        `previous` seeds the file's history the first time ResearchTex sees it:
         without it, the state a chapter was in before this app ever touched
         it would be the one state nobody could get back to.
         """
@@ -2210,7 +2210,7 @@ class ProjectSession:
         if previous is not None and not self.history.versions(relative):
             # Recorded as a creation, not an edit, so the next save cannot
             # coalesce it away: this is the one state of the file that
-            # existed before NextTex, and it has to stay reachable.
+            # existed before ResearchTex, and it has to stay reachable.
             self.history.record(
                 relative, previous, by="you", op="create",
                 why=History.FIRST_SEEN,
@@ -2314,7 +2314,7 @@ class ProjectSession:
 
         The agent's tools write to disk, and `mark_written` then tells the
         watcher to ignore it -- correctly, because the watcher's job is to
-        catch writes NextTex did not make.  But that also means the shared
+        catch writes ResearchTex did not make.  But that also means the shared
         document would never hear about an agent edit, and every browser
         with the file open would sit on text the agent had already replaced.
 

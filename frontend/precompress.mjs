@@ -3,7 +3,7 @@
  *  Compression is not free: gzipping this bundle costs about 38 ms of CPU,
  *  and on a fast link that is more than it saves.  Measured over loopback,
  *  compressing on the fly took the bundle from 1.9 ms to 40 ms -- twenty
- *  times slower for somebody running NextTex on the machine they are
+ *  times slower for somebody running ResearchTex on the machine they are
  *  sitting at.  Doing it at build time removes the choice: the bytes are
  *  already small, and serving them costs a file read.
  *
@@ -32,7 +32,7 @@ const WORTH_IT = new Set([".js", ".mjs", ".css", ".svg", ".json", ".map", ".wasm
 // Quality 11 is the smallest brotli and the slowest: on the 16 MB module it
 // took 39 s for 4 % less than quality 9 managed in 2.4 s.  Past this size
 // the build takes the faster setting, and writes no gzip copy: browsers
-// offer brotli wherever the link is TLS, which is every address NextTex
+// offer brotli wherever the link is TLS, which is every address ResearchTex
 // serves to another machine, and loopback is fast enough to send the file
 // whole.  A gzip copy of the module would add 8 MB to every published
 // interface for nobody.

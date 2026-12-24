@@ -41,7 +41,7 @@ test("a past conversation is continued and the current one is filed in its place
   await expect(tab.getByText("What does a label do?").first()).toBeVisible();
   await expect(tab.getByText("Now the methods section")).toHaveCount(0);
   // A finished conversation, not one a restart cut off.
-  await expect(tab.getByText(/interrupted when NextTex restarted/)).toHaveCount(0);
+  await expect(tab.getByText(/interrupted when ResearchTex restarted/)).toHaveCount(0);
 
   // And the one it replaced is the one filed away now.
   await tab.getByTestId("past-open").click();

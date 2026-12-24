@@ -3,7 +3,7 @@
 `SameSite=lax` on the session cookie is not the defence it looks like, because
 a "site" is a scheme and a host and *not* a port.  A page served from
 http://127.0.0.1:5173 -- a Vite dev server, a Jupyter notebook, whatever some
-other project's `npm start` put there -- is same-site with NextTex, and the
+other project's `npm start` put there -- is same-site with ResearchTex, and the
 browser sends the cookie with its requests.
 
 Most routes were saved by accident rather than on purpose: they take a JSON

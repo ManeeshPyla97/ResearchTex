@@ -161,7 +161,7 @@ export default function GitPanel({
           >
             {status.repository
               ? "A copy somewhere that is not this machine, updated whenever you ask. Private by default."
-              : "Keep a record of the project as a whole, beside the per-file history NextTex already keeps. No account, no connection."}
+              : "Keep a record of the project as a whole, beside the per-file history ResearchTex already keeps. No account, no connection."}
           </Empty>
           {status.repository ? null : (
             <p className="nx-note">
@@ -182,7 +182,7 @@ export default function GitPanel({
           {status?.gh ? (
             <>
               <p className="t-meta mt-1 text-ink-2">
-                The GitHub CLI is signed in, so NextTex can make the repository
+                The GitHub CLI is signed in, so ResearchTex can make the repository
                 for you.
               </p>
               <Button
@@ -450,12 +450,12 @@ function ChangeRow({
         </Pressable>
       </div>
       {preview ? (
-        // NextTex's own stand-in, committed by mistake: it shows as changed
+        // ResearchTex's own stand-in, committed by mistake: it shows as changed
         // after every build until it leaves the repository. The note in the
         // Row note's shape, and its one action on a line of its own, as a
         // diagnostic row's repair is.
         <div className="pl-13.5 pr-2 pb-1" data-testid="git-preview-tracked">
-          <p className="t-meta text-ink-3">NextTex's own preview file, tracked by mistake</p>
+          <p className="t-meta text-ink-3">ResearchTex's own preview file, tracked by mistake</p>
           <div className="-ml-1.5">
             <Button
               size="inline"

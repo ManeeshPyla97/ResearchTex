@@ -1,6 +1,6 @@
 """The folder picker's route.
 
-`/api/browse` lists folders on the machine running NextTex, for the papers
+`/api/browse` lists folders on the machine running ResearchTex, for the papers
 chooser and for the projects screen's Browse button.  It takes a path and
 is deliberately not fenced to a project: a project is already an absolute
 path typed into a box on that screen, so the route reaches what the box

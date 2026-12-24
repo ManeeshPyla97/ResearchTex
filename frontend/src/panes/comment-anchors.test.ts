@@ -65,7 +65,7 @@ describe("a comment's place in the text", () => {
   });
 });
 
-/** Q-054: a paragraph replaced outside NextTex is folded in letter by
+/** Q-054: a paragraph replaced outside ResearchTex is folded in letter by
  *  letter, and a thread's anchors can land on two letters the old and new
  *  text share. The range then holds little of its quote and counts as
  *  gone, the way deleting the text does; a rewording keeps it. */

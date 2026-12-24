@@ -1,6 +1,6 @@
 import { useStore } from "../store";
 
-/** Which NextTex this is, on a machine carrying more than one.
+/** Which ResearchTex this is, on a machine carrying more than one.
  *
  *  Nothing at all on an ordinary install -- almost everybody has one, and a
  *  badge reading "the normal one" is noise.  It appears only when the

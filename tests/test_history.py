@@ -211,7 +211,7 @@ def test_the_state_before_nexttex_is_never_coalesced_away(tmp_path):
     """The one version nobody else can reconstruct."""
     store = history(tmp_path)
     store.record("main.tex", "what the file said before", op="create",
-                 why="as it was when NextTex first saw it")
+                 why="as it was when ResearchTex first saw it")
     store.record("main.tex", "after one edit")
     store.record("main.tex", "after another")
     versions = store.versions("main.tex")
@@ -300,10 +300,10 @@ def test_the_agent_that_made_a_version_is_kept_and_an_old_log_reads_without_it(t
     assert made.agent == "ChatGPT"
     again = History(tmp_path / "history").versions("main.tex")
     assert again[-1].agent == "ChatGPT" and again[-1].by == "claude"
-    # A record written before the field existed, as an older NextTex left it.
+    # A record written before the field existed, as an older ResearchTex left it.
     old = {"at": 1.0, "sha": "x", "bytes": 1, "by": "claude", "why": "", "op": "edit"}
     assert Version.from_dict(old).agent == ""
-    # And what an older NextTex does with a newer record: it reads the
+    # And what an older ResearchTex does with a newer record: it reads the
     # fields it knows, so the extra one costs it nothing.
     known = {k: v for k, v in made.as_dict().items() if k != "agent"}
     assert Version.from_dict(known).by == "claude"

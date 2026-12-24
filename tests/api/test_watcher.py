@@ -243,7 +243,7 @@ def test_an_outside_edit_before_the_watch_exists_is_folded(
 
     versions = client.get(f"/api/projects/{project['id']}/history",
                           params={"path": "references.bib"}).json()["versions"]
-    assert versions and versions[0]["why"] == "changed outside NextTex", versions
+    assert versions and versions[0]["why"] == "changed outside ResearchTex", versions
 
 
 def test_a_file_removed_in_a_terminal_is_called_deleted_within_seconds(

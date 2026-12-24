@@ -3,7 +3,7 @@ import { seedProject } from "../server";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// A NextTex of its own: this spec times the projects screen with its own list on it, and a
+// A ResearchTex of its own: this spec times the projects screen with its own list on it, and a
 // shared server holds every other test's projects and choices.
 test.use({ ownServer: true });
 

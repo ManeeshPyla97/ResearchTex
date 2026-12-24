@@ -529,7 +529,7 @@ def compose(*, root: Path, environ=None, client=None, source: str,
     sections.append(("Logs", logs_section(state, facts["instance"])))
 
     lines = [
-        "NextTex report",
+        "ResearchTex report",
         f"generated {datetime.datetime.now().isoformat(timespec='seconds')} by {source}",
         "",
     ]
@@ -574,7 +574,7 @@ def main(argv=None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Print a report for a NextTex bug report and exit.")
+        description="Print a report for a ResearchTex bug report and exit.")
     parser.add_argument("--instance", default="",
                         help="which named instance to describe")
     arguments = parser.parse_args(argv)

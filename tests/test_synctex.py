@@ -1,7 +1,7 @@
 """The parts of SyncTeX handling that do not need a compiled document.
 
 The path normalisation is where the bugs live: synctex reports paths with
-`/./` in them, and reports the shadow file NextTex compiles rather than the
+`/./` in them, and reports the shadow file ResearchTex compiles rather than the
 main file the writer has open.
 """
 

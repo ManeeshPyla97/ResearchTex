@@ -170,7 +170,7 @@ def test_every_secret_in_the_config_is_gone(state):
 
 def test_compose_survives_an_empty_state_directory(state):
     text = compose()
-    assert text.startswith("NextTex report\n")
+    assert text.startswith("ResearchTex report\n")
     assert "(no config.json)" in text
     assert text.count("(absent)") >= 5
     assert "registered  0" in text
@@ -277,9 +277,9 @@ def test_the_service_lines_describe_the_server_and_not_the_terminal(state, monke
 def test_the_prefill_url_is_short_and_carries_no_secret():
     facts = {"platform": "Linux-x", "python": "3.10.0", "short": "abc1234",
              "built": "abc1234"}
-    url = report.prefill(facts, "someone/NextTex", browser="Firefox/1 token=NO",
+    url = report.prefill(facts, "someone/ResearchTex", browser="Firefox/1 token=NO",
                          service="systemd")
-    assert url.startswith("https://github.com/someone/NextTex/issues/new?template=bug.yml")
+    assert url.startswith("https://github.com/someone/ResearchTex/issues/new?template=bug.yml")
     assert "where=Linux-x%2C%20systemd%2C%20Python%203.10.0%2C%20Firefox" in url
     assert "commit=code%20abc1234%2C%20interface%20abc1234" in url
     assert "labels=" not in url and "title=" not in url
@@ -288,7 +288,7 @@ def test_the_prefill_url_is_short_and_carries_no_secret():
 
 def test_a_prefill_that_would_be_too_long_drops_where_first():
     facts = {"platform": "P" * 7000, "python": "3", "short": "a", "built": "b"}
-    url = report.prefill(facts, "someone/NextTex")
+    url = report.prefill(facts, "someone/ResearchTex")
     assert "where=" not in url and "commit=" in url and len(url) < report.MAX_URL
 
 
@@ -304,7 +304,7 @@ def test_run_py_prints_the_report_without_creating_a_config(tmp_path):
         capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith("NextTex report\n")
+    assert result.stdout.startswith("ResearchTex report\n")
     assert "by server/run.py --report" in result.stdout
     assert not (tmp_path / "data" / "nexttex" / "config.json").exists()
 

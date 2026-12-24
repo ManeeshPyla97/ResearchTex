@@ -264,6 +264,18 @@ export default function SettingsSheet({
                 onChange={(theme) => change({ theme })}
               />
             </SRow>
+            <SRow title="Colour" note="Vivid and Olive tint the interface and lift the accents. The typeset page stays white.">
+              <Segmented
+                label="Colour"
+                value={look.accent}
+                options={[
+                  { value: "classic", label: "Classic", testid: "accent-classic", ariaLabel: "Colour classic" },
+                  { value: "vivid", label: "Vivid", testid: "accent-vivid", ariaLabel: "Colour vivid" },
+                  { value: "olive", label: "Olive", testid: "accent-olive", ariaLabel: "Colour olive" },
+                ]}
+                onChange={(accent) => change({ accent })}
+              />
+            </SRow>
             <SRow title="Interface size" note="Everything but the typeset page.">
               <Stepper
                 what="interface"

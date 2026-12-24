@@ -1,4 +1,4 @@
-# NextTex server dependencies.
+# ResearchTex server dependencies.
 # Pinned loosely: this is an application, not a library, and the install
 # script resolves them fresh. Python 3.10+.
 

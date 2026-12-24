@@ -92,7 +92,7 @@ def test_a_bibliography_can_be_checked_against_the_publishers(client, bib, monke
 
 def test_the_library_state_counts_the_bibliography_s_own_entries(client, bib):
     """The drawer says "nothing in the bibliography yet" only when that is
-    true of the file, not only of what NextTex added to it."""
+    true of the file, not only of what ResearchTex added to it."""
     opened, path = bib
     state = client.get(f"/api/projects/{opened['id']}/library").json()
     assert state["entries"] == 1 and state["count"] == 0

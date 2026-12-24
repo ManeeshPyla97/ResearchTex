@@ -82,7 +82,7 @@ class Symbols:
     #: without anybody setting anything.
     english: dict[str, str] = field(default_factory=dict)
     #: The main language a document's preamble declares, when it is one
-    #: NextTex can spell in other than English: "de", "fr", "es" or "pt",
+    #: ResearchTex can spell in other than English: "de", "fr", "es" or "pt",
     #: with the line that said so. The project's Spelling language row
     #: offers it; it is a suggestion, since a chapter has no preamble and
     #: the setting is the project's.

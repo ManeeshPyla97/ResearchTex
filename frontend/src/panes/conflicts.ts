@@ -62,7 +62,7 @@ export function conflictsIn(state: EditorState): Conflict[] {
     const [, id, kind] = match;
     if (kind === undefined) {
       const sentence = wordsOf(line.text)
-        .replace(/^NextTex:\s*/, "")
+        .replace(/^ResearchTex:\s*/, "")
         .replace(/\s*Keep one\.$/, "");
       open = { id, sentence: sentence.charAt(0).toUpperCase() + sentence.slice(1), from: line.from, headerTo: line.to, versions: [] };
       continue;

@@ -6,7 +6,7 @@ import { Heading } from "../ui/controls";
 import { projectFolderFor, startingPoints, type WayIn } from "../project-path";
 import FolderBrowser from "./FolderBrowser";
 
-/** Picking a folder for a project, on the machine running NextTex.
+/** Picking a folder for a project, on the machine running ResearchTex.
  *
  *  The writer asked for it in these words: a Browse button for "where",
  *  so the location is chosen visually rather than typed. A browser's own
@@ -86,7 +86,7 @@ export default function FolderPicker({
             : mode === "create"
             ? "A new folder is made inside the one you choose, named after the project."
             : "A new folder is made inside the one you choose; you name it."}{" "}
-          The folder is on the machine running NextTex.
+          The folder is on the machine running ResearchTex.
         </p>
       </div>
 

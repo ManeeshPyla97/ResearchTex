@@ -1,8 +1,8 @@
-# The NextTex guide
+# The ResearchTex guide
 
-The README shows what NextTex is in a few pictures. This is the long
+The README shows what ResearchTex is in a few pictures. This is the long
 version: every feature, how it behaves, and why it was built that way.
-Installing, updating and removing NextTex are in
+Installing, updating and removing ResearchTex are in
 [install.md](install.md), and every keyboard shortcut is in
 [keyboard.md](keyboard.md). There is also a tutorial inside the app: the
 Settings button at the foot of the bar opens the settings sheet, which has
@@ -90,7 +90,7 @@ a **Tutorial** button at its foot, and the projects screen's app bar has an
   Comments turns every open comment into a point of `reply.tex`, each with
   a `\source` that a Ctrl-click follows back to its text.
 - **Copy path.** A file's or a folder's menu in Files, or a right-click on
-  its row, copies its full path on the machine running NextTex.
+  its row, copies its full path on the machine running ResearchTex.
 - **The source for an upload.** In Download, a document's *source* chip is
   a zip of the files it uses with the `.bbl` of its last build; *Strip
   comments from the source* takes your comments out.
@@ -150,12 +150,12 @@ a **Tutorial** button at its foot, and the projects screen's app bar has an
 **Sharing and privacy**
 
 - **Write it with somebody, without a server.** Share a project and their
-  NextTex holds a whole copy of it: you see each other's typing and each
+  ResearchTex holds a whole copy of it: you see each other's typing and each
   other's cursors, and anything either of you wrote offline is merged rather
   than fought over when you reconnect.
 - **Share, archive and trash from the list.** A project's row offers all
   three without opening it. Archived and Trash, beside the Projects
-  heading, open the two views, and Restore brings one back; NextTex never
+  heading, open the two views, and Restore brings one back; ResearchTex never
   deletes a folder.
 - **Losing your folder is not losing your place.** Delete or move your copy
   and nobody else is touched; rejoin from your collaborators with no new
@@ -175,13 +175,13 @@ When a document uses `\include`, an ordinary edit typesets only the section
 you are in, so the page redraws about two seconds after you stop. A new
 citation key or a new label pays for the full run with `biber`, and nothing
 else does. When a quick pass leaves the page one pass behind, a reference
-to a page that moved, say, the engine says so in its log and NextTex runs
+to a page that moved, say, the engine says so in its log and ResearchTex runs
 the full pass by itself a moment later, so the page settles without you
 pressing Rebuild. A half-finished equation holds the build back for four
 seconds rather than reporting an error you already know about.
 
 The files a build leaves for the next one, the `.aux` and the
-bibliography, are looked after too. If one is ever damaged, NextTex clears
+bibliography, are looked after too. If one is ever damaged, ResearchTex clears
 it and builds again on its own. Rebuild everything, at the foot of the
 Build drawer, always starts from nothing: it clears the document's build
 files, keeps the pages on screen while it works, and typesets the whole
@@ -444,7 +444,7 @@ wants neither pays nothing. Undo stays the document's under both: `u` or
 
 Spelling is checked in the prose only, never in a command, a key or an
 equation, and a word you add is added for the project. English ships with
-NextTex. A project in German, French, Spanish or Portuguese says so on the
+ResearchTex. A project in German, French, Spanish or Portuguese says so on the
 settings sheet's *This project* group, or a `babel` or `polyglossia` line
 in its preamble says so for it, and that language's word list is fetched
 the first time, once for the machine. Those four are checked by Hunspell,
@@ -453,7 +453,7 @@ the checker LibreOffice uses, so a German compound is one word.
 Grammar and style can be checked too, in English, beside the spelling, by
 Harper, which runs in your browser and sends nothing anywhere. Switch it
 on under *While you write*; the first time, it fetches itself from your
-own NextTex, sixteen megabytes. A finding has a dashed line where a
+own ResearchTex, sixteen megabytes. A finding has a dashed line where a
 misspelling has a dotted one, and the same menu: what Harper thinks is
 wrong, what to put instead, and *Ignore for now* or *Ignore in this
 project*. It reads prose only, so a `\cite` is not a sentence with no
@@ -676,7 +676,7 @@ code and not about the model.
 
 **The first attempt is already the right shape for a paper**, which is the
 difference between a figure you keep and one you redraw by hand. The first
-time it plots, NextTex puts two small files in `scripts/`: a matplotlib
+time it plots, ResearchTex puts two small files in `scripts/`: a matplotlib
 style sheet and a nine-line helper. They set a serif face to match your
 document, a 10 pt label to match your body text, two hairline spines instead
 of a box, ticks pointing in, no grid, a colour-blind-safe palette, and a
@@ -688,6 +688,18 @@ is why a default figure is unreadable and why this one is not.
 
 Both files are yours. Open them, change them, and nothing overwrites them
 again.
+
+**For a journal, a slide or a poster, the same helper does the sizing.** Name
+the journal and the figure is drawn at its column or page width:
+`figure("column", preset="acs")`. Presets are in `figure.py` for ACS, RSC,
+Nature, Elsevier, APS, IEEE and a plain article, and the widths are the
+publishers' stated ones, so check the current author guide before you submit.
+`save(fig, "name", formats=("pdf", "png", "svg"), dpi=600)` writes a vector
+copy for the paper and a 600 dpi raster for a slide or an upload form from the
+one drawing. `use_palette("vivid")` swaps the colour-blind-safe default for a
+saturated one, and `panel_labels(axes)` adds bold a, b, c. A project that
+already has a `figure.py` keeps it as it is; copy the new functions across, or
+delete the file and the next plot writes the new one.
 
 Figures are written as PDF, because a figure in a paper is vector line work
 and a PNG of it is resolution-locked the moment it is written. Pass a name
@@ -728,7 +740,7 @@ A file from your desktop is kept inside the project, in
 to your files, and dropping it on the Files drawer is how you keep it. Think
 of it like dragging a file into a notebook cell's output rather than into
 the notebook's folder. The agent cannot read a Word, Excel or PowerPoint
-file as it is, so NextTex writes its text beside it, and a picture in a
+file as it is, so ResearchTex writes its text beside it, and a picture in a
 format the agent cannot open, such as TIFF or HEIC, gets a PNG copy where
 this machine can make one, with ImageMagick. Nothing about any of it goes
 anywhere your question was not already going.
@@ -742,7 +754,7 @@ under one line saying where it came from.
 ### A review in two voices, and a prompt is a file
 
 Type `/` at the start of the box and a menu lists the reusable prompts.
-Four come with NextTex. `/fix build` has the agent fix every error in the
+Four come with ResearchTex. `/fix build` has the agent fix every error in the
 last build, build again, and ask when a fix needs your decision.
 `/review friendly` reads the selected passage, or
 the document, as a mentor would, what works and what to strengthen, in
@@ -767,14 +779,14 @@ Ask for a page and the agent publishes one: a derivation worked through, a
 table for a co-author, a summary to read on your phone. It sits in the
 conversation with Open and Copy link, and in the Session view's list.
 
-A page can ask NextTex to fill things in when it is published. Its maths is
-typeset by KaTeX, served by NextTex itself, with your project's own macros
+A page can ask ResearchTex to fill things in when it is published. Its maths is
+typeset by KaTeX, served by ResearchTex itself, with your project's own macros
 and chemistry notation. A figure from your project goes in as it is, a PDF
 drawn sharp at any size, so the page shows the figure your paper does. An
 equation can be quoted by its label, straight from your source as it is
 now, so the page never drifts from the paper.
 
-Before you see a page, NextTex opens it in a headless Chrome, Chromium or
+Before you see a page, ResearchTex opens it in a headless Chrome, Chromium or
 Edge, whichever your machine has, and tells the agent about any script
 error, any maths that did not set, and what the top of the page looks
 like. A page whose equations came out blank gets fixed, not handed to you.
@@ -782,12 +794,12 @@ A machine with none of those browsers says the page was not checked.
 
 Each page has an icon for its browser tab, chosen from a set: a tracker, a
 timer, an explanation, a derivation, a table and so on. A page opened from
-NextTex is in NextTex's theme, dark or light; a copied link opened elsewhere
+ResearchTex is in ResearchTex's theme, dark or light; a copied link opened elsewhere
 follows that reader's own system. The agent can read a
 page back and change one part of it without writing it all again.
 
 Pages stay on your machine, behind your install's sign-in, in a sandbox
-that cannot reach NextTex or the network. The one thing a page can do is
+that cannot reach ResearchTex or the network. The one thing a page can do is
 keep what you do on it: a box you tick on a tracker, a note you type, is
 there when you open the page again, from any browser, and for anyone
 else who opens it.
@@ -823,7 +835,7 @@ of you. Neither changes anything.
 
 ### Point it at a folder of papers
 
-The actions button on your `.bib` file's row, *Add papers from a folder*, and NextTex walks it,
+The actions button on your `.bib` file's row, *Add papers from a folder*, and ResearchTex walks it,
 whether that is a Zotero library or a Downloads folder, finds each paper's DOI
 in its own text, fetches that record from the publisher and appends it.
 Nothing is added twice, and a PDF whose DOI cannot be found is reported rather
@@ -859,7 +871,7 @@ sentence over it says so.*
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="collab-dark.svg">
-  <img alt="Two NextTex installs, each holding a whole copy, connected directly and encrypted to the other's public key, with a relay that forwards ciphertext only when a direct route cannot be made." src="collab-light.svg">
+  <img alt="Two ResearchTex installs, each holding a whole copy, connected directly and encrypted to the other's public key, with a relay that forwards ciphertext only when a direct route cannot be made." src="collab-light.svg">
 </picture>
 
 ### Both of you keep a whole copy
@@ -871,7 +883,7 @@ are both back, the two sets of edits are merged rather than one of them
 being refused. That is true of an afternoon apart as much as of a second,
 and it needs nothing switched on.
 
-If you both rewrote the same paragraph while apart, NextTex does not stitch
+If you both rewrote the same paragraph while apart, ResearchTex does not stitch
 the two together. It keeps both versions, one after the other, and a small
 bar above them lets you keep the one you want, or both, with one click. A
 paragraph only one of you touched is simply taken. The two versions sit
@@ -880,7 +892,7 @@ and your text from before the merge is in History either way. The same
 happens when a file changes on disk, from a `git pull` or another editor,
 while you are typing in that paragraph.
 
-The thing keeping in touch is the NextTex on each machine, not the browser
+The thing keeping in touch is the ResearchTex on each machine, not the browser
 tab. So a collaborator's work arrives while your tab is closed, and a shared
 project picks its peers back up when the server starts, so you do not have to
 open it first for their afternoon's writing to land.
@@ -927,7 +939,7 @@ how I would put it, your call" without writing over their sentence.
 
 If your collaborators are rarely online at the same time, one install can
 stay on and keep everybody's shared projects in step. It is an ordinary
-NextTex with one switch on: *Settings*, *This install*, *Always-on host*.
+ResearchTex with one switch on: *Settings*, *This install*, *Always-on host*.
 It shows a pairing code; each writer pastes it once under *Hosts*, *Add a
 host*, and from then on every project they share is kept on the host too,
 so their work reaches the others through it whenever either side is
@@ -935,7 +947,7 @@ online. Nobody has to open anything on the host, and it builds no PDFs
 for projects nobody opens there.
 
 It suits a spare machine at home, a small cloud server, or a lab's shared
-node: each researcher runs their own NextTex on their own machine, with
+node: each researcher runs their own ResearchTex on their own machine, with
 their own name and their own Claude, and the lab's node keeps the lab's
 shared writing in step. There are no accounts to manage; removing an
 install from the host's paired list stops it keeping anything new.
@@ -944,12 +956,12 @@ A host should start when its machine does. On Linux, the host's settings
 offer *Start at boot*, which asks `loginctl` for it, or tells you the one
 `sudo` command to run. On Windows, run the installer's task helper with
 `-AtStartup` from an administrator's PowerShell. A Mac only starts
-NextTex once somebody logs in.
+ResearchTex once somebody logs in.
 
 ### A collaborator is a public key
 
 There are no accounts, no server in the middle, and nothing to sign up
-for. Two NextTex installs find each other and talk directly, encrypted end
+for. Two ResearchTex installs find each other and talk directly, encrypted end
 to end, over a connection made to the other side's key rather than to an
 address. An invite is single-use and expires, and it is a credential, so
 send it the way you would send a password.
@@ -967,18 +979,18 @@ You can stop sharing from the same sheet. The others carry on without
 you, and your copy stays on your computer as a project of your own, with
 its history, or is deleted if you tick the box that says so. The row says
 how many people it is shared with once you have. Deleting the
-folder by hand is never the way out: NextTex would take that as this copy
+folder by hand is never the way out: ResearchTex would take that as this copy
 being gone, which is what it is, and nobody else would notice anything.
 
 ### Losing your folder is not losing your place
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="lost-folder-dark.svg">
-  <img alt="Your folder is deleted, moved or on a drive that went away, and your NextTex closes the project and says so. Their copy is untouched: every file, its history, its trash. Your project list offers two ways back, Find it for a folder that moved and Rejoin from collaborators for one that is gone, with no new invite." src="lost-folder-light.svg">
+  <img alt="Your folder is deleted, moved or on a drive that went away, and your ResearchTex closes the project and says so. Their copy is untouched: every file, its history, its trash. Your project list offers two ways back, Find it for a folder that moved and Rejoin from collaborators for one that is gone, with no new invite." src="lost-folder-light.svg">
 </picture>
 
 If the folder on your machine is deleted, moved, or on a drive that went
-away, nobody else is affected, and you are still in the share. NextTex
+away, nobody else is affected, and you are still in the share. ResearchTex
 keeps a note of every share you are in outside the project. So the project
 list can offer two ways back: find the folder, if you moved it, or rejoin
 from your collaborators, with no new invite needed, into a folder that is
@@ -992,7 +1004,7 @@ empty or already holds a copy of your own.
 </picture>
 
 The folder an invite arrives in can already hold a copy of the files, a git
-clone say. NextTex lets the shared project arrive first and then shows what
+clone say. ResearchTex lets the shared project arrive first and then shows what
 accepting would do to each file: the same as yours, new from the others,
 only here, or different. Where a file differs the shared copy wins, and
 whatever it replaces goes to that file's history or to the trash rather
@@ -1011,7 +1023,7 @@ shared, the chat is not.
 ## What it is not
 
 **Collaborative between installs, not in a browser.** Everyone who works on a
-shared project runs their own NextTex and holds the whole thing: the files,
+shared project runs their own ResearchTex and holds the whole thing: the files,
 their history, their own git repository. There are no accounts and no guest
 links, and a collaborator is a public key, so there is nobody to sign up with
 and nothing in the middle to go down. Comments, and suggested words a
@@ -1033,9 +1045,9 @@ What has and has not been verified on Windows is in
 
 ## A project on disk
 
-Point NextTex at any folder containing a LaTeX document: *Open a folder*,
+Point ResearchTex at any folder containing a LaTeX document: *Open a folder*,
 under *Other ways in* on the projects screen, takes a path typed in or
-picked with Browse, which walks the disk of the machine NextTex is running
+picked with Browse, which walks the disk of the machine ResearchTex is running
 on. `examples/minimal-article` is there to try it on. A new project starts from a template, chosen under *Start from* with
 *Change*, which lists them all with a field to search them. Six are for
 every day: an article, a report in chapters, a talk, a letter, a job
@@ -1044,7 +1056,7 @@ application, which is a resume and a cover letter as two documents with a
 application takes, and a reply to reviewers. Twelve are for a venue: ACM,
 IEEE conference and journal, Springer LNCS, Elsevier and Elsevier CAS,
 AMS, REVTeX, Oxford, a thesis, a CV and a metropolis talk, each on the
-publisher's own class from TeX Live, which NextTex installs when your TeX
+publisher's own class from TeX Live, which ResearchTex installs when your TeX
 lacks it. The yearly conference kits, NeurIPS, ICML, ICLR, ACL, CVPR and
 AAAI, and a few publishers' journal templates cannot be passed on, so the
 list says how to get each from its publisher and links to the page. A
@@ -1091,7 +1103,7 @@ cannot share a stem. Which documents are on the preview strip is
 remembered in `.nexttex/`, not here, because it is yours rather than the
 project's.
 
-A project is registered, not imported, so NextTex never deletes a folder.
+A project is registered, not imported, so ResearchTex never deletes a folder.
 A row's **Archive** puts a project that is finished, a thesis submitted or
 an application sent, out of the way and keeps it; **Trash** puts one on
 the way out. **Archived** and **Trash**, beside **Projects** in the
@@ -1111,7 +1123,7 @@ row dragged onto a folder's line goes in; dragged onto the list's empty
 ground, it comes out. A folder opens and closes with a press or the arrow
 keys, and its own menu renames it, starts a project in it, or removes it,
 which leaves its projects loose. Archive and Restore keep a project's
-folder. Folders are NextTex's own grouping: nothing moves on disk.
+folder. Folders are ResearchTex's own grouping: nothing moves on disk.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-projects-dark.png">
@@ -1136,7 +1148,7 @@ way F2 renames a label, with a version for each file. Anything typed after
 `\end{document}` is drawn in grey, since TeX never reads it, with a line
 under `\end{document}` saying so.
 
-Everything NextTex adds lives in one directory beside your files, and none of
+Everything ResearchTex adds lives in one directory beside your files, and none of
 it is needed to compile:
 
 ```
@@ -1146,7 +1158,7 @@ your-paper/
 ├── references.bib
 ├── prompts/                 your own /commands for the agent, if you keep any
 ├── build/                   latexmk's output
-└── .nexttex/                everything NextTex adds
+└── .nexttex/                everything ResearchTex adds
     ├── history/             versions, content-addressed
     ├── trash/               deleted files, kept until you say otherwise
     ├── transcript.jsonl     the conversation
@@ -1175,7 +1187,7 @@ member and keep trying to reach you.
   and the bugs they found.
 - [bug-reports.md](bug-reports.md): what a bug report carries, and
   how one becomes a fix on `master` and a comment saying how to take it.
-- [The backlog](https://github.com/dakshitha-a/NextTex/issues?q=label%3Abacklog):
+- [The backlog](https://github.com/ManeeshPyla97/ResearchTex/issues?q=label%3Abacklog):
   what is waiting, as GitHub issues, each with its reason. The closed ones
   were decided against, and say what would change that.
 - [ROADMAP.md](../ROADMAP.md): what will be built next, in the order it

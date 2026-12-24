@@ -8,7 +8,7 @@ history already holds everything in it.  The archive is
 - `log.csv` and `log.json`, one row per version: who, when, what kind of
   change and why, its sha256 and size, and whether its bytes were here;
 - `SHA256SUMS`, in the form `sha256sum -c` reads, so the trail checks
-  itself without NextTex;
+  itself without ResearchTex;
 - `report.html`, the same rows in order with the change from the version
   before, for reading.
 
@@ -76,7 +76,7 @@ def retention(history: History, path: str, keep_all: bool) -> list[str]:
         "are recorded as one version."
     )
     lines.append(
-        "On a shared project, a collaborator whose NextTex does not know the "
+        "On a shared project, a collaborator whose ResearchTex does not know the "
         "keep-every-version setting still thins what they send."
     )
     floors = history.purged_before(path)
@@ -189,7 +189,7 @@ section {{ border-top: 1px solid var(--rule); padding: 1rem 0; }}
 pre {{ font: 12px/1.45 ui-monospace, monospace; overflow-x: auto; white-space: pre; border: 1px solid var(--rule); padding: .5rem; }}
 </style></head><body>
 <header><h1>History of {html.escape(path)}</h1>
-<p>Exported {exported}{' by NextTex ' + html.escape(program) if program else ''}. {summary}.</p>
+<p>Exported {exported}{' by ResearchTex ' + html.escape(program) if program else ''}. {summary}.</p>
 <p>Each version's file is in versions/. SHA256SUMS checks them: run <code>sha256sum -c SHA256SUMS</code> in this folder.</p>
 <ul>{retention_html}</ul></header>
 {''.join(sections)}

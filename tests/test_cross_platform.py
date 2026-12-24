@@ -1,6 +1,6 @@
 """What has to hold on a machine that is not this one.
 
-NextTex is developed on Linux and released for three platforms, so the
+ResearchTex is developed on Linux and released for three platforms, so the
 things that would break elsewhere are the things nobody here will notice.
 These are the ones that can be checked without the other machine.
 """
@@ -38,7 +38,7 @@ def python_sources() -> list[Path]:
 
 def test_no_posix_only_module_is_imported_at_module_level():
     """`import pty` at the top of claude_auth used to be enough to stop
-    NextTex starting on Windows -- not the sign-in, the whole server."""
+    ResearchTex starting on Windows -- not the sign-in, the whole server."""
     offenders = []
     for path in python_sources():
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -393,7 +393,7 @@ def test_the_scholarly_apis_are_told_who_is_calling_generically():
 
 
 # Every host the shipped code can talk to.  The README names these, and a
-# reader deciding whether to run NextTex on a machine they care about is
+# reader deciding whether to run ResearchTex on a machine they care about is
 # entitled to that list being complete.
 OUTBOUND = {
     "api.anthropic.com",        # the Claude agent, via its own SDK
@@ -427,7 +427,7 @@ OUTBOUND = {
     "www.w3.org",               # the SVG namespace in a page's tab icon, a name and not an address
 }
 
-# Hosts NextTex reaches through a library rather than by naming them, so the
+# Hosts ResearchTex reaches through a library rather than by naming them, so the
 # scan below cannot see them.  iroh's discovery and relays are contacted by
 # `preset_n0()` and appear in no source file of ours -- which means the test
 # that keeps the README honest would have gone on passing while the README
@@ -573,7 +573,7 @@ def test_the_readme_contains_no_em_dash():
         "tests/test_explain.py",
         # The section list renders the writer's own `---` the way TeX
         # would. That is their text and their punctuation, and the rule is
-        # about what NextTex writes, not about what it displays.
+        # about what ResearchTex writes, not about what it displays.
         "frontend/src/outline.ts",
         "frontend/src/outline.test.ts",
     }
@@ -729,7 +729,7 @@ def reloaded_modules():
 
 
 def test_two_installs_never_default_to_the_same_port(monkeypatch, reloaded_modules):
-    """A second NextTex that defaults to 8450 does not start; it says the
+    """A second ResearchTex that defaults to 8450 does not start; it says the
     port is taken, which is a message about the wrong thing entirely."""
     import importlib
     from nexttex import config, project
@@ -1061,7 +1061,7 @@ def test_the_launcher_names_the_log_that_carries_errors():
 
 
 def test_the_claude_cli_is_found_where_its_own_installer_puts_it(tmp_path, monkeypatch):
-    """A successful install that NextTex reported as a failure.
+    """A successful install that ResearchTex reported as a failure.
 
     The official Windows installer writes `~/.local/bin/claude.exe`, prints
     "Claude Code successfully installed", and then warns that the directory
@@ -1107,7 +1107,7 @@ def test_no_claude_anywhere_is_still_no_claude(tmp_path, monkeypatch):
 
 
 def test_a_headless_machine_gets_no_desktop_invented_for_it(tmp_path):
-    """NextTex runs on boxes reached from another machine. Creating a
+    """ResearchTex runs on boxes reached from another machine. Creating a
     `~/Desktop` on one of those would be inventing a directory nobody asked
     for, so the absence is an answer rather than something to fix."""
     from nexttex.install.desktop import desktop_dir, write
@@ -1140,10 +1140,10 @@ def test_the_linux_shortcut_launches_rather_than_bookmarks(tmp_path):
 
     home = tmp_path / "home"
     (home / "Desktop").mkdir(parents=True)
-    root = tmp_path / "NextTex"
+    root = tmp_path / "ResearchTex"
     made = write(root, "linux", home, Path("/opt/py"), environ={})
 
-    assert made == home / "Desktop" / "NextTex.desktop"
+    assert made == home / "Desktop" / "ResearchTex.desktop"
     text = made.read_text(encoding="utf-8")
     assert "--open" in text
     assert "run.py" in text
@@ -1163,7 +1163,7 @@ def test_the_linux_shortcut_carries_the_mark(tmp_path):
     `desktop_entry` writes `Icon=` only if the file it names is there, which
     is right: an `Icon=` pointing at nothing shows as a broken image rather
     than as no image. But it made the missing file invisible. `frontend/public`
-    did not exist for the life of this feature, so every desktop entry NextTex
+    did not exist for the life of this feature, so every desktop entry ResearchTex
     ever wrote went out with no icon line and the guard never said so.
 
     The other tests here build a root under `tmp_path`, where the file is
@@ -1198,9 +1198,9 @@ def test_the_macos_shortcut_is_runnable(tmp_path):
 
     home = tmp_path / "home"
     (home / "Desktop").mkdir(parents=True)
-    made = write(tmp_path / "NextTex", "macos", home, Path("/opt/py"), environ={})
+    made = write(tmp_path / "ResearchTex", "macos", home, Path("/opt/py"), environ={})
 
-    assert made == home / "Desktop" / "NextTex.command"
+    assert made == home / "Desktop" / "ResearchTex.command"
     assert made.read_text(encoding="utf-8").startswith("#!/bin/sh")
     assert "--open" in made.read_text(encoding="utf-8")
     if os.name != "nt":
@@ -1208,15 +1208,15 @@ def test_the_macos_shortcut_is_runnable(tmp_path):
 
 
 def test_a_second_install_gets_its_own_shortcut(tmp_path):
-    """Two NextTexes on one machine must not write the same filename over
+    """Two ResearchTexes on one machine must not write the same filename over
     each other, for the same reason they do not share a port."""
     from nexttex.install.desktop import write
 
     home = tmp_path / "home"
     (home / "Desktop").mkdir(parents=True)
-    made = write(tmp_path / "NextTex", "linux", home, Path("/opt/py"),
+    made = write(tmp_path / "ResearchTex", "linux", home, Path("/opt/py"),
                  instance="thesis", environ={})
-    assert made == home / "Desktop" / "NextTex (thesis).desktop"
+    assert made == home / "Desktop" / "ResearchTex (thesis).desktop"
 
 
 # I-007.  A named instance is carried by NEXTTEX_INSTANCE, and the unit and
@@ -1231,7 +1231,7 @@ def test_a_named_instance_travels_on_every_launcher_command_line(tmp_path):
     from nexttex.install.desktop import command_script, desktop_entry, shortcut_argv
     from nexttex.install.service import register_task_argv
 
-    root = tmp_path / "NextTex"
+    root = tmp_path / "ResearchTex"
     assert "--open --instance thesis" in desktop_entry(root, Path("/opt/py"), "thesis")
     assert "--open --instance thesis" in command_script(root, Path("/opt/py"), "thesis")
     assert "--instance" not in desktop_entry(root, Path("/opt/py"), "")
@@ -1299,7 +1299,7 @@ def test_windows_leaves_the_shortcut_to_powershell(tmp_path):
     from nexttex.install.desktop import shortcut_argv, write
 
     assert write(tmp_path, "windows", tmp_path, Path("py"), environ={}) is None
-    argv = shortcut_argv(Path("C:/NextTex"), "")
+    argv = shortcut_argv(Path("C:/ResearchTex"), "")
     assert argv[0] == "powershell"
     assert "desktop-shortcut.ps1" in " ".join(argv)
 
@@ -1425,7 +1425,7 @@ def test_a_windows_update_step_that_failed_does_not_report_success():
 
     Its dependencies step wedged: pip sat for fifteen minutes with no CPU,
     no sockets and no temporary directory, and the server was already
-    stopped, so the laptop had no NextTex for that quarter of an hour. The
+    stopped, so the laptop had no ResearchTex for that quarter of an hour. The
     operator killed pip by hand, and the step then printed "up to date"
     and the script exited zero.
 

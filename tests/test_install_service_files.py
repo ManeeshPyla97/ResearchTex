@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from nexttex.install import service  # noqa: E402
 
-ROOT = Path("/home/ada/apps/NextTex")
+ROOT = Path("/home/ada/apps/ResearchTex")
 HOME = Path("/home/ada")
 STATE = Path("/home/ada/.local/share/nexttex")
 
@@ -173,7 +173,7 @@ def test_start_at_boot_says_what_to_run_where_it_cannot(monkeypatch):
 
     monkeypatch.setattr(service.subprocess, "run", run)
     said = service.start_at_boot("writer")
-    assert said == "To start NextTex when this machine boots, with nobody logged in, run: sudo loginctl enable-linger writer"
+    assert said == "To start ResearchTex when this machine boots, with nobody logged in, run: sudo loginctl enable-linger writer"
     assert ["loginctl", "enable-linger", "writer"] in calls
     monkeypatch.setattr(service.subprocess, "run", lambda argv, **kw: Done(0, "Linger=yes\n"))
-    assert service.start_at_boot("writer") == "This machine already starts NextTex when it boots."
+    assert service.start_at_boot("writer") == "This machine already starts ResearchTex when it boots."

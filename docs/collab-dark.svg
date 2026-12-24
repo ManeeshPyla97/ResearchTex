@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" role="img" aria-label="Two NextTex installs, each holding a whole copy of the project, connected directly and encrypted to the other's public key. A relay forwards ciphertext only when a direct route cannot be made. There is no server in the middle and no accounts.">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" role="img" aria-label="Two ResearchTex installs, each holding a whole copy of the project, connected directly and encrypted to the other's public key. A relay forwards ciphertext only when a direct route cannot be made. There is no server in the middle and no accounts.">
 <title>Writing it with somebody else</title>
 <rect width="760" height="380" rx="10" fill="#232825"/>
 <text x="20" y="32" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" fill="#A9B2AB" letter-spacing="1.6">WRITING IT WITH SOMEBODY ELSE</text>
@@ -8,12 +8,12 @@
 <line x1="170" y1="160" x2="280" y2="114" stroke="#3A403C" stroke-width="1.75" stroke-dasharray="4 4"/>
 <line x1="590" y1="160" x2="480" y2="114" stroke="#3A403C" stroke-width="1.75" stroke-dasharray="4 4"/>
 <rect x="16" y="160" width="280" height="128" rx="6" fill="#1E2320" stroke="#3A403C"/>
-<text x="34" y="192" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">Your NextTex</text>
+<text x="34" y="192" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">Your ResearchTex</text>
 <text x="34" y="218" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">every file, and what it used to say</text>
 <text x="34" y="240" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">its own history and trash</text>
 <text x="34" y="262" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">its own .git and backups</text>
 <rect x="464" y="160" width="280" height="128" rx="6" fill="#1E2320" stroke="#3A403C"/>
-<text x="482" y="192" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">Their NextTex</text>
+<text x="482" y="192" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">Their ResearchTex</text>
 <text x="482" y="218" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">every file, and what it used to say</text>
 <text x="482" y="240" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">its own history and trash</text>
 <text x="482" y="262" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">its own .git and backups</text>

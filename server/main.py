@@ -1,4 +1,4 @@
-"""The NextTex server.
+"""The ResearchTex server.
 
 A single uvicorn process serves the built frontend, the API and the event
 stream. There is no nginx and no container: this runs on one person's
@@ -554,7 +554,7 @@ async def _fold_tick(session: ProjectSession, paths: set[str]) -> None:
     edit reaches the preview because the store's projection writes the
     file and tells the session, but a change that came from disk is
     projected nowhere, so a pull, another editor's save or a figure a
-    script outside NextTex regenerated reached the editor and the page
+    script outside ResearchTex regenerated reached the editor and the page
     stayed as it was until the writer typed.  Every file the tick saw
     that is still there is noted with `note_edit`, the same call the
     projection makes, so an outside write to a `.bib` counts as the
@@ -635,14 +635,14 @@ async def _fold_tick(session: ProjectSession, paths: set[str]) -> None:
             # as it now is, either because it was opened for the first
             # time inside this tick, or because it was opened in the gap
             # between the write and the tick.  Either way the earlier state
-            # was never anywhere NextTex could see, and the new state is
+            # was never anywhere ResearchTex could see, and the new state is
             # still a change the watcher saw: its history begins here.
             # The disk's, not the writer's: nobody typed it here. History
             # draws it as "On disk", or as a collaborator's disk.
             session.record_version(
                 path, text, by="outside",
                 op="edit" if (before is not None or known) else "create",
-                previous=before, why="changed outside NextTex", source=stamp,
+                previous=before, why="changed outside ResearchTex", source=stamp,
             )
 
     await asyncio.to_thread(record)
@@ -871,7 +871,7 @@ async def _watch_one(session: ProjectSession, root: Path) -> None:
                         _WATCHER_COMPLAINED = True
                         log.warning(
                             "the file watcher stopped and is retrying every second; "
-                            "changes made outside NextTex may not appear",
+                            "changes made outside ResearchTex may not appear",
                             exc_info=payload,
                         )
                 if WATCHING.get(project_id) is stop:
@@ -990,7 +990,7 @@ async def _adopt_what_appeared(sessions) -> None:
             # the document nor the history, and the outside edits of one
             # moment were split between this pass and the watch's first
             # tick. By the walk's own times, against the walk before it,
-            # and not NextTex's own writes, which the watcher leaves out.
+            # and not ResearchTex's own writes, which the watcher leaves out.
             for relative, mtime in collab.walked_mtimes().items():
                 if relative in walked and walked[relative] != mtime:
                     try:
@@ -999,10 +999,10 @@ async def _adopt_what_appeared(sessions) -> None:
                     except (OSError, ValueError):
                         continue
                     paths.add(relative)
-            # An open document whose file is no longer what NextTex last
+            # An open document whose file is no longer what ResearchTex last
             # projected to it.  Not "differs from the document": the
             # document is ahead of the disk by the debounce whenever
-            # somebody is typing, and the disk then holds NextTex's own
+            # somebody is typing, and the disk then holds ResearchTex's own
             # last write, which is nothing to fold and, for a file with no
             # history yet, would have been recorded as a change made
             # outside under that label.  `last_projected` is what the
@@ -1116,7 +1116,7 @@ async def _reap_idle() -> None:
         await _reap_once()
 
 
-app = FastAPI(title="NextTex", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="ResearchTex", lifespan=lifespan, docs_url=None, redoc_url=None)
 
 
 # ---------------------------------------------------------------------------
@@ -1253,7 +1253,7 @@ def authorise_socket(websocket) -> bool:
 # person or a script.  `SameSite=lax` is the cookie's own defence and it is
 # not enough here, because "site" is scheme and host and *not port*: a page
 # on http://127.0.0.1:5173 -- a Vite dev server, a notebook, whatever a
-# `npm start` in another project put there -- is same-site with NextTex on
+# `npm start` in another project put there -- is same-site with ResearchTex on
 # 127.0.0.1:8450, and its cookies ride along.
 #
 # What that reached was not theoretical.  `POST /api/projects/{id}/upload`
@@ -1573,7 +1573,7 @@ async def unhandled(request: Request, exc: Exception) -> Response:
     log.error("unhandled %s during %s %s [%s]", type(exc).__name__,
               request.method, request.url.path, reference)
     return _secure(JSONResponse(
-        {"error": "Something went wrong inside NextTex. The server's log has "
+        {"error": "Something went wrong inside ResearchTex. The server's log has "
                   f"the details, under {reference}."},
         status_code=500,
     ))
@@ -1596,7 +1596,7 @@ def _sign_in_page() -> str:
     """
     has_password = bool(SETTINGS.password_hash)
     recovery = """
-        <p class=aside>Lost it? Run this on the machine running NextTex:</p>
+        <p class=aside>Lost it? Run this on the machine running ResearchTex:</p>
         <pre class=aside><code>.venv/bin/python server/run.py --print-url</code></pre>
     """
     if has_password:
@@ -1610,7 +1610,7 @@ def _sign_in_page() -> str:
         </form>
         {recovery}
         <p class=aside>Or <code>run.py --set-password</code> to choose a new
-        one, then restart NextTex.</p>
+        one, then restart ResearchTex.</p>
         """
     else:
         body = f"""
@@ -1622,7 +1622,7 @@ def _sign_in_page() -> str:
         """
     return f"""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
-<title>NextTex</title>
+<title>ResearchTex</title>
 <style>
   /* --ink-2 is here for the recovery command, which sits on --surround
      rather than on --surface: --ink-3 measures 4.16:1 there at 12px,
@@ -1679,7 +1679,7 @@ def _sign_in_page() -> str:
          it: this page cannot import the component, and two drawings that
          are nearly the same read worse than one that is. -->
     <svg width="18" height="18" viewBox="0 0 32 32" role="img"
-         aria-label="NextTex">
+         aria-label="ResearchTex">
       <rect x="1" y="1" width="30" height="30" rx="7" fill="none"
             stroke="var(--pen)" stroke-width="2" />
       <path d="M11 7.5h7.5L23 12v12.5H11V19.5l3.5-3.5L11 12.5z" fill="none"
@@ -1688,7 +1688,7 @@ def _sign_in_page() -> str:
       <path d="M18.5 7.5V12H23" fill="none" stroke="var(--pen)"
             stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
     </svg>
-    <h1>NextTex</h1>
+    <h1>ResearchTex</h1>
   </div>
   <p class=lead>Sign in to reach your projects.</p>
   {body}
@@ -1864,7 +1864,7 @@ async def _host_state() -> dict:
 
 
 def _boot_state() -> str:
-    """"yes" when this machine starts NextTex at boot with nobody logged
+    """"yes" when this machine starts ResearchTex at boot with nobody logged
     in, "no" when it could and does not, "" where that cannot be told."""
     if not sys.platform.startswith("linux"):
         return ""
@@ -1900,7 +1900,7 @@ def _boot_user() -> str:
 
 @app.post("/api/host/boot")
 async def host_starts_at_boot():
-    """Ask the machine to start NextTex when it boots, with nobody logged
+    """Ask the machine to start ResearchTex when it boots, with nobody logged
     in, which a host needs to be always on. Linux only: its answer is one
     `loginctl` away. Asked in a thread, since that may wait on polkit."""
     if not sys.platform.startswith("linux"):
@@ -2689,7 +2689,7 @@ async def leave_share(project_id: str, delete: bool = Body(False, embed=True)):
     the bug that used to publish a deletion of everything to everybody.
 
     The folder is removed only when it is the registered root of a project
-    NextTex has been working in, which `.nexttex/` inside it says; the
+    ResearchTex has been working in, which `.nexttex/` inside it says; the
     registry can hold any directory somebody once pointed it at, and this
     must not be the route that empties a home directory.
     """
@@ -2704,7 +2704,7 @@ async def leave_share(project_id: str, delete: bool = Body(False, embed=True)):
     ):
         # Decided before leaving, since leaving writes under `.nexttex/`
         # and would make the marker true of any folder.
-        raise HTTPException(400, "That folder is not one NextTex can remove.")
+        raise HTTPException(400, "That folder is not one ResearchTex can remove.")
     await session.peers.leave()
     if not delete:
         return {"ok": True, "deleted": False, **session.peers.state()}
@@ -3160,7 +3160,7 @@ async def list_projects():
         entry["people"] = card["people"] if card else 0
     # Where home is, so the rows can write a path the way a person does,
     # `~/writing/thesis`.  The browser cannot know it: the machine running
-    # NextTex is not always the one the page is open on.
+    # ResearchTex is not always the one the page is open on.
     #
     # `open` is every project with a session, which is a fact about the
     # server: a session outlives the window that opened it by up to the
@@ -3220,7 +3220,7 @@ async def add_project(path: str = Body(..., embed=True)):
     return project.as_dict()
 
 
-# A new project is empty on purpose.  Templates are not guesses NextTex
+# A new project is empty on purpose.  Templates are not guesses ResearchTex
 # should make: a journal class, a university handbook and a lab report have
 # nothing in common, and the way to get one is to upload the real document
 # and let the agent read it.
@@ -3357,7 +3357,7 @@ async def duplicate_project(project_id: str):
     The copy is named "<name> copy", or "<name> copy (2)" when that is
     taken, by the rule the tree's duplicate uses. It is the writer's work
     and nothing else: the build folder, `.git`, `.nexttex` with its history
-    and comments, links and NextTex's own files stay behind, as the Files
+    and comments, links and ResearchTex's own files stay behind, as the Files
     drawer's folder copy leaves them, and `nexttex.toml` goes with it."""
     root = REGISTRY.path_for(project_id)
     if root is None:
@@ -3426,7 +3426,7 @@ async def rename_project(project_id: str, name: str = Body(..., embed=True)):
     The name is the project's own, the `name` in its `nexttex.toml`, so it
     travels with the folder; the registry keeps a copy for the list, which
     is read without opening every project.  The folder keeps its name, so
-    nothing outside NextTex moves.  A missing folder has no file to write
+    nothing outside ResearchTex moves.  A missing folder has no file to write
     the name into and is refused.  Whitespace runs, line breaks included,
     become one space; an empty name and one past the limit are refused
     rather than cut, since the field says what it will keep.
@@ -3468,7 +3468,7 @@ async def make_folder(
     """Make a folder on the projects screen, with a project in it when one
     is named: New folder in a row's menu makes the folder and moves that
     project into it at once, so there is never an empty folder to fill.
-    A folder is NextTex's own grouping; nothing on disk moves."""
+    A folder is ResearchTex's own grouping; nothing on disk moves."""
     root = None
     if project:
         root = REGISTRY.path_for(project)
@@ -3526,7 +3526,7 @@ async def move_project_to_folder(project_id: str, folder: str = Body(..., embed=
 async def relocate_project(project_id: str, path: str = Body(..., embed=True)):
     """Say where a project's folder went.
 
-    Moving a folder outside NextTex leaves an entry pointing at nothing, and
+    Moving a folder outside ResearchTex leaves an entry pointing at nothing, and
     the only alternative to this was to remove the entry and add the new
     path -- which works, but loses the place in the list and reads like
     throwing the project away to get it back.
@@ -4157,7 +4157,7 @@ def _copy_tree_skips():
     """What `shutil.copytree` leaves out of a folder's copy.
 
     Machinery rather than the writer's work: the ignored directories
-    (`.git`, a virtual environment, `.nexttex`), NextTex's own files and
+    (`.git`, a virtual environment, `.nexttex`), ResearchTex's own files and
     the scratch suffixes a write in flight leaves.  The build directory
     needs no rule, since it sits in the root and the root is refused.  And
     every symlink, outright: a link copied as a link still points where it
@@ -5102,7 +5102,7 @@ async def upload(
 
 @app.get("/api/browse")
 async def browse(path: str = "", count: bool = False, pdfs: bool = True):
-    """Folders on the machine running NextTex, for picking one.
+    """Folders on the machine running ResearchTex, for picking one.
 
     Not scoped to a project, because it is not about one: a project is
     already a server-side absolute path typed into a box on the projects
@@ -5146,7 +5146,7 @@ async def browse(path: str = "", count: bool = False, pdfs: bool = True):
                 elif pdfs and item.is_file() and item.name.lower().endswith(".pdf"):
                     here += 1
         except PermissionError:
-            raise HTTPException(403, "NextTex cannot read that folder.")
+            raise HTTPException(403, "ResearchTex cannot read that folder.")
         except OSError as error:
             raise HTTPException(400, str(error))
         return {"folders": folders, "pdfsHere": here}
@@ -5208,7 +5208,7 @@ async def library_state(project_id: str):
     running = LIBRARY_JOBS.get(project_id)
     # How many entries the bibliography holds, however they got there, so
     # the drawer says "nothing yet" only when that is true of the file
-    # and not only of what NextTex added to it.
+    # and not only of what ResearchTex added to it.
     bib = await asyncio.to_thread(_bib_for, session)
     entries = 0
     if bib is not None:
@@ -5248,7 +5248,7 @@ async def library_scan(project_id: str, path: str = Body(..., embed=True)):
     if not have_pdftotext():
         raise HTTPException(
             503,
-            "NextTex needs pdftotext to read a PDF. It comes with poppler-utils.",
+            "ResearchTex needs pdftotext to read a PDF. It comes with poppler-utils.",
         )
     bib = await asyncio.to_thread(_bib_for, session)
     if bib is None:
@@ -5696,7 +5696,7 @@ async def equation_image(project_id: str, request: EquationRequest):
 
 @app.get("/api/dictionaries")
 async def spelling_languages():
-    """The word lists NextTex can fetch, whether this machine already
+    """The word lists ResearchTex can fetch, whether this machine already
     has each, and how big it is, so the status line can say once that a
     first fetch is on its way."""
     return {
@@ -5730,7 +5730,7 @@ async def optional_tools():
     panel says which of its checks could not run.
 
     Answered on each request rather than cached, since a tool installed
-    while NextTex runs should be seen without a restart; `which` is a
+    while ResearchTex runs should be seen without a restart; `which` is a
     handful of stats.
     """
     ensure_tex_on_path()
@@ -6154,7 +6154,7 @@ async def distill_context(project_id: str, kind: str = Body(..., embed=True)):
 @app.get("/api/projects/{project_id}/prompts")
 async def list_prompts(project_id: str):
     """The reusable prompts a `/` in the composer can name: the four that
-    ship with NextTex, and the project's own under `prompts/`, which
+    ship with ResearchTex, and the project's own under `prompts/`, which
     replace a built-in of the same name."""
     session = await session_ready(project_id)
     found = await asyncio.to_thread(prompts.available, session.project.root)
@@ -6349,7 +6349,7 @@ async def download(
         else:
             main = _document(session).paths.main
         if not export.pandoc_here():
-            raise HTTPException(409, "pandoc is not installed on the machine running NextTex")
+            raise HTTPException(409, "pandoc is not installed on the machine running ResearchTex")
         root = session.project.root
 
         def run() -> tuple[bytes, str, str]:
@@ -6735,12 +6735,12 @@ async def git_action(
     session = await session_ready(project_id)
     root = session.project.root
     if action == "untrack":
-        # Only NextTex's own files: Stop tracking is offered for the
+        # Only ResearchTex's own files: Stop tracking is offered for the
         # preview stand-in a project committed by mistake, and a route that
         # untracked any path would be `git rm --cached` for anything.
         target = _safe(session, path)
         if not is_ours(target.name):
-            raise HTTPException(400, f"{path} is not one of NextTex's own files")
+            raise HTTPException(400, f"{path} is not one of ResearchTex's own files")
         try:
             await asyncio.to_thread(
                 gitrepo.stop_tracking, root, session.project.relative(target))
@@ -6860,7 +6860,7 @@ def template_scaffolds(name: str) -> bool:
 async def list_templates():
     """Every template in the chooser's order, each with the TeX Live
     packages it needs that this TeX lacks (`null` when there is no
-    kpsewhich to ask), and the guides to the venues NextTex cannot ship.
+    kpsewhich to ask), and the guides to the venues ResearchTex cannot ship.
     The TeX is asked once, off the loop, and again after an install."""
     def listing() -> dict:
         return {
@@ -7754,9 +7754,9 @@ async def agent_archive_rename(project_id: str, name: str, title: str = Body(...
 
 @app.delete("/api/projects/{project_id}/agent/archives/{name}")
 async def agent_archive_delete(project_id: str, name: str):
-    """Delete NextTex's record of a past conversation.
+    """Delete ResearchTex's record of a past conversation.
 
-    Only NextTex's: Claude Code keeps its own copy of the session until it
+    Only ResearchTex's: Claude Code keeps its own copy of the session until it
     clears it, and the panel's confirm says so.
     """
     session = await session_ready(project_id)
@@ -7885,7 +7885,7 @@ def _model_is_wrong_provider(provider: str, model: str) -> bool:
     """Would this model be sent to a service that has never heard of it?
 
     Checked by prefix rather than by membership, because OpenAI ships
-    models faster than this app is updated: an id NextTex has never seen
+    models faster than this app is updated: an id ResearchTex has never seen
     is allowed through to OpenAI, but a `claude-` one is not.
     """
     if not model:
@@ -7977,7 +7977,7 @@ async def serve_page(project_id: str, name: str, request: Request, theme: str = 
     own, so a script in it cannot read this install's cookie or call its
     API, and it may load nothing from anywhere but itself, Google's fonts
     and this server's KaTeX folder. A name that is not a page's, `..`
-    among them, is not found. `theme` is the theme of the NextTex that
+    among them, is not found. `theme` is the theme of the ResearchTex that
     opened it, written onto the page's root for its styles to follow."""
     session = await session_ready(project_id)
     pages = Pages(session.project.state_dir)
@@ -8003,7 +8003,7 @@ async def serve_page(project_id: str, name: str, request: Request, theme: str = 
 
 @app.post("/api/projects/{project_id}/pages/{name}/state")
 async def save_page_state(project_id: str, name: str, request: Request, key: str = ""):
-    """What a page's `localStorage` changed, posted by the storage NextTex
+    """What a page's `localStorage` changed, posted by the storage ResearchTex
     put at the top of it: `{"set": {key: value or null}, "clear": bool}`
     as text, since a plain POST needs no preflight. The page's sandbox
     sends no cookie, so `key` is the page's own, and it opens this one
@@ -8365,11 +8365,11 @@ async def update_restart():
     from the same process: `head` is read once at start and cannot move
     while it runs, so the reader pressed the only control on the line and
     got back the identical sentence.  This is the control that sentence was
-    asking for.  Where nothing would start NextTex again, there is no
+    asking for.  Where nothing would start ResearchTex again, there is no
     control and the line says to do it by hand instead.
     """
     if not updates.supervised():
-        raise HTTPException(409, "Nothing here would start NextTex again, so it cannot restart itself. Stop it and start it again.")
+        raise HTTPException(409, "Nothing here would start ResearchTex again, so it cannot restart itself. Stop it and start it again.")
 
     async def leave() -> None:
         await asyncio.sleep(0.3)          # let the answer reach the page
@@ -8385,7 +8385,7 @@ def _leave_for_restart(windows: bool = os.name == "nt") -> None:
     On Linux and macOS that is the unit or the agent, both configured to
     restart on a non-zero exit, and the exit is the whole act.  On Windows
     nothing watches the process, so a detached helper is started first to
-    wait for this one to end and start NextTex the way it was started:
+    wait for this one to end and start ResearchTex the way it was started:
     `updates.windows_restart_argv` says how.  Detached, so it survives the
     exit it is waiting for.
     """
@@ -8821,7 +8821,7 @@ class PrecompressedStatic(StaticFiles):
     for this app.  Starlette's GZipMiddleware compresses on every response:
     measured on the real bundle that is about 38 ms of CPU before the first
     byte moves, which over loopback took the file from 1.9 ms to 40 ms.
-    Somebody running NextTex on the machine they are sitting at would have
+    Somebody running ResearchTex on the machine they are sitting at would have
     paid twenty times the latency for a saving their link did not need.
 
     So `npm run build` writes `.br` and `.gz` beside each asset and this
@@ -8898,13 +8898,13 @@ if FRONTEND.is_dir():
             raise HTTPException(404, "no such route")
         index = FRONTEND / "index.html"
         if not index.exists():
-            return HTMLResponse("<h1>NextTex</h1><p>The frontend is not built.</p>")
+            return HTMLResponse("<h1>ResearchTex</h1><p>The frontend is not built.</p>")
         return FileResponse(index)
 else:
     @app.get("/")
     async def unbuilt():
         return HTMLResponse(
-            "<h1>NextTex</h1><p>The frontend has not been built yet. "
+            "<h1>ResearchTex</h1><p>The frontend has not been built yet. "
             "Run <code>npm ci &amp;&amp; npm run build</code> in "
             "<code>frontend/</code>.</p>"
         )

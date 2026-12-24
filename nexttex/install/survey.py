@@ -4,7 +4,7 @@ The complaint that produced this module was exact: the installer asked to
 install things one at a time, so you could not see what the whole job was
 going to cost until you were halfway through it.  So everything is detected
 first, in one pass, and printed in four groups -- and the group that matters
-most is the third, the things NextTex cannot install for you, because that
+most is the third, the things ResearchTex cannot install for you, because that
 is the list somebody needs *before* they start rather than after.
 
 `platform` is passed in rather than detected.  That is what lets a test on
@@ -60,7 +60,7 @@ def tex_tool(name: str, tex_dir, *, which=None, exists=None):
     already has TeX, `tlmgr` is sitting right there and `shutil.which` says
     it is not.  An installer that trusts `which` then reports tlmgr missing
     while standing next to it, skips the step that would have added biber
-    and synctex, and exits successfully, leaving a NextTex that opens a
+    and synctex, and exits successfully, leaving a ResearchTex that opens a
     project and dies on its first full build.
 
     Windows spells an executable more than one way, so the suffixes are
@@ -130,7 +130,7 @@ class Survey:
     node_ok: bool = False
     tailscale: bool = False
     # Whether there is a desktop to put a shortcut on.  Only ever
-    # false on Linux, where NextTex runs on headless boxes reached
+    # false on Linux, where ResearchTex runs on headless boxes reached
     # from another machine and inventing a ~/Desktop would be rude.
     desktop: bool = True
     service: str = ""          # "systemd", "launchd", "windows" or ""
@@ -152,7 +152,7 @@ class Survey:
         return bool(self.tex_dir)
 
 
-# The command that installs a thing NextTex will not install for you.  Named
+# The command that installs a thing ResearchTex will not install for you.  Named
 # per platform, because "install poppler" is not an instruction anybody can
 # act on and `sudo apt install poppler-utils` is.
 #
@@ -354,7 +354,7 @@ def survey(
                     version=_version_of(["git", "--version"], which)
                     .replace("git version ", "")))
     else:
-        add(Finding("git", "git", YOURS, why="NextTex is a git checkout, and stays one so it can update itself",
+        add(Finding("git", "git", YOURS, why="ResearchTex is a git checkout, and stays one so it can update itself",
                     command=command_for("git")))
 
     result.python = sys.executable
@@ -461,7 +461,7 @@ def survey(
                         f"no bibliography. It says: {result.biber_trouble}",
                     command=library_command(result.biber_trouble, which)))
 
-    # -- the ones NextTex will not install for you --------------------------
+    # -- the ones ResearchTex will not install for you --------------------------
     if which("pdftotext"):
         add(Finding("pdftotext", "pdftotext", PRESENT, where=which("pdftotext")))
     else:
@@ -470,14 +470,14 @@ def survey(
                         "submission check's font and image rows, which come "
                         "with it as pdffonts and pdfimages, and PDF figures "
                         "in a Word download, through its pdftocairo. "
-                        "NextTex works without it.",
+                        "ResearchTex works without it.",
                     command=command_for("pdftotext")))
     if which("pandoc"):
         add(Finding("pandoc", "pandoc", PRESENT, where=which("pandoc")))
     else:
         add(Finding("pandoc", "pandoc", YOURS,
                     why="only for downloading a document as Word, HTML or "
-                        "Markdown. NextTex works without it.",
+                        "Markdown. ResearchTex works without it.",
                     command=command_for("pandoc")))
 
     result.tailscale = bool(which("tailscale"))
@@ -516,7 +516,7 @@ def survey(
         add(Finding("claude", "claude", PRESENT, where=result.claude))
     else:
         add(Finding("claude", "an agent CLI", NOT_NEEDED,
-                    why="NextTex works fully without one; choose below, or none"))
+                    why="ResearchTex works fully without one; choose below, or none"))
 
     # -- how it will start --------------------------------------------------
     if platform == "windows":
@@ -527,7 +527,7 @@ def survey(
         result.service = "launchd" if which("launchctl") else ""
         add(Finding("service", "launchd",
                     PRESENT if result.service else NOT_NEEDED,
-                    why="can start NextTex at login" if result.service
+                    why="can start ResearchTex at login" if result.service
                         else "no launchctl here; start it yourself"))
     else:
         systemd = bool(which("systemctl"))
@@ -543,7 +543,7 @@ def survey(
         result.service = "systemd" if systemd else ""
         add(Finding("service", "systemd --user",
                     PRESENT if systemd else NOT_NEEDED,
-                    why="can start NextTex at login" if systemd
+                    why="can start ResearchTex at login" if systemd
                         else "not available here; start it yourself"))
 
     # -- what is already configured -----------------------------------------

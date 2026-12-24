@@ -64,7 +64,7 @@ async def test_a_record_an_older_nexttex_made_for_a_link_is_retired(tmp_path):
     bob = Peer(tmp_path / "bob", {}).be("b" * 64)
     await join_up(alice, bob)
     assert await until(lambda: (bob.project.root / "main.tex").exists())
-    # As an older NextTex recorded it: text, and an empty file at Bob's.
+    # As an older ResearchTex recorded it: text, and an empty file at Bob's.
     (alice.project.root / "refs").mkdir()
     (alice.project.root / "refs" / "notes.md").symlink_to(elsewhere / "notes.md")
     alice.store.files["ab" * 16] = Map({
@@ -110,7 +110,7 @@ async def test_a_log_recorded_as_text_before_is_sent_again_as_bytes(tmp_path):
     bob = Peer(tmp_path / "bob", {}).be("b" * 64)
     await join_up(alice, bob)
     assert await until(lambda: (bob.project.root / "main.tex").exists())
-    # As an older NextTex recorded it: text, arriving at Bob empty.
+    # As an older ResearchTex recorded it: text, arriving at Bob empty.
     (alice.project.root / "build.log").write_bytes(LATIN)
     alice.store.files["cd" * 16] = Map({
         "path": "build.log", "kind": "text", "size": len(LATIN), "trashed": False,

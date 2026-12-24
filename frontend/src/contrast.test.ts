@@ -48,6 +48,12 @@ const DARK = palette(".nx-theme-dark {");
  *  `no such block` throw, it is simply never checked. */
 const ground = (block: string) => ({ ...LIGHT, ...palette(block) });
 const WHITE = ground(".nx-theme-white {");
+// The vivid accent's two palettes, each declared whole, so each is measured
+// on its own against the same floors as the classic ones.
+const VIVID_DARK = { ...DARK, ...palette(':root[data-accent="vivid"] .nx-theme-dark {') };
+const VIVID_LIGHT = { ...LIGHT, ...palette(':root[data-accent="vivid"] .nx-theme-light:not(.nx-theme-white) {') };
+const OLIVE_DARK = { ...DARK, ...palette(':root[data-accent="olive"] .nx-theme-dark {') };
+const OLIVE_LIGHT = { ...LIGHT, ...palette(':root[data-accent="olive"] .nx-theme-light:not(.nx-theme-white) {') };
 
 function channel(hex: string, index: number): number {
   const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
@@ -181,6 +187,14 @@ const MEASURED = [
   ':root[data-theme="dark"]',
   ".nx-theme-dark",
   ".nx-theme-white",
+  ':root[data-accent="vivid"][data-theme="dark"]',
+  ':root[data-accent="vivid"] .nx-theme-dark',
+  ':root[data-accent="vivid"][data-theme="light"]',
+  ':root[data-accent="vivid"] .nx-theme-light:not(.nx-theme-white)',
+  ':root[data-accent="olive"][data-theme="dark"]',
+  ':root[data-accent="olive"] .nx-theme-dark',
+  ':root[data-accent="olive"][data-theme="light"]',
+  ':root[data-accent="olive"] .nx-theme-light:not(.nx-theme-white)',
 ];
 
 /** The stylesheet with its comments taken out.
@@ -269,6 +283,10 @@ const PALETTES = [
   ["light", LIGHT],
   ["dark", DARK],
   ["white page", WHITE],
+  ["vivid dark", VIVID_DARK],
+  ["vivid light", VIVID_LIGHT],
+  ["olive dark", OLIVE_DARK],
+  ["olive light", OLIVE_LIGHT],
 ] as const;
 
 describe.each(PALETTES)("%s theme", (_name, tokens) => {

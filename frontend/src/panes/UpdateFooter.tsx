@@ -352,7 +352,7 @@ export default function UpdateFooter({
     if (phase.kind === "updating") {
       return (
         <Card sweeping>
-          <div className="t-ui text-ink">Updating NextTex</div>
+          <div className="t-ui text-ink">Updating ResearchTex</div>
           <div className="t-meta mt-1 text-ink-2">{step || "Starting"}</div>
           <div className="t-code-sm mt-1 truncate text-ink-3">
             {log[log.length - 1] ?? ""}
@@ -376,7 +376,7 @@ export default function UpdateFooter({
         <Card>
           <div className="t-ui text-ink">Update installed.</div>
           <p className="t-meta mt-1 text-ink-2">
-            NextTex cannot restart itself here. Stop it and start it again, then
+            ResearchTex cannot restart itself here. Stop it and start it again, then
             reload this page.
           </p>
           <div className="mt-3">
@@ -423,7 +423,7 @@ export default function UpdateFooter({
             Updated on disk to {self?.diskHead}.{" "}
             {self?.supervised
               ? "Restart to run it."
-              : "Stop NextTex and start it again to run it."}
+              : "Stop ResearchTex and start it again to run it."}
           </span>
           <span className="t-micro min-w-0 truncate text-ink-3">
             This process is still running {self?.head}.
@@ -433,7 +433,7 @@ export default function UpdateFooter({
               end: the page comes back from the same process, `head` is
               fixed at process start, and the reader is handed back the
               identical sentence.  A restart is what the sentence asks
-              for, and where nothing would start NextTex again there is no
+              for, and where nothing would start ResearchTex again there is no
               control to offer, so the first span says to do it by hand
               instead. */}
           {self?.supervised ? (
@@ -498,7 +498,7 @@ export default function UpdateFooter({
       return (
         <Line>
           <span className="t-micro text-ink-3" data-testid="update-current">
-            {report.version ? `NextTex ${report.version}, up to date.` : "Up to date."}
+            {report.version ? `ResearchTex ${report.version}, up to date.` : "Up to date."}
           </span>
           <span className="flex-1" />
           <Button size="inline" onClick={() => check(true)}>Check again</Button>
@@ -534,8 +534,8 @@ export default function UpdateFooter({
           <Line>
             <span className="t-micro text-ink-3">
               {report.behind === 1
-                ? "1 new commit, which does not change NextTex."
-                : `${report.behind} new commits, none of which change NextTex.`}
+                ? "1 new commit, which does not change ResearchTex."
+                : `${report.behind} new commits, none of which change ResearchTex.`}
             </span>
             <span className="flex-1" />
             <Button size="inline" onClick={() => setShowCommits(!showCommits)}>
@@ -553,7 +553,7 @@ export default function UpdateFooter({
       // back by the fix run (Q-012): a version that did not start here and
       // was gone back from, and one whose tests have not passed.
       const [headline, detail] = report.dirty.length
-        ? ["The NextTex folder has changes that are not committed.",
+        ? ["The ResearchTex folder has changes that are not committed.",
            "Updating would overwrite them, so it will not run. Commit or discard them in a terminal, then check again."]
         : report.avoided
           ? // The rollback's own lines above say what happened; this says
@@ -599,8 +599,8 @@ export default function UpdateFooter({
         <p className="t-meta mt-1 text-ink-2">
           Takes about a minute.{" "}
           {report.restart === "auto"
-            ? "NextTex restarts afterwards and this page reloads itself."
-            : "NextTex has to be started again afterwards."}
+            ? "ResearchTex restarts afterwards and this page reloads itself."
+            : "ResearchTex has to be started again afterwards."}
         </p>
         <Commits commits={report.commits} />
         <div className="mt-3 flex items-center gap-2">
@@ -655,20 +655,20 @@ export function stateOf(phase: Phase, self: Instance | null, wasWaiting = false)
  *  remembers and compares, and the count is what says how much moved. An
  *  upstream that carries the same number is one whose commits since here
  *  were docs and tests, which is already the "none of which change
- *  NextTex" line and never reaches this. */
+ *  ResearchTex" line and never reaches this. */
 function headline(report: UpdateReport): string {
   const { behind, changing, version, upstream_version: upstream } = report;
   const word = (n: number) =>
     ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
-  const lead = upstream && upstream !== version ? `NextTex ${upstream} is available. ` : "";
+  const lead = upstream && upstream !== version ? `ResearchTex ${upstream} is available. ` : "";
   if (changing === behind) {
     return lead + (behind === 1
-      ? "One new commit changes NextTex."
-      : `${cap(word(behind))} new commits change NextTex.`);
+      ? "One new commit changes ResearchTex."
+      : `${cap(word(behind))} new commits change ResearchTex.`);
   }
   return lead + (changing === 1
-    ? `${cap(word(behind))} new commits, one of which changes NextTex.`
-    : `${cap(word(behind))} new commits, ${word(changing)} of which change NextTex.`);
+    ? `${cap(word(behind))} new commits, one of which changes ResearchTex.`
+    : `${cap(word(behind))} new commits, ${word(changing)} of which change ResearchTex.`);
 }
 
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -685,7 +685,7 @@ const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** Wrapping, because the rail is 280px and a line with a message, a
  *  button and Report a problem on it is wider than that.  Nothing on a
  *  line is carried off it; it drops under. */
-/** The last update did not start and NextTex went back (Q-012). In the
+/** The last update did not start and ResearchTex went back (Q-012). In the
  *  sheet's own small warning line, as a failed check says it failed. */
 function RolledBack({ note }: { note: NonNullable<UpdateReport["rolledBack"]> }) {
   const name = (version: string | undefined, sha: string) => version || sha.slice(0, 7);
@@ -695,7 +695,7 @@ function RolledBack({ note }: { note: NonNullable<UpdateReport["rolledBack"]> })
         The update to {name(note.fromVersion, note.from)} did not start.
       </span>
       <span className="t-meta text-ink-2">
-        NextTex went back to {name(note.toVersion, note.to)}, the version it was running
+        ResearchTex went back to {name(note.toVersion, note.to)}, the version it was running
         before. Nothing you wrote is affected.
       </span>
     </div>

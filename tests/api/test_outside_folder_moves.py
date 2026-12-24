@@ -1,4 +1,4 @@
-"""A folder moved, removed or copied in outside NextTex reaches the manifest.
+"""A folder moved, removed or copied in outside ResearchTex reaches the manifest.
 
 The watcher reports a folder that is renamed, or removed with its whole
 contents, as the folder alone, with no word about the files inside it, and

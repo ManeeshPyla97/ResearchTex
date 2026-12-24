@@ -1,6 +1,6 @@
 """Which writing agent this instance uses, if any.
 
-NextTex is a LaTeX editor first.  The agent is the reason many people will
+ResearchTex is a LaTeX editor first.  The agent is the reason many people will
 want it, and it is still not the reason the app exists: the editor, the
 preview, the version history, the trash, the reference tools and the git
 panel all work with no model behind them at all, and a writer who does not
@@ -128,7 +128,7 @@ class NoAgent:
         await self._queue().put({
             "type": "error",
             "message": (
-                "This NextTex is set up without a writing agent. "
+                "This ResearchTex is set up without a writing agent. "
                 "Everything else works; choose a provider in Settings to "
                 "turn one on."
             ),

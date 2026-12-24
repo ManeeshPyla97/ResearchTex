@@ -332,7 +332,7 @@ test("a preview file the project tracks by mistake says so, and leaves on one pr
   const row = tab.locator('[data-testid="git-change"][data-path=".nexttex-preview-main.tex"]');
   await pastTheOffer(tab, row);
   await expect(row.getByTestId("git-preview-tracked"))
-    .toContainText("NextTex's own preview file, tracked by mistake", { timeout: 20_000 });
+    .toContainText("ResearchTex's own preview file, tracked by mistake", { timeout: 20_000 });
   await row.getByTestId("git-untrack").click();
   await expect(row.getByTestId("git-preview-tracked")).toHaveCount(0, { timeout: 20_000 });
   const tracked = execFileSync("git", ["ls-files"], { cwd: root }).toString();

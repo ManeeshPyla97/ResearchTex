@@ -69,3 +69,116 @@ def test_figures_is_there_before_a_script_runs(tmp_path):
     result = run(root, tmp_path, "plain.py")
     assert result["ok"], result
     assert (root / "figures" / "square.pdf").is_file()
+
+
+def script(root: Path, name: str, body: str) -> None:
+    (root / "scripts" / name).write_text(body, encoding="utf-8")
+
+
+@needs_matplotlib
+def test_a_journal_preset_sets_the_width_it_prints_at(tmp_path):
+    root = project(tmp_path)
+    script(
+        root,
+        "preset.py",
+        "import figure\n"
+        "fig, ax = figure.figure('column', preset='acs')\n"
+        "print('W', fig.get_size_inches()[0])\n"
+        "fig2, ax2 = figure.figure('page', preset='nature')\n"
+        "print('W', fig2.get_size_inches()[0])\n",
+    )
+    result = run(root, tmp_path, "preset.py")
+    assert result["ok"], result
+    assert result["out"].split() == ["W", "3.25", "W", "7.2"]
+
+
+@needs_matplotlib
+def test_an_unknown_preset_names_the_ones_that_exist(tmp_path):
+    root = project(tmp_path)
+    script(root, "bad.py", "import figure\nfigure.figure(preset='nope')\n")
+    result = run(root, tmp_path, "bad.py")
+    assert not result["ok"]
+    assert "unknown journal preset 'nope'" in result["err"]
+    assert "acs" in result["err"]
+
+
+@needs_matplotlib
+def test_save_writes_every_format_asked_for_at_the_dpi_asked_for(tmp_path):
+    root = project(tmp_path)
+    script(
+        root,
+        "both.py",
+        "import figure\n"
+        "fig, ax = figure.figure('column', preset='acs')\n"
+        "ax.plot([0, 1], [0, 1])\n"
+        "print(*figure.save(fig, 'both', formats=('pdf', 'png', 'svg'), dpi=300))\n",
+    )
+    result = run(root, tmp_path, "both.py")
+    assert result["ok"], result
+    assert result["out"].split() == [
+        "figures/both.pdf", "figures/both.png", "figures/both.svg",
+    ]
+    from PIL import Image
+
+    with Image.open(root / "figures" / "both.png") as png:
+        assert png.size[0] == round(3.25 * 300)
+        assert round(png.info["dpi"][0]) == 300
+    assert (root / "figures" / "both.pdf").read_bytes().startswith(b"%PDF")
+    assert b"<svg" in (root / "figures" / "both.svg").read_bytes()
+
+
+@needs_matplotlib
+def test_a_name_with_an_extension_still_means_that_one_format(tmp_path):
+    root = project(tmp_path)
+    script(
+        root,
+        "one.py",
+        "import figure\n"
+        "fig, ax = figure.figure()\n"
+        "print(figure.save(fig, 'one.tiff'))\n",
+    )
+    result = run(root, tmp_path, "one.py")
+    assert result["ok"], result
+    assert result["out"].split() == ["figures/one.tiff"]
+    assert (root / "figures" / "one.tiff").is_file()
+
+
+@needs_matplotlib
+def test_a_named_palette_replaces_the_colour_cycle(tmp_path):
+    root = project(tmp_path)
+    script(
+        root,
+        "pal.py",
+        "import figure\n"
+        "from matplotlib import rcParams\n"
+        "print(len(figure.palette('vivid')))\n"
+        "figure.use_palette('vivid')\n"
+        "fig, ax = figure.figure()\n"
+        "line, = ax.plot([0, 1])\n"
+        "print(line.get_color())\n"
+        "print(sorted(figure.PALETTES))\n",
+    )
+    result = run(root, tmp_path, "pal.py")
+    assert result["ok"], result
+    lines = result["out"].splitlines()
+    assert lines[0] == "8"
+    assert lines[1].lower() == "#4f46e5"
+    assert "okabe_ito" in lines[2] and "vivid" in lines[2] and "olive" in lines[2]
+
+
+@needs_matplotlib
+def test_panel_letters_are_bold_and_in_order(tmp_path):
+    root = project(tmp_path)
+    script(
+        root,
+        "panels.py",
+        "import figure\n"
+        "fig, axes = figure.figure('page', ncols=3)\n"
+        "figure.panel_labels(axes)\n"
+        "for ax in axes:\n"
+        "    t = ax.texts[0]\n"
+        "    print(t.get_text(), t.get_fontweight())\n",
+    )
+    result = run(root, tmp_path, "panels.py")
+    assert result["ok"], result
+    assert result["out"].split() == ["a", "bold", "b", "bold", "c", "bold"]

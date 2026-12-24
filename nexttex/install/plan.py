@@ -157,7 +157,7 @@ def build_plan(
         tex_options = [o for o in tex_options if o.value != "miktex"]
     tex = Item(
         "tex", "TeX",
-        "Nothing here can typeset. NextTex will start, and every build will\n"
+        "Nothing here can typeset. ResearchTex will start, and every build will\n"
         "fail, until there is a TeX.",
         tex_options, default_of("tex"),
     )
@@ -192,7 +192,7 @@ def build_plan(
     )
     agent = Item(
         "agent", "Writing agent",
-        "NextTex works fully without one. Whatever is chosen here, the app "
+        "ResearchTex works fully without one. Whatever is chosen here, the app "
         "asks again on its first screen and that answer is the one that "
         "counts; this only decides what gets installed now.",
         [
@@ -245,7 +245,7 @@ def build_plan(
     service = Item(
         "service", "At login",
         "",
-        [Option("yes", "start NextTex now, and on every login"),
+        [Option("yes", "start ResearchTex now, and on every login"),
          Option("no", "do not; start it yourself when you want it")],
         default_of("service"),
     )
@@ -260,7 +260,7 @@ def build_plan(
     shortcut = Item(
         "shortcut", "Desktop",
         "",
-        [Option("yes", "put a NextTex shortcut on the desktop"),
+        [Option("yes", "put a ResearchTex shortcut on the desktop"),
          Option("no", "do not; open it from its address instead")],
         default_of("shortcut"),
     )

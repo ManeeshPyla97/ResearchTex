@@ -3,7 +3,7 @@ import { Field, Pressable } from "../ui/controls";
 import { ChevronUpIcon, FolderIcon } from "../ui/icons";
 import api, { type Listing } from "../api";
 
-/** Walking the folders of the machine running NextTex.
+/** Walking the folders of the machine running ResearchTex.
  *
  *  The path box, the row that goes up, and the folders under the one
  *  being looked at: the part of the papers chooser that was about folders
@@ -98,7 +98,7 @@ export default function FolderBrowser({
         <Field
           value={typed}
           spellCheck={false}
-          aria-label="A folder on the machine running NextTex"
+          aria-label="A folder on the machine running ResearchTex"
           data-testid={pathTestId}
           frameClassName={`w-full${problem ? " ring-1 ring-error" : ""}`}
           className="nx-field-mono"

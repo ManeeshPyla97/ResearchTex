@@ -14,7 +14,7 @@ says what happened for the update sheet to show, and the process exits for
 the supervisor to start the old code.
 
 Standard library only, and imported by `server/run.py` before anything
-else of NextTex's: a new version that cannot import its own modules is the
+else of ResearchTex's: a new version that cannot import its own modules is the
 one this is for.
 """
 

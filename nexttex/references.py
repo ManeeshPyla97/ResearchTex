@@ -90,7 +90,7 @@ def set_contact(address: str) -> None:
     global _CONTACT
     _CONTACT = address.strip()
     for name in ("verify_bib", "lit_search", "bib_from_doi"):
-        # Under NextTex's name, and under the plain one a script that
+        # Under ResearchTex's name, and under the plain one a script that
         # imports another loads it by, which can come first.
         for key in (f"nexttex._vendor_{name}", name):
             module = sys.modules.get(key)

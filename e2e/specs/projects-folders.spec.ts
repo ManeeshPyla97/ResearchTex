@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "../fixtures";
 import { seedProject } from "../server";
 
-// A NextTex of its own: this spec counts the projects screen's rows and
+// A ResearchTex of its own: this spec counts the projects screen's rows and
 // keeps folders and open ones, which a shared server would mix with others.
 test.use({ ownServer: true });
 
 /** Folders on the projects screen, in the list.
  *
- *  A folder is NextTex's own grouping, drawn as a line on the ground with
+ *  A folder is ResearchTex's own grouping, drawn as a line on the ground with
  *  its projects indented under it. A project goes in from its menu, Move
  *  to a folder, or by dragging it onto the line; nothing on disk moves.
  *  The direction page's section "Folders and tiles on the projects

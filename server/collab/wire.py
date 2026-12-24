@@ -1,4 +1,4 @@
-"""What two NextTex installs say to each other.
+"""What two ResearchTex installs say to each other.
 
 A frame is a one-byte kind, a four-byte header length, a four-byte payload
 length, a JSON header, and an optional binary payload.  Small and boring on

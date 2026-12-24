@@ -10,7 +10,7 @@ other.
 
 A venue's template also names its class, the publisher's page, and the
 TeX Live packages its first build needs, each with one file of its that
-says whether it is here.  NextTex ships only its own skeleton; the class
+says whether it is here.  ResearchTex ships only its own skeleton; the class
 comes from TeX Live, which is how a template whose licence allows it is
 passed on without copying it.  `catalogue.toml` beside the templates
 lists the guides: venues whose files carry no licence that lets anyone
@@ -149,7 +149,7 @@ def files(name: str, root: Path = ROOT) -> list[Path]:
 
 @functools.lru_cache(maxsize=None)
 def guides(root: Path = ROOT) -> tuple[Guide, ...]:
-    """The venues NextTex cannot ship, from `catalogue.toml`."""
+    """The venues ResearchTex cannot ship, from `catalogue.toml`."""
     path = root / CATALOGUE
     if not path.is_file():
         return ()

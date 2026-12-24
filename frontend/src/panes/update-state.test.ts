@@ -22,7 +22,7 @@ describe("what the band's update control says", () => {
   it("and is at rest after a check that reached the repository and found nothing", () => {
     expect(stateOf(report({}) as never, null, true)).toBe("resting");
   });
-  it("is waiting when a reachable check finds an update that changes NextTex", () => {
+  it("is waiting when a reachable check finds an update that changes ResearchTex", () => {
     expect(stateOf(report({ behind: 3, changing: 2, can_update: true }) as never, null)).toBe("waiting");
   });
 });

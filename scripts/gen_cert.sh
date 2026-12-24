@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make the certificate NextTex serves over TLS.
+# Make the certificate ResearchTex serves over TLS.
 #
 # POSIX sh, like the other scripts the installer runs: Alpine has no bash.
 #

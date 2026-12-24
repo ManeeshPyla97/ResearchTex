@@ -1,4 +1,4 @@
-"""The version of NextTex, and the commit it is running from.
+"""The version of ResearchTex, and the commit it is running from.
 
 The number below is the whole of the version system's storage: one line,
 the first assignment in the file, so `grep ^VERSION nexttex/version.py` and
@@ -60,7 +60,7 @@ def describe(root: "Path | None" = None) -> list[str]:
         built = stamp.read_text(encoding="utf-8").strip()
     except OSError:
         built = "unknown (built here, or before this was recorded)"
-    lines = [f"NextTex   {VERSION}", f"code      {head}", f"interface {built}"]
+    lines = [f"ResearchTex   {VERSION}", f"code      {head}", f"interface {built}"]
     if head != built and not built.startswith("unknown"):
         lines.append("")
         lines.append("These differ: the interface does not belong to this commit.")

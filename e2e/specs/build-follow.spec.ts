@@ -16,7 +16,7 @@ import type { Page } from "@playwright/test";
  *  the keystroke. The writer was left at the front of the thesis.
  *
  *  The preamble counts to twelve million so that a build of the whole
- *  takes long enough for NextTex to build one chapter at a time.
+ *  takes long enough for ResearchTex to build one chapter at a time.
  */
 
 const VOCAB = ("analysis method results sample measure parameter model theory data curve signal noise value "

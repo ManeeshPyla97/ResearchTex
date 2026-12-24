@@ -83,11 +83,11 @@ if ($errors) {{ $errors | ForEach-Object {{ Write-Host $_ }}; exit 1 }}
 
 def test_a_typed_tilde_becomes_the_home_directory():
     """PowerShell expands ~ only for its own providers, never in a string
-    that came from Read-Host -- so "~\\code\\NextTex" would otherwise become
+    that came from Read-Host -- so "~\\code\\ResearchTex" would otherwise become
     a directory actually called "~"."""
     out = pwsh(with_functions_of("install.ps1", r"""
 Write-Output (Resolve-Target '~')
-Write-Output (Resolve-Target '~/code/NextTex')
+Write-Output (Resolve-Target '~/code/ResearchTex')
 Write-Output (Resolve-Target '~\')
 """))
     lines = [line for line in out.splitlines() if line.strip()]

@@ -63,7 +63,7 @@ export default function PageWindow({ request }: { request: PageWindowRequest }) 
           },
         });
         connect(request.projectId);
-        document.title = `${showing.split("/").pop() || project.name} · NextTex`;
+        document.title = `${showing.split("/").pop() || project.name} · ResearchTex`;
         setState("open");
         // A page that has never been built in this session is built now,
         // so the window does not open on the absence of one.

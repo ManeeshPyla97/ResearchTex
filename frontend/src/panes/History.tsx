@@ -24,7 +24,7 @@ import { sizeOf } from "../size";
  */
 export function who(version: Version, me: string): string {
   const mine = !version.peer || version.peer === me;
-  // A change somebody made to the file on disk, outside NextTex: another
+  // A change somebody made to the file on disk, outside ResearchTex: another
   // editor, a pull, another agent. Nobody here typed it, so it is the
   // disk's, and whose disk when it was a collaborator's.
   if (version.by === "outside") {

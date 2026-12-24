@@ -1,9 +1,9 @@
 """Pages the agent publishes, kept with the project's state and served by
-NextTex.
+ResearchTex.
 
 The writer asked on 23 October 2026 for the agent to publish a page, a
 table to send a co-author or a summary to read on a phone. A Claude Code
-session outside NextTex has a tool for that; the SDK session NextTex runs
+session outside ResearchTex has a tool for that; the SDK session ResearchTex runs
 does not, and claude.ai has no public way in. So a page is an HTML file
 here, under the project's state folder rather than the writing, so it
 travels with neither the manuscript nor its git history, and the server
@@ -11,14 +11,14 @@ serves it behind its own sign-in.
 
 A page is the model's HTML, and the model reads files other people wrote,
 so it is served as a stranger's page would be: in a sandbox with an opaque
-origin, so its scripts cannot read NextTex's cookie or call its API, and
+origin, so its scripts cannot read ResearchTex's cookie or call its API, and
 with nothing allowed to load from anywhere but itself and Google's fonts.
 
 An origin of its own is also an origin with no storage: `localStorage`
 throws in it, so a tracker's ticked boxes were gone on every reload, which
 the writer reported on 1 November 2026. So a page's storage is kept here,
 beside the page, under `pages/.state/`: serving a page puts its stored
-keys into a `localStorage` of NextTex's own at the top of the page, and
+keys into a `localStorage` of ResearchTex's own at the top of the page, and
 every change the page makes is posted back through the one address its
 policy lets it reach, with a key of the page's own in place of the cookie
 it cannot have. What a reader ticks is there on the next load, from any
@@ -59,7 +59,7 @@ def policy(origin: str, state_url: str | None = None) -> str:
     address, the page's own storage route, it may post to.
 
     `sandbox` without `allow-same-origin` gives the page an origin of its
-    own, which is what keeps it from NextTex. The KaTeX folder is named by
+    own, which is what keeps it from ResearchTex. The KaTeX folder is named by
     its full address because a source with a path needs its origin, and
     because `'self'` would let a page load any of the interface's scripts.
     The storage route is named the same way, and without one, as the
@@ -81,7 +81,7 @@ def policy(origin: str, state_url: str | None = None) -> str:
     )
 
 
-#: Where a page is told the theme the writer's NextTex is in.
+#: Where a page is told the theme the writer's ResearchTex is in.
 _HTML_TAG = re.compile(rb"<html\b[^>]*>", re.IGNORECASE)
 _DOCTYPE = re.compile(rb"<!doctype[^>]*>", re.IGNORECASE)
 _HAS_THEME = re.compile(rb"\bdata-theme\s*=", re.IGNORECASE)
@@ -89,9 +89,9 @@ _HAS_THEME = re.compile(rb"\bdata-theme\s*=", re.IGNORECASE)
 
 def themed(body: bytes, theme: str) -> bytes:
     """A page with `data-theme` on its root, so it can follow the theme of
-    the NextTex that opened it: the writer asked on 24 October 2026 for a
-    page opened from a dark NextTex to be dark. A page's sandbox cannot
-    read NextTex's own setting, so Open says it in the address and this
+    the ResearchTex that opened it: the writer asked on 24 October 2026 for a
+    page opened from a dark ResearchTex to be dark. A page's sandbox cannot
+    read ResearchTex's own setting, so Open says it in the address and this
     writes it where a page's styles can see it. A page that set its own
     theme keeps it, and an unknown theme changes nothing."""
     if theme not in ("light", "dark"):

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Update NextTex on Windows: pull, reinstall dependencies, rebuild, restart.
+  Update ResearchTex on Windows: pull, reinstall dependencies, rebuild, restart.
 
 .DESCRIPTION
   Every step here can fail, and the one that used to fail silently is the

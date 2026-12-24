@@ -214,7 +214,7 @@ async def _sync(value):
 def test_the_compile_tool_asks_for_a_clean_build_and_says_when_one_recovered(tmp_path):
     """An agent that meets a damaged `.aux` used to try to delete it, and
     Claude Code refuses a write to a file named `aux`; `clean` asks
-    NextTex to do it.  A build that recovered on its own says so, so the
+    ResearchTex to do it.  A build that recovered on its own says so, so the
     agent does not look for the fault in the writer's source."""
     import asyncio
 
@@ -247,7 +247,7 @@ def test_the_compile_tool_asks_for_a_clean_build_and_says_when_one_recovered(tmp
 
 def test_the_agent_is_told_never_to_run_the_engine_itself():
     """The reporting agent ran `bibtex main` in build/ by hand beside the
-    builds NextTex was running."""
+    builds ResearchTex was running."""
     from nexttex.agent import SYSTEM_PROMPT
 
     assert "Never run pdflatex" in SYSTEM_PROMPT

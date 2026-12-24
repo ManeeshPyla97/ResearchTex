@@ -2,7 +2,7 @@
 
 A shared project's record of a deleted file is a tombstone. It is what
 tells a member who was away that the file went, so that their copy goes
-too; without it, their NextTex finds a file with no record and adopts it
+too; without it, their ResearchTex finds a file with no record and adopts it
 again. The NexusQC paper carried 2713 of them for 51 files on disk and
 NX-TeraChem 2869 for 188, and every join sent them all.
 

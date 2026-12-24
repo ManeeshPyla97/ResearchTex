@@ -7,7 +7,7 @@ import { test, expect, openFolders } from "../fixtures";
  *
  *  pdf.js 6 decodes CCITT and JBIG2 images with one WebAssembly module and
  *  JPEG 2000 with another, and finds both through `getDocument`'s
- *  `wasmUrl`. NextTex passed none and shipped neither, so a scanned book,
+ *  `wasmUrl`. ResearchTex passed none and shipped neither, so a scanned book,
  *  one CCITT image a page, opened as blank pages and a journal's JPEG 2000
  *  figures went missing, with only a warning in the console.
  *

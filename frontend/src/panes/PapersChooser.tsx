@@ -94,7 +94,7 @@ export default function PapersChooser({
       <div className="pt-2">
         {!haveReader ? (
           <p className="t-meta text-warn">
-            NextTex needs pdftotext to read a PDF. It comes with poppler-utils.
+            ResearchTex needs pdftotext to read a PDF. It comes with poppler-utils.
           </p>
         ) : (
           <>
@@ -109,7 +109,7 @@ export default function PapersChooser({
                 : ""}
             </p>
             <p className="t-micro mt-1 text-ink-3">
-              The folder has to be on the machine running NextTex.
+              The folder has to be on the machine running ResearchTex.
             </p>
           </>
         )}

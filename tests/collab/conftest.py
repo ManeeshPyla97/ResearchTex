@@ -138,7 +138,7 @@ class Peer:
         if previous is not None and not self.history.versions(relative):
             self.history.record(
                 relative, previous, by="you", op="create",
-                why="as it was when NextTex first saw it",
+                why="as it was when ResearchTex first saw it",
             )
         shared = self.network.share.shared
         self.history.record(

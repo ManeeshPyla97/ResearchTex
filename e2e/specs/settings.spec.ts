@@ -61,7 +61,7 @@ test("the group is remembered, and This project is absent on the projects screen
   // On the projects screen there is no project to keep anything with, so
   // the group is not offered and the sheet lands on How it looks.
   await tab.getByTestId("switch-project").click();
-  await expect(tab.getByRole("heading", { name: "NextTex" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "ResearchTex" })).toBeVisible();
   sheet = await open(tab);
   await expect(sheet.getByRole("tab", { name: /This project/ })).toHaveCount(0);
   await expect(sheet.getByRole("tab", { name: /How it looks/ })).toHaveAttribute("aria-selected", "true");
@@ -100,4 +100,19 @@ test("the rows say what they hold: a title, a subtitle where it earns its place,
   expect(control.x + control.width).toBeGreaterThan(rowBox.x + rowBox.width - 4);
   // Rows are 46 px or taller, as the page draws them.
   expect(rowBox.height).toBeGreaterThanOrEqual(46);
+});
+
+test("the Colour row turns the vivid accent on and off, and the choice is kept", async ({ tab }) => {
+  const sheet = await open(tab);
+  const root = tab.locator("html");
+  await expect(root).toHaveAttribute("data-accent", "classic");
+  await sheet.getByTestId("accent-vivid").click();
+  await expect(root).toHaveAttribute("data-accent", "vivid");
+  await tab.reload();
+  await expect(root).toHaveAttribute("data-accent", "vivid");
+  const again = await open(tab);
+  await again.getByTestId("accent-olive").click();
+  await expect(root).toHaveAttribute("data-accent", "olive");
+  await again.getByTestId("accent-classic").click();
+  await expect(root).toHaveAttribute("data-accent", "classic");
 });

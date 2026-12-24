@@ -202,7 +202,7 @@ export default function PapersPanel({
 
   const running = progress && !["done", "stopped", "failed"].includes(progress.phase);
   const nothing = !count && !failures.length && !progress && !results;
-  // The bibliography has entries NextTex did not put there and nothing
+  // The bibliography has entries ResearchTex did not put there and nothing
   // is being searched or read: say what the file holds rather than
   // "nothing yet", which would be untrue of it.
   const settled = nothing && entries > 0;
@@ -378,7 +378,7 @@ export default function PapersPanel({
                 ? `${lastRun.duplicate} ${lastRun.duplicate === 1 ? "was" : "were"} already in the bibliography. `
                 : ""}
               {failures.length
-                ? `${failures.length} ${failures.length === 1 ? "PDF carries" : "PDFs carry"} no DOI NextTex could find:`
+                ? `${failures.length} ${failures.length === 1 ? "PDF carries" : "PDFs carry"} no DOI ResearchTex could find:`
                 : ""}
             </p>
           </>
@@ -553,7 +553,7 @@ export default function PapersPanel({
             }
           >
             Nothing in the bibliography yet. Search by title or author, paste a DOI from a
-            paper&rsquo;s page, or read a folder of PDFs and let NextTex find their records.
+            paper&rsquo;s page, or read a folder of PDFs and let ResearchTex find their records.
           </Empty>
         ) : null}
       </div>

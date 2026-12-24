@@ -1,4 +1,4 @@
-"""Start NextTex, on one address or two.
+"""Start ResearchTex, on one address or two.
 
 uvicorn binds a single socket per server object, so "reachable at localhost
 *and* over Tailscale" means two servers sharing one event loop.  They serve
@@ -19,7 +19,7 @@ import time
 
 _RAN_AT = time.monotonic()
 
-# Second, before anything of NextTex's is imported: whether this is a new
+# Second, before anything of ResearchTex's is imported: whether this is a new
 # version that keeps failing to start after an update, and if so going back
 # to the one it left. A new version that cannot import its own modules is
 # the case this is for, so it runs ahead of them. See `server/comeback.py`.
@@ -192,7 +192,7 @@ def in_use(host: str, port: int) -> bool:
 
 def _log_warnings_to_stderr() -> None:
     # uvicorn is kept quiet -- an access log line per keystroke is noise --
-    # but that left NextTex's own warnings with nowhere to go, and the app
+    # but that left ResearchTex's own warnings with nowhere to go, and the app
     # was silent through failures the writer could see on screen: a wedged
     # agent turn, a build task that died, a subscriber dropped.  Warnings
     # and worse now carry a timestamp and the name of what went wrong.
@@ -221,7 +221,7 @@ async def serve(settings: Settings) -> None:
     # keys its buckets on exactly that: a guesser could reset their own
     # doubling delay on every attempt by inventing a header.  auth.py says
     # in its own comment that the address is the socket's; this is what
-    # makes that true.  NextTex has no proxy in front of it by design, so
+    # makes that true.  ResearchTex has no proxy in front of it by design, so
     # there is nothing to lose by refusing the header outright.
         config = uvicorn.Config(
             "server.main:app", host="127.0.0.1", port=settings.port,
@@ -256,7 +256,7 @@ async def serve(settings: Settings) -> None:
               file=sys.stderr)
         raise SystemExit(2)
 
-    print("\nNextTex")
+    print("\nResearchTex")
     for line in banner(urls, settings.token, sys.stdout.isatty()):
         print(line)
     print()
@@ -375,7 +375,7 @@ def _set_password(settings: Settings) -> None:
     # A running server read its settings at startup and is still checking
     # against the old password.  Saying so here is the difference between a
     # recovery path that works and one that looks like it did nothing.
-    print("Restart NextTex for it to take effect.")
+    print("Restart ResearchTex for it to take effect.")
 
 
 def _open_when_up(port: int, url: str, timeout: float = 30.0) -> None:
@@ -478,12 +478,12 @@ def _hear_windows() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run NextTex.")
+    parser = argparse.ArgumentParser(description="Run ResearchTex.")
     parser.add_argument("--port", type=int, help="override the configured port")
     parser.add_argument("--print-url", action="store_true",
                         help="print the sign-in URL and exit")
     parser.add_argument("--open", action="store_true",
-                        help="open NextTex in a browser, starting it first "
+                        help="open ResearchTex in a browser, starting it first "
                              "if it is not already running")
     parser.add_argument("--version", action="store_true",
                         help="print the version and the commit this install is on, "
@@ -593,7 +593,7 @@ def main() -> None:
     ]):
         if in_use(host, settings.port):
             print(f"Port {settings.port} is already in use on {host}. "
-                  f"Stop the other NextTex, or set a different port.",
+                  f"Stop the other ResearchTex, or set a different port.",
                   file=sys.stderr)
             raise SystemExit(1)
     CLOCK.mark("the port")

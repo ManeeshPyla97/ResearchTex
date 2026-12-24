@@ -133,8 +133,8 @@ def svg() -> str:
     (x0, y0), (x1, y1) = slash_points()
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '
-        f'viewBox="0 0 32 32" role="img" aria-label="NextTex">'
-        f"<title>NextTex</title>"
+        f'viewBox="0 0 32 32" role="img" aria-label="ResearchTex">'
+        f"<title>ResearchTex</title>"
         f'<rect width="32" height="32" rx="{TILE_RADIUS:g}" fill="{GROUND}"/>'
         f'<rect x="{PAGE_X:g}" y="{PAGE_Y:g}" width="{PAGE_W:g}" '
         f'height="{PAGE_H:g}" rx="{PAGE_RADIUS:g}" fill="none" '
@@ -156,7 +156,7 @@ def data_uri(markup: str) -> str:
     only pairing that needs no escaping of either.
     """
     one_line = markup.replace('width="96" height="96" ', "")
-    one_line = one_line.replace("<title>NextTex</title>", "")
+    one_line = one_line.replace("<title>ResearchTex</title>", "")
     return one_line.replace("%", "%25").replace("#", "%23")
 
 

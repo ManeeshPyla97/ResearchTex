@@ -268,7 +268,7 @@ export default function ContextPanel({
           })}
           {/* Last, because a prompt is the one thing here the writer
               types rather than uploads: `/review friendly` in the composer
-              is this list. A built-in lives inside NextTex; copying it
+              is this list. A built-in lives inside ResearchTex; copying it
               puts `prompts/<name>.md` in the project, where the group can
               edit it and version control can carry it, and the copy is
               the one used. */}

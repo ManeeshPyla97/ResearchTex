@@ -3,7 +3,7 @@
 Compression per request is the obvious move and the wrong one here.  On the
 real bundle, Starlette's GZipMiddleware at its default level costs about
 38 ms of CPU before the first byte moves; measured over loopback that took
-the file from 1.9 ms to 40 ms.  Somebody running NextTex on the machine
+the file from 1.9 ms to 40 ms.  Somebody running ResearchTex on the machine
 they are sitting at -- which is most people -- would have paid twenty times
 the latency to save bytes their link never had trouble with.
 

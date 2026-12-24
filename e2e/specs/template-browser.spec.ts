@@ -10,7 +10,7 @@ import { ROOT, seedProject, startServer } from "../server";
  *
  *  The chosen template is one block with Change at its end; Change turns
  *  the sheet into a field over kind chips over a list grouped by kind,
- *  with guides for the venues NextTex cannot ship.  A choice is one
+ *  with guides for the venues ResearchTex cannot ship.  A choice is one
  *  press and goes back to the form; a template whose class this TeX
  *  lacks says so, and Create installs it first.
  */
@@ -194,7 +194,7 @@ base("the empty page's template installs what this TeX lacks for it", async ({ p
 
 base("a project whose main file is empty opens, and the page says why it is blank", async ({ page }) => {
   // The compile route answered such a project 500, and the page was left on
-  // "NextTex is not answering" over a chunk it could not load.
+  // "ResearchTex is not answering" over a chunk it could not load.
   const app = await startServer({});
   try {
     const project = await seedProject(app, `bare-${Date.now()}`);

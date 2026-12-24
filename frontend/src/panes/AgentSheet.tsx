@@ -11,7 +11,7 @@ import { ExternalLink, Field, Heading, Pressable } from "../ui/controls";
  *  Reached from the app bar's agent control on the projects screen, from
  *  the settings sheet's "Writing agent" row and from the Claude column's
  *  header inside a project, and opened over the empty list at first boot,
- *  where it used to be a screen of its own with no way off it.  NextTex is
+ *  where it used to be a screen of its own with no way off it.  ResearchTex is
  *  a LaTeX editor before it is an AI tool: the editor, the preview, the
  *  version history, the trash, the reference tools and the git panel all
  *  work with no model behind them, so the third choice is as plain as the
@@ -35,7 +35,7 @@ const TITLES: Record<Choice, string> = {
 };
 
 const EXPLAINED: Record<Choice, string> = {
-  claude: "Sign in to a Claude account. Runs through the Claude CLI on this machine; NextTex never sees your credentials.",
+  claude: "Sign in to a Claude account. Runs through the Claude CLI on this machine; ResearchTex never sees your credentials.",
   openai: "Paste an OpenAI API key, kept in this machine's config file and readable only by you. A local server such as Ollama needs its address and the model's name instead.",
   none: "The editor, the live preview, version history, the trash, citations by DOI and the git panel all work exactly the same.",
 };
@@ -138,7 +138,7 @@ export default function AgentSheet({
       <Heading level={2} display id="agent-heading">What writes with you</Heading>
       <p className="t-meta mt-1 text-ink-2">
         One choice for this install, changed here or from inside any project.
-        NextTex is a LaTeX editor first: everything but the Claude column
+        ResearchTex is a LaTeX editor first: everything but the Claude column
         works the same whichever you pick.
       </p>
 
@@ -463,7 +463,7 @@ function ClaudeSetup({
           </Button>
           <span className="t-micro text-ink-3">
             The Claude CLI is not on this machine yet, because you chose no
-            agent when NextTex was installed. This is the same thing the
+            agent when ResearchTex was installed. This is the same thing the
             installer would have done.
           </span>
         </div>

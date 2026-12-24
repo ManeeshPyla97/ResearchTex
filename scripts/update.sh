@@ -1,5 +1,5 @@
 #!/bin/sh
-# Update NextTex to the latest release, keeping everything you have made.
+# Update ResearchTex to the latest release, keeping everything you have made.
 #
 # Your projects are never inside this directory: the registry holds paths,
 # and the files stay where you put them.  What this touches is the code, the

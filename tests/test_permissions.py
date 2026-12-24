@@ -1060,7 +1060,7 @@ def test_installing_a_package_keeps_the_sentence_that_matters(tmp_path):
     `install_package` reaches the network too, so it is held back for the
     same reason, but its consequence is not the reason restated: it says
     this downloads and runs installation code from PyPI, into the
-    environment NextTex itself runs in. That is the most important sentence
+    environment ResearchTex itself runs in. That is the most important sentence
     on the most dangerous card of the set, and a rule that blanked every
     network card's consequence would have dropped it.
     """

@@ -1,7 +1,7 @@
 r"""A typeset PDF of what changed since a commit, by latexdiff.
 
 A revised paper goes back to a journal with a PDF that marks what changed
-since the submitted version. NextTex showed patches in the History and
+since the submitted version. ResearchTex showed patches in the History and
 Git drawers and never a typeset document with the changes marked, and
 nothing ran `latexdiff` (Q-048). This does, when it is installed: the
 document as it was at a commit, exported from git into a scratch folder,

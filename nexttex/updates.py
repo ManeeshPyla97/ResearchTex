@@ -1,6 +1,6 @@
 """Is this install behind the repository it came from, and does it matter?
 
-NextTex is always a git checkout, and there is no package and no release
+ResearchTex is always a git checkout, and there is no package and no release
 artefact to download, so "is there an update" is a question about `git`.
 The version number in `nexttex/version.py` names what an update would move
 to, and is read off the upstream commit for the footer to say so; it does
@@ -42,7 +42,7 @@ CURRENT_SECONDS = 10 * 60
 INTERFACE_PREFIXES = ("frontend/",)
 NOT_THE_PROGRAM = (
     "docs/", "README.md", "LICENSE", "tests/", "e2e/", "bench/", "examples/",
-    # What the agent that develops NextTex reads, not what a writer runs.
+    # What the agent that develops ResearchTex reads, not what a writer runs.
     "CLAUDE.md", ".claude/",
     # Working state: what is in hand, what comes next, and a review's
     # findings while they wait for a fix plan.  Struck and added to beside
@@ -157,7 +157,7 @@ def classify(paths: list[str]) -> tuple[str, bool]:
 
 #: Where the checkout came from, for anything that has to name it when the
 #: remote cannot say: a clone whose origin is a local path, or a tarball.
-CANONICAL_SLUG = "dakshitha-a/NextTex"
+CANONICAL_SLUG = "ManeeshPyla97/ResearchTex"
 
 
 def repository_slug(root: Path) -> str:
@@ -321,7 +321,7 @@ def update_running(state: Path, windows: bool = os.name == "nt") -> int | None:
 
 
 def supervised() -> bool:
-    """Whether something will start NextTex again if it stops on purpose.
+    """Whether something will start ResearchTex again if it stops on purpose.
 
     systemd sets `INVOCATION_ID` for every service it runs and launchd sets
     `XPC_SERVICE_NAME`; both are configured to restart on a non-zero exit.
@@ -340,7 +340,7 @@ def supervised() -> bool:
 
 def windows_restart_argv(pid: int, root: Path, instance: str, python: str,
                          state: Path) -> list:
-    """A PowerShell that waits for this process to end and starts NextTex
+    """A PowerShell that waits for this process to end and starts ResearchTex
     the way it was started.
 
     Started outside the task's job, which is the part that took the install

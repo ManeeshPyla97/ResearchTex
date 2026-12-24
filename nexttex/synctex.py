@@ -114,7 +114,7 @@ def _normalise(raw: str, project_root: Path, base: Path | None = None) -> Path:
     """
     path = Path(raw)
     # A relative path belongs to the project, not to whatever directory the
-    # server happens to be running in -- which under systemd is the NextTex
+    # server happens to be running in -- which under systemd is the ResearchTex
     # source tree, so resolving it there would produce a path outside the
     # project and the click would silently do nothing.
     if not path.is_absolute():
@@ -153,7 +153,7 @@ def shadow_shift(shadow: Path, main: Path) -> int | None:
     Returns the 1-based line of the inserted directive, or None when nothing
     was inserted, decided by comparing the two files rather than by
     remembering what the last build did: the shadow stays on disk after a
-    later full build, and a build made outside NextTex never wrote one.
+    later full build, and a build made outside ResearchTex never wrote one.
     """
     try:
         ours = shadow.read_text(encoding="utf-8", errors="replace").split("\n")

@@ -1,4 +1,4 @@
-"""An edit made outside NextTex while the server is running reaches the preview.
+"""An edit made outside ResearchTex while the server is running reaches the preview.
 
 The watcher folded a `git pull` or another editor's save into the shared
 document, so the editor showed it, but a build was scheduled only when

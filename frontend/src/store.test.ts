@@ -314,7 +314,7 @@ describe("what the interface is told about collaboration", () => {
 describe("a notice reaches the panel and keeps its tone", () => {
   test("a notice event becomes a plain item", () => {
     set({ chat: [] });
-    __receive({ type: "notice", message: "NextTex waited 10 minutes and said no." });
+    __receive({ type: "notice", message: "ResearchTex waited 10 minutes and said no." });
     const [only] = get().chat;
     expect(only.kind).toBe("notice");
     expect(only).toMatchObject({ tone: "plain" });
@@ -343,7 +343,7 @@ describe("a notice reaches the panel and keeps its tone", () => {
 
   test("a reload while an answer streams keeps what was said and carries on", () => {
     // The page came back from a transcript that had the question and not
-    // the answer, and said "interrupted when NextTex restarted" over a turn
+    // the answer, and said "interrupted when ResearchTex restarted" over a turn
     // that was still running. The server now reads back what has been
     // said, marked live, and says whether a turn runs.
     replayTranscript(
@@ -376,7 +376,7 @@ describe("a notice reaches the panel and keeps its tone", () => {
 
   test("a turn with no end is still interrupted when nothing is running", () => {
     replayTranscript([{ kind: "user", text: "hello" }, { kind: "turn_end" }, { kind: "user", text: "again" }]);
-    expect(get().chat.at(-1)).toMatchObject({ kind: "notice", text: "That answer was interrupted when NextTex restarted." });
+    expect(get().chat.at(-1)).toMatchObject({ kind: "notice", text: "That answer was interrupted when ResearchTex restarted." });
     replayTranscript(
       [{ kind: "user", text: "hello" }, { kind: "turn_end" }, { kind: "user", text: "again" }],
       { running: true },

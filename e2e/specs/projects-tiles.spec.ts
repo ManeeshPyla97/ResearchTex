@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, expect, type Page } from "../fixtures";
 import { seedProject } from "../server";
 
-// A NextTex of its own: it keeps the screen's view and counts its tiles.
+// A ResearchTex of its own: it keeps the screen's view and counts its tiles.
 test.use({ ownServer: true });
 
 /** The tile view of the projects screen.

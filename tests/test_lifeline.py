@@ -217,7 +217,7 @@ def test_the_query_asks_the_system_log_from_the_last_heartbeat():
 def test_a_host_that_went_down_is_named_not_mistaken_for_a_crash(tmp_path):
     """On 3 November 2026 the Linux host crashed and booted again at
     20:31, and the next start said only "stopped without saying why",
-    which read as NextTex's own fault. A boot after the last heartbeat
+    which read as ResearchTex's own fault. A boot after the last heartbeat
     now names the machine."""
     alive = _at("2026-11-03T23:42:40")
     booted = alive + 6500

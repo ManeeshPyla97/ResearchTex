@@ -129,7 +129,7 @@ def test_typing_ahead_of_the_disk_is_not_mistaken_for_an_outside_edit(
     client, opened, project_dir,
 ):
     """The document is ahead of the disk by the debounce whenever somebody
-    is typing, and the disk then holds NextTex's own last write. A watch
+    is typing, and the disk then holds ResearchTex's own last write. A watch
     restart in that moment must not read the difference as an edit made
     outside: nothing is folded, and a file with no history yet does not
     begin it with a version so labelled."""
@@ -176,7 +176,7 @@ def test_an_edit_under_an_open_document_before_the_watcher_started_is_folded_in(
         f"/api/projects/{opened['id']}/history", params={"path": "main.tex"}
     ).json()["versions"]
     assert [v["op"] for v in versions] == ["edit", "create"]
-    assert versions[0]["why"] == "changed outside NextTex"
+    assert versions[0]["why"] == "changed outside ResearchTex"
     assert client.get(
         f"/api/projects/{opened['id']}/history/blob",
         params={"path": "main.tex", "sha": versions[1]["sha"]},

@@ -5,7 +5,7 @@ import { startServer, seedProject } from "../server";
 
 /** A `/` at the start of the composer names a reusable prompt.
  *
- *  Four prompts ship inside NextTex, a project's `prompts/` can add
+ *  Four prompts ship inside ResearchTex, a project's `prompts/` can add
  *  or replace one, and the expansion happens on the server before the
  *  model sees the question, so the transcript keeps what was typed. The
  *  scripted agent's `context` script says back what came ahead of the

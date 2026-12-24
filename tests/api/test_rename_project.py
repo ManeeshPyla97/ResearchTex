@@ -1,7 +1,7 @@
 """A project can be renamed from the projects screen and from inside it.
 
 The name is the one in the project's `nexttex.toml`; the folder keeps its
-own, so nothing outside NextTex moves."""
+own, so nothing outside ResearchTex moves."""
 
 import shutil
 

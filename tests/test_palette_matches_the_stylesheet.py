@@ -8,7 +8,7 @@ document said the pen was `#74408E` while the stylesheet said `#6F2998`, and
 it said so for weeks.  Nothing could have noticed, which is why this exists.
 
 Not a check that every colour in the document is in the stylesheet, because
-the document legitimately names colours that are not NextTex's: NexusQC's
+the document legitimately names colours that are not ResearchTex's: NexusQC's
 accent, the indigo every AI-built app reaches for, the one this app is
 explicitly not.  So the rule is narrower and is the one that actually broke:
 a colour the document presents as *ours*, by naming it beside a token, has

@@ -1,6 +1,6 @@
 ---
 name: fix-issue
-description: Fix one NextTex GitHub issue end to end, from reading the report to a merged pull request and a closing comment. Use only when the owner asks for /fix-issue N.
+description: Fix one ResearchTex GitHub issue end to end, from reading the report to a merged pull request and a closing comment. Use only when the owner asks for /fix-issue N.
 argument-hint: [issue-number]
 disable-model-invocation: true
 ---

@@ -1,8 +1,8 @@
-"""A file edited while NextTex was not running reaches the document.
+"""A file edited while ResearchTex was not running reaches the document.
 
 The watcher reports only what happens while the server is up, and a
 document with a log is opened from the log, so a chapter edited in
-another editor while NextTex was stopped was overwritten by the next
+another editor while ResearchTex was stopped was overwritten by the next
 projection without a version.  The opposite case looks the same from the
 file's side and must be told apart: a server killed between appending to
 the log and writing the file reopens with the document ahead of the file,
@@ -80,7 +80,7 @@ def test_an_edit_made_while_stopped_is_folded_in_and_recorded(project):
     again, _ = _open(project, session)
     assert str(again.body(file_id)) == "The chapter, revised in vim.\n"
     assert session.versions == [
-        ("main.tex", "The chapter, revised in vim.\n", "changed while NextTex was not running"),
+        ("main.tex", "The chapter, revised in vim.\n", "changed while ResearchTex was not running"),
     ]
     again.flush()
     assert (project.root / "main.tex").read_text() == "The chapter, revised in vim.\n"
@@ -190,10 +190,10 @@ def test_a_fold_inside_a_watcher_tick_carries_the_tick_label_and_stamp(project):
         assert str(again.body(file_id)) == "Pulled while running.\n"
     assert session.detail == [{
         "path": "main.tex", "text": "Pulled while running.\n",
-        "why": "changed outside NextTex", "op": "edit", "source": "outside:4242",
+        "why": "changed outside ResearchTex", "op": "edit", "source": "outside:4242",
     }]
     # And the labels go back to the fold's own once the tick is over.
-    assert again.outside_why == "changed while NextTex was not running"
+    assert again.outside_why == "changed while ResearchTex was not running"
     assert again.outside_source == ""
     again.close()
 
@@ -218,7 +218,7 @@ def test_a_file_the_watcher_sees_go_ends_its_history_with_a_version(project):
     deletions = [d for d in session.detail if d["op"] == "delete"]
     assert deletions == [{
         "path": "main.tex", "text": "The chapter.\n",
-        "why": "deleted outside NextTex", "op": "delete", "source": "outside:7",
+        "why": "deleted outside ResearchTex", "op": "delete", "source": "outside:7",
     }]
     store.close()
 

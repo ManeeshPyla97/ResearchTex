@@ -344,7 +344,7 @@ def initialise(root: Path, ignore: str = "") -> None:
     )
     gitignore = root / ".gitignore"
     if (root / ".git").exists():
-        # A repository the writer made themselves, before NextTex saw the
+        # A repository the writer made themselves, before ResearchTex saw the
         # project. It returned here without writing anything, so `build/`
         # and `.nexttex/` were never ignored and every build put a hundred
         # generated files into their next commit. Nothing else is touched:
@@ -356,7 +356,7 @@ def initialise(root: Path, ignore: str = "") -> None:
             existing = gitignore.read_text(encoding="utf-8")
             joiner = "" if existing.endswith("\n") else "\n"
             gitignore.write_text(
-                existing + joiner + "\n# What NextTex generates\n" + contents,
+                existing + joiner + "\n# What ResearchTex generates\n" + contents,
                 encoding="utf-8",
             )
         return
@@ -367,20 +367,20 @@ def initialise(root: Path, ignore: str = "") -> None:
     _run(root, *_who(root), "commit", "-m", "Start this writing project")
 
 
-#: What keeps NextTex's preview stand-ins out of git: one per document,
-#: `.nexttex-preview-<document>.tex`, where an older NextTex wrote one file
+#: What keeps ResearchTex's preview stand-ins out of git: one per document,
+#: `.nexttex-preview-<document>.tex`, where an older ResearchTex wrote one file
 #: and an ignore line naming it alone.
 PREVIEW_IGNORE = ".nexttex-preview*"
 LEGACY_PREVIEW_IGNORE = ".nexttex-preview.tex"
 
 
 def stop_tracking(root: Path, relative: str) -> None:
-    """Take one of NextTex's own files out of the repository, keeping it on
+    """Take one of ResearchTex's own files out of the repository, keeping it on
     disk, and make sure the ignore file keeps it and its kind out.
 
     The thesis tracked `.nexttex-preview-main.tex`, so its git panel always
     showed it changed, and its `.gitignore` named only the older single
-    file.  The caller has checked the path is one of NextTex's own."""
+    file.  The caller has checked the path is one of ResearchTex's own."""
     _run(root, "rm", "--cached", "--quiet", "--", relative)
     gitignore = root / ".gitignore"
     try:
@@ -414,7 +414,7 @@ def _who(root: Path) -> list[str]:
     try:
         _run(root, "var", "GIT_COMMITTER_IDENT")
     except GitError:
-        return ["-c", "user.name=NextTex", "-c", "user.email=nexttex@localhost"]
+        return ["-c", "user.name=ResearchTex", "-c", "user.email=nexttex@localhost"]
     return []
 
 

@@ -1,6 +1,6 @@
 import { test, expect } from "../fixtures";
 
-// A NextTex of its own: host mode is the whole install's, and a shared
+// A ResearchTex of its own: host mode is the whole install's, and a shared
 // server holds every other test's projects and choices.
 test.use({ ownServer: true });
 

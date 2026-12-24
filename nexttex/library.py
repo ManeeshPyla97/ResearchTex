@@ -1,6 +1,6 @@
 """The papers the writer has already collected, as a searchable index.
 
-Point NextTex at a folder of PDFs -- a Zotero library, a Downloads folder,
+Point ResearchTex at a folder of PDFs -- a Zotero library, a Downloads folder,
 a supervisor's shared drive -- and it walks it, finds each paper's DOI in
 the paper's own text, fetches that DOI's record from the publisher and
 appends it to the project's `.bib`.

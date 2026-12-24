@@ -65,10 +65,10 @@ def test_the_rerun_is_sent_only_when_it_is_decided(monkeypatch, job, reruns):
             return {}
         return {"jobs": [job]} if "/jobs" in args[0] else {"workflow_runs": [run()]}
 
-    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/NextTex")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "someone/ResearchTex")
     monkeypatch.setattr(retry_unstarted, "gh", gh)
     assert retry_unstarted.main() == 0
     posts = [args for args in calls if args[0] == "-X"]
     assert posts == [
-        ("-X", "POST", "repos/someone/NextTex/actions/runs/1/rerun-failed-jobs")
+        ("-X", "POST", "repos/someone/ResearchTex/actions/runs/1/rerun-failed-jobs")
     ] * reruns

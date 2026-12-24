@@ -65,7 +65,7 @@ test("a fresh install asks what writes with you, over its list, and cannot be le
   // Over the projects screen, not instead of it.
   await expect(page.getByText("Projects", { exact: true })).toBeVisible();
   // Three choices as rows, and the third is a real one rather than a way
-  // out of a nag screen: NextTex is a LaTeX editor before it is an AI tool.
+  // out of a nag screen: ResearchTex is a LaTeX editor before it is an AI tool.
   const rows = sheet.getByRole("radio");
   await expect(rows).toHaveText([
     /^Claude/, /^ChatGPT, or a model on this machine/, /^No agent/,

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Put a NextTex shortcut on the desktop.
+  Put a ResearchTex shortcut on the desktop.
 
 .DESCRIPTION
   The Windows third of nexttex/install/desktop.py, and here rather than in
@@ -12,7 +12,7 @@
   It runs `server\run.py --open`, not a saved URL. A URL in a shortcut is a
   copy of the access token that goes stale when the token or the port
   changes, and it does nothing at all when the server is not running. The
-  launcher reads the configuration, starts NextTex if nothing answers, and
+  launcher reads the configuration, starts ResearchTex if nothing answers, and
   opens the browser once it does.
 
   Windowless, like the login task, with what it prints in server.log and
@@ -22,7 +22,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][string]$Root,
-  [string]$Name = 'NextTex',
+  [string]$Name = 'ResearchTex',
   [string]$Instance = ''
 )
 

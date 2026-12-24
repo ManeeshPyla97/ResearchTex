@@ -187,11 +187,11 @@ class _Writer:
         many = len(base) > 1
         what = "these paragraphs" if many else "this paragraph"
         if not ours_text.strip() or not theirs_text.strip():
-            head_line = f"NextTex: {what} was deleted in one version and changed in the other. Keep one."
+            head_line = f"ResearchTex: {what} was deleted in one version and changed in the other. Keep one."
             if many:
                 head_line = head_line.replace(" was ", " were ", 1)
         else:
-            head_line = f"NextTex: two versions of {what} were written apart. Keep one."
+            head_line = f"ResearchTex: two versions of {what} were written apart. Keep one."
         if self.out and not "".join(self.out[-1:]).endswith("\n"):
             self.out.append("\n")
         self.out.append(self.line(f"{head_line} {{nexttex-conflict {ident}}}"))

@@ -1,4 +1,4 @@
-"""An edit made outside NextTex while the server is running is a version.
+"""An edit made outside ResearchTex while the server is running is a version.
 
 The watcher folded a `git pull` or another editor's save into the document
 and nothing recorded what the file held before or after: only the
@@ -49,11 +49,11 @@ def test_files_a_tick_touched_share_one_stamp(client, opened, project_dir):
     main = versions_of(client, project_id, "main.tex")
     notes = versions_of(client, project_id, "notes.tex")
     assert main and notes
-    assert main[-1]["why"] == "changed outside NextTex"
+    assert main[-1]["why"] == "changed outside ResearchTex"
     assert main[-1]["source"].startswith("outside:")
     assert main[-1]["source"] == notes[-1]["source"]
     # Neither document was open, so what the files held before the tick
-    # was never anywhere NextTex could see: each history begins with the
+    # was never anywhere ResearchTex could see: each history begins with the
     # pulled text, as a creation rather than an edit.
     assert [v["op"] for v in main] == ["create"]
     assert [v["op"] for v in notes] == ["create"]
@@ -78,7 +78,7 @@ def test_an_open_document_keeps_its_earlier_state_as_the_first_version(
         f"/api/projects/{project_id}/history/blob",
         params={"path": "main.tex", "sha": main[0]["sha"]},
     ).json()["text"] == template
-    assert main[1]["why"] == "changed outside NextTex"
+    assert main[1]["why"] == "changed outside ResearchTex"
     assert document_text(client, project_id, "main.tex") == "\\section{Pulled}\n"
 
 
@@ -144,7 +144,7 @@ def test_a_document_opened_between_the_write_and_the_tick_still_gets_a_version(
     fold(client, project_id, "main.tex")
 
     main = versions_of(client, project_id, "main.tex")
-    assert [(v["op"], v["why"]) for v in main] == [("create", "changed outside NextTex")]
+    assert [(v["op"], v["why"]) for v in main] == [("create", "changed outside ResearchTex")]
 
 
 def test_a_figure_that_changes_outside_gets_no_text_version(client, opened, project_dir):

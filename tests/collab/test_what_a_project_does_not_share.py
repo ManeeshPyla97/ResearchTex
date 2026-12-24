@@ -4,7 +4,7 @@ The writer's answers of 17 November 2026: a per-project list in
 `nexttex.toml`, so every member agrees on it, with TeX's leftovers and build
 folders left out by default; a path that goes on the list stops syncing and
 every member keeps their own copy, including when the defaults reach an
-existing share at update. A member on an older NextTex, which knows no
+existing share at update. A member on an older ResearchTex, which knows no
 list, adopts such a path again; a newer member keeps that record and never
 writes, sends or asks for its file, and does not drop it again.
 """
@@ -73,7 +73,7 @@ async def test_an_older_member_adopting_a_listed_path_changes_nothing_here(tmp_p
     await join_up(alice, bob)
     assert await until(lambda: (bob.project.root / "main.tex").exists())
 
-    # Bob on an older NextTex: no list, so he adopts his own scratch file
+    # Bob on an older ResearchTex: no list, so he adopts his own scratch file
     # and types into it.
     bob.store.files["ef" * 16] = Map({
         "path": "scratch/a.txt", "kind": "text", "size": 11, "trashed": False,

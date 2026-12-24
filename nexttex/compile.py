@@ -117,7 +117,7 @@ DOCUMENTCLASS_RE = re.compile(r"\\documentclass[^\n]*\n")
 # path; only a new label or a new citation key needs biber and a second
 # pass.
 # Above this, a preview of the whole document stops feeling immediate and
-# NextTex starts typesetting only the chapter being edited.
+# ResearchTex starts typesetting only the chapter being edited.
 SCOPE_ABOVE_MS = 2000.0
 
 # Above this, a full pass is too long to run for a keystroke when all it
@@ -212,7 +212,7 @@ def engine_version(engine: str) -> str:
 
 def engine_in(main_source: str) -> str:
     """The engine a `% !TeX program` line names, or "" when there is none
-    or it names something NextTex does not run."""
+    or it names something ResearchTex does not run."""
     head = "\n".join(main_source.splitlines()[:MAGIC_LINES])
     found = MAGIC_PROGRAM.search(head)
     if not found:
@@ -238,7 +238,7 @@ def engine_for(main_source: str, setting: str = "") -> str:
 #: MiKTeX's engines install a missing package on the fly, and ask first in a
 #: window of their own: on the owner's laptop on 24 September 2026 a build
 #: sat behind a "Package Installation" dialog for its whole timeout. With
-#: this the build fails at once on the missing file, which NextTex reads,
+#: this the build fails at once on the missing file, which ResearchTex reads,
 #: and the Build drawer's Install is how a package arrives.
 NO_INSTALLER = "--disable-installer"
 
@@ -1447,7 +1447,7 @@ class CompileScheduler:
             return ""
         if biber is None:
             return ("biber did not run, so the bibliography is empty: this document "
-                    "uses biblatex, and there is no biber on the PATH NextTex builds with")
+                    "uses biblatex, and there is no biber on the PATH ResearchTex builds with")
         return (f"biber ran but wrote no bibliography; {job.name}.blg in the build "
                 "folder says why")
 
@@ -1681,7 +1681,7 @@ class CompileScheduler:
         try:
             return marker.read_text(encoding="utf-8").strip() == ""
         except OSError:
-            # No marker: an older build, or one made outside NextTex. Assume
+            # No marker: an older build, or one made outside ResearchTex. Assume
             # the worst rather than serve a fragment.
             return False
 

@@ -57,7 +57,7 @@ def test_the_comment_wins_over_the_setting_and_the_setting_over_the_default():
     assert engine_for("% !TeX program = lualatex\n", "xelatex") == "lualatex"
     assert engine_for("\\documentclass{article}\n", "xelatex") == "xelatex"
     assert engine_for("\\documentclass{article}\n", "") == "pdflatex"
-    # A setting that names nothing NextTex runs is the default, not an error.
+    # A setting that names nothing ResearchTex runs is the default, not an error.
     assert engine_for("\\documentclass{article}\n", "typst") == "pdflatex"
 
 

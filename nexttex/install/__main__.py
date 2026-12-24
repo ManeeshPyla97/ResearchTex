@@ -12,7 +12,7 @@ The shape is five phases and questions happen in exactly one of them:
 
 `where` is the bootstrap's, because before the clone there is no checkout
 and nothing to survey.  `survey` asks nothing and prints everything,
-including the things NextTex will not install for you, with the command for
+including the things ResearchTex will not install for you, with the command for
 each.  `plan` prices the whole job and takes one confirmation.  `work` is
 unattended.  That order is the answer to the complaint that produced this
 file: you should not have to start an install to find out what it is going
@@ -42,7 +42,7 @@ from .ui import Console
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="python -m nexttex.install",
-        description="Install NextTex.",
+        description="Install ResearchTex.",
     )
     parser.add_argument("--yes", "-y", action="store_true",
                         help="take the defaults and ask nothing")
@@ -102,7 +102,7 @@ def main(argv=None) -> int:
                      + " python -m nexttex.install " + " ".join(sys.argv[1:]))
 
     console.write("")
-    console.write("  " + console.bold("NextTex"))
+    console.write("  " + console.bold("ResearchTex"))
     console.note(f"installing the checkout at {root}")
 
     _tidy_stray_state(console, platform)
@@ -131,7 +131,7 @@ def main(argv=None) -> int:
 
 GROUP_TITLES = [
     (PRESENT, "Found"),
-    (FETCHED, "NextTex will fetch these"),
+    (FETCHED, "ResearchTex will fetch these"),
     (YOURS, "You will have to install these yourself"),
     (NOT_NEEDED, "Not needed here"),
 ]
@@ -404,7 +404,7 @@ def execute(console: Console, plan, root: Path, platform: str,
         return 1
     deps = steps.install_dependencies(console, root, platform, uv)
     if not deps.ok:
-        console.failed(deps, "The Python dependencies did not install, so NextTex "
+        console.failed(deps, "The Python dependencies did not install, so ResearchTex "
                              "cannot start.")
         return 1
     iroh = steps.install_iroh(console, root, platform, uv)
@@ -424,7 +424,7 @@ def execute(console: Console, plan, root: Path, platform: str,
     if tex_choice == "present":
         console.skipped("already here", result.tex_dir)
     elif tex_choice == "none":
-        console.skipped("skipped", "NextTex will start but cannot typeset")
+        console.skipped("skipped", "ResearchTex will start but cannot typeset")
         notes.append("no TeX, so builds will fail until one is installed. "
                      "Run this installer again once there is.")
     else:
@@ -452,7 +452,7 @@ def execute(console: Console, plan, root: Path, platform: str,
     # existed, so on a fresh machine it said there was no tlmgr and no way
     # to add anything with it, which was true then and false now.  Trusting
     # that stale answer left every new install without latexmk, biber,
-    # synctex, chktex or texcount: a NextTex that starts, opens a project,
+    # synctex, chktex or texcount: a ResearchTex that starts, opens a project,
     # and fails on its first full build.
     missing = _missing_tex_extras(result.tex_dir)
     tlmgr = tex_tool("tlmgr", result.tex_dir)
@@ -461,7 +461,7 @@ def execute(console: Console, plan, root: Path, platform: str,
         if not extras.ok:
             notes.append("tlmgr could not add " + ", ".join(missing)
                          + _tlmgr_said(extras)
-                         + "; NextTex says which are missing at startup")
+                         + "; ResearchTex says which are missing at startup")
     elif missing:
         notes.append("no tlmgr, so " + ", ".join(missing) + " are still "
                      "missing; a project that uses them will not build")
@@ -551,7 +551,7 @@ def execute(console: Console, plan, root: Path, platform: str,
     if plan.choice("shortcut") == "yes":
         install_shortcut(console, root, platform, instance, notes)
     else:
-        console.skipped("not made", "open NextTex from the address below")
+        console.skipped("not made", "open ResearchTex from the address below")
 
     ready(console, root, platform, instance, notes, agent,
           started=plan.choice("service") == "yes")
@@ -563,7 +563,7 @@ def install_shortcut(console: Console, root: Path, platform: str,
     """Put something double-clickable where the person will find it.
 
     It is never worth failing an install over.  Somebody whose desktop is
-    read-only, or who has no desktop at all, has a working NextTex either
+    read-only, or who has no desktop at all, has a working ResearchTex either
     way, and the address is printed a few lines below regardless.  So every
     outcome here is a note at worst.
     """
@@ -620,7 +620,7 @@ def install_service(console: Console, root: Path, platform: str, instance: str,
         # "try running as root", which a first install used to show.
         if service_mod.launchd_loaded(service_mod.plist_label(instance)):
             console.run("Unloading the old agent", ["launchctl", "unload", str(path)])
-        loaded = console.run("Starting NextTex", ["launchctl", "load", str(path)])
+        loaded = console.run("Starting ResearchTex", ["launchctl", "load", str(path)])
         if not loaded.ok:
             notes.append(f"could not load the launch agent; try: launchctl load {path}")
         return
@@ -634,7 +634,7 @@ def install_service(console: Console, root: Path, platform: str, instance: str,
         console.note(f"  unit written to {path}")
         console.run("Reloading systemd", ["systemctl", "--user", "daemon-reload"])
         name = service_mod.unit_name(instance)
-        started = console.run("Starting NextTex",
+        started = console.run("Starting ResearchTex",
                               ["systemctl", "--user", "enable", "--now", name])
         if not started.ok:
             notes.append(f"could not start the unit; try: systemctl --user start {name}")
@@ -675,7 +675,7 @@ def ready(console: Console, root: Path, platform: str, instance: str,
             # instance's log is in nexttex-NAME, and the note sent people to
             # the other install's file.
             notes.append(
-                "NextTex was started but nothing is answering on port "
+                "ResearchTex was started but nothing is answering on port "
                 f"{port} yet. The link above will not open until it is. "
                 f"Look in {state_home() / 'server.err.log'}, and you can "
                 "always start it yourself with " + _start_yourself(root, platform)
@@ -836,7 +836,7 @@ def _say_how_to_put_tex_on_path(console: Console) -> None:
     """The one line a Mac writer adds to have TeX in their own terminal.
 
     TinyTeX is installed there with `--no-path`, for the reason
-    `steps.tinytex_unix_argv` gives, so NextTex finds it and a terminal
+    `steps.tinytex_unix_argv` gives, so ResearchTex finds it and a terminal
     does not.  The line is printed whole, never wrapped, to be copied.
     """
     from ..tools import distribution_dir
@@ -844,7 +844,7 @@ def _say_how_to_put_tex_on_path(console: Console) -> None:
     directory = distribution_dir("tinytex")
     if directory is None:
         return
-    console.paragraph("NextTex finds this TeX by itself. To use it in a "
+    console.paragraph("ResearchTex finds this TeX by itself. To use it in a "
                       "terminal as well, add this line to ~/.zshrc:")
     console.note(f'  export PATH="{_tilde(directory).replace("~", "$HOME", 1)}:$PATH"')
 

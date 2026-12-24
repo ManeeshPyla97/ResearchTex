@@ -69,7 +69,7 @@ def test_the_baseline_is_written_once_and_never_overwritten(tmp_path):
     assert "font.family: serif" in style.read_text(encoding="utf-8")
 
     # The writer's own edit survives the next plot, which is the whole
-    # reason these live in the project rather than inside NextTex.
+    # reason these live in the project rather than inside ResearchTex.
     style.write_text("font.size: 42\n", encoding="utf-8")
     assert plots.ensure_baseline(tmp_path) == []
     assert style.read_text(encoding="utf-8") == "font.size: 42\n"

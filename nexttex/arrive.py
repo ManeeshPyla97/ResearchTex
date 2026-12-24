@@ -45,7 +45,7 @@ ARXIV_MAX_BYTES = 200 * 1024 * 1024
 ARXIV_TIMEOUT = 60
 ARXIV_BASE = "https://arxiv.org"
 #: The agent string arXiv asks automated clients to carry.
-USER_AGENT = "NextTex (https://github.com/dakshitha-a/NextTex)"
+USER_AGENT = "ResearchTex (https://github.com/ManeeshPyla97/ResearchTex)"
 
 #: An arXiv id in its two spellings, new (`2301.01234`, `2301.01234v2`) and
 #: old (`math/0601001`, `cs.LG/0601001v1`), bare or inside an abs, pdf or

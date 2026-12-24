@@ -39,7 +39,7 @@
  */
 export default function Logo({ size = 20 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="NextTex">
+    <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="ResearchTex">
       {/* 18 by 26 is close enough to A4 that it reads as a sheet rather than
           as a rectangle, and the 2 unit radius keeps it from looking like a
           window. */}

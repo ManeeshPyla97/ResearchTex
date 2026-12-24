@@ -341,12 +341,12 @@ def cmd_installed(args) -> int:
     if args.shortcut:
         if PLATFORM == "windows":
             desktop = run(["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"]).stdout.strip()
-            link = Path(desktop) / (f"NextTex ({instance}).lnk" if instance else "NextTex.lnk")
+            link = Path(desktop) / (f"ResearchTex ({instance}).lnk" if instance else "ResearchTex.lnk")
             report.check("the desktop shortcut exists", link.exists(), str(link))
         else:
             desktop = HOME / "Desktop"
             if desktop.is_dir():
-                name = f"NextTex ({instance})" if instance else "NextTex"
+                name = f"ResearchTex ({instance})" if instance else "ResearchTex"
                 suffix = ".command" if PLATFORM == "macos" else ".desktop"
                 link = desktop / (name + suffix)
                 report.check("the desktop shortcut exists", link.exists(), str(link))
@@ -417,7 +417,7 @@ def cmd_gone(args) -> int:
     if PLATFORM == "windows":
         report.check("the scheduled task is gone", not scheduled_task_exists(unit_name(instance)))
         report.check("the Startup shortcut is gone", not startup_shortcut(instance).exists())
-    name = f"NextTex ({instance})" if instance else "NextTex"
+    name = f"ResearchTex ({instance})" if instance else "ResearchTex"
     if PLATFORM == "windows":
         desktop = run(["powershell", "-NoProfile", "-Command", "[Environment]::GetFolderPath('Desktop')"]).stdout.strip()
         link = Path(desktop) / f"{name}.lnk"

@@ -1,8 +1,8 @@
-# What NextTex builds next, in order
+# What ResearchTex builds next, in order
 
 This is working state, which is why it sits outside `docs/`: it describes
 what does not exist yet. What finished work left behind, each item with its
-reason, is in the [GitHub issues](https://github.com/dakshitha-a/NextTex/issues)
+reason, is in the [GitHub issues](https://github.com/ManeeshPyla97/ResearchTex/issues)
 labelled `backlog`. This file is what to build next, in the order it should
 be built. An item leaves this file in the pull request that builds it.
 
@@ -10,7 +10,7 @@ be built. An item leaves this file in the pull request that builds it.
 How often does somebody writing a paper meet this need: weekly, once per
 paper, or once a career? How much of the mechanism is already here, so
 that the feature is a surface on something that exists rather than a new
-subsystem? And does it fit what NextTex has decided to be: a LaTeX editor,
+subsystem? And does it fit what ResearchTex has decided to be: a LaTeX editor,
 not a general-purpose editor and not a git client; a typeset page that
 stays the loudest thing on screen; an agent that is optional, with every
 reference coming from a publisher's own record. Weekly needs on existing
@@ -45,7 +45,7 @@ in its place in the order, when somebody proposes it.
 Each of these was considered and left out for the reason beside it. A
 reason is what makes the decision revisitable.
 
-- **A visual or WYSIWYG mode.** The source is what NextTex edits and the
+- **A visual or WYSIWYG mode.** The source is what ResearchTex edits and the
   typeset page beside it is what it looks like; a third rendering between
   them is a second document model to keep in step with the first.
 - **A formatting toolbar and a symbol palette.** Completion carries the
@@ -55,7 +55,7 @@ reason is what makes the decision revisitable.
   command is a terminal" means your own.
 - **Typst and Markdown as engines.** A second engine doubles the
   dependency graph, the log parser, synctex and every test that touches
-  a build. NextTex is a LaTeX editor.
+  a build. ResearchTex is a LaTeX editor.
 - **A gallery of converters, PDF-to-LaTeX and a diagram canvas.** A tools
   gallery is a different product. The one conversion a paper needs on the
   way out is the pandoc export, here since 2.15.0.

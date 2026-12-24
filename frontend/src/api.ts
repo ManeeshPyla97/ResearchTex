@@ -6,7 +6,7 @@ import { noteCall, record, type Recorded } from "./errors";
 import type { GuideInfo, TemplateInfo } from "./templates";
 
 /** What one LaTeX message means, from the server's own rule table.  No
- *  model is involved: NextTex is a LaTeX editor before it is an AI tool,
+ *  model is involved: ResearchTex is a LaTeX editor before it is an AI tool,
  *  and somebody running it with no agent still gets told what went wrong. */
 export type Explanation = {
   title: string;
@@ -187,7 +187,7 @@ export type SubmitReport = {
   counts: Record<string, number>;
 };
 
-/** Which optional tools the machine running NextTex has. */
+/** Which optional tools the machine running ResearchTex has. */
 export type Tools = Record<string, boolean>;
 
 /** A folder-read in flight, as it reports itself on the event stream. */
@@ -242,7 +242,7 @@ export type Version = {
   sha: string;
   bytes: number;
   /** The role: the person, or their agent. Now relative to `peer`. */
-  /** "outside" is a change made to the file on disk, not in NextTex. */
+  /** "outside" is a change made to the file on disk, not in ResearchTex. */
   by: "you" | "claude" | "outside";
   why: string;
   op: "edit" | "create" | "delete" | "restore" | "undo" | "replace" | "import";
@@ -335,7 +335,7 @@ export type TreeNode = {
   name: string;
   path: string;
   type: "file" | "dir";
-  /** For files only: how NextTex can show it. */
+  /** For files only: how ResearchTex can show it. */
   kind?: "text" | "image" | "binary";
   size?: number;
   /** For files only: when it last changed, as the server's clock has it. */
@@ -359,7 +359,7 @@ export type Archive = {
   conversation: string;
   /** Whether `conversation` is the writer's own name for it. */
   named: boolean;
-  /** Whether its memory is expected back on Continue, as far as NextTex
+  /** Whether its memory is expected back on Continue, as far as ResearchTex
    *  knows; Claude Code may since have deleted the session. */
   resumable: boolean;
   /** The first thing the writer asked, so the list can be read. */
@@ -444,7 +444,7 @@ export type UpdateReport = {
   /** The commit an update would move to is the one the last update went
    *  back from, because it did not start here. */
   avoided?: boolean;
-  /** The last update that did not start, and where NextTex went back to. */
+  /** The last update that did not start, and where ResearchTex went back to. */
   rolledBack?: { from: string; to: string; fromVersion?: string; toVersion?: string } | null;
   restart: "auto" | "manual";
   error: string;
@@ -528,7 +528,7 @@ export type ProjectSummary = {
 
 export type ProjectState = "active" | "archived" | "trashed";
 
-/** A folder on the projects screen: NextTex's own grouping, nothing on
+/** A folder on the projects screen: ResearchTex's own grouping, nothing on
  *  disk.  `created` is in seconds, like a project's `lastOpened`. */
 export type ProjectFolder = { id: string; name: string; created: number };
 
@@ -596,7 +596,7 @@ export type HostState = {
   paired: PairedInstall[];
   kept: { id: string; name: string; missing: boolean }[];
   hosts: PairedInstall[];
-  /** Whether the machine starts NextTex at boot with nobody logged in:
+  /** Whether the machine starts ResearchTex at boot with nobody logged in:
    *  "yes", "no", or "" where that cannot be told. */
   boot: "yes" | "no" | "";
   /** What asking to start at boot came to. */
@@ -792,7 +792,7 @@ const api = {
     request<UpdateReport>(`/update${force ? "?force=true" : ""}`),
   startUpdate: () => request<{ started: boolean }>("/update", json({})),
   /** Leave, so the supervisor starts a new process on the commit the
-   *  files hold.  Refused with 409 where nothing would bring NextTex
+   *  files hold.  Refused with 409 where nothing would bring ResearchTex
    *  back, which is why the footer only offers it when `supervised`. */
   restart: () => request<{ restarting: boolean }>("/update/restart", json({})),
   addProject: (path: string) => request<any>("/projects", json({ path })),
@@ -1107,7 +1107,7 @@ const api = {
 
   /** What a blank project can be filled with, in the chooser's order,
    *  each saying which TeX packages this TeX lacks for it, and the guides
-   *  to the venues NextTex cannot ship. */
+   *  to the venues ResearchTex cannot ship. */
   templates: () => request<{ templates: TemplateInfo[]; guides: GuideInfo[] }>("/templates"),
   /** One reference from a DOI, or a book from its ISBN, with no paper
    *  behind it. The resolve route needs an unidentified PDF from a folder
@@ -1325,7 +1325,7 @@ const api = {
       `/projects/${id}/agent/archives/${encodeURIComponent(name)}/rename`,
       json({ title }),
     ),
-  /** Delete NextTex's record of a past conversation, and only that. */
+  /** Delete ResearchTex's record of a past conversation, and only that. */
   deleteArchive: (id: string, name: string) =>
     request<{ ok: boolean }>(
       `/projects/${id}/agent/archives/${encodeURIComponent(name)}`,
@@ -1549,7 +1549,7 @@ const api = {
     request<{ deleted: string }>(`/projects/${id}/pages/${encodeURIComponent(name)}`, { method: "DELETE" }),
   /** Where the browser opens a published page. */
   pageUrl: (id: string, name: string) => `/api/projects/${id}/pages/${encodeURIComponent(name)}`,
-  /** The page in the theme this NextTex is in, for Open; a copied link
+  /** The page in the theme this ResearchTex is in, for Open; a copied link
    *  carries none, so whoever opens it gets their own system's. */
   pageUrlThemed: (id: string, name: string) =>
     `/api/projects/${id}/pages/${encodeURIComponent(name)}?theme=${document.documentElement.dataset.theme === "light" ? "light" : "dark"}`,
@@ -1611,7 +1611,7 @@ const api = {
     ),
   gitChangesPdf: (id: string, sha: string, document = "") =>
     request<{ name: string; url: string }>(`/projects/${id}/git/changes/${sha}`, json({ document })),
-  /** Take one of NextTex's own files out of git and keep it ignored. */
+  /** Take one of ResearchTex's own files out of git and keep it ignored. */
   gitUntrack: (id: string, path: string) =>
     request<{ ok: boolean }>(`/projects/${id}/git/untrack`, json({ path })),
   gitAction: (id: string, action: string, message = "") =>
@@ -1716,7 +1716,7 @@ const api = {
     return response.json();
   },
 
-  /** Folders on the machine running NextTex, for picking one: to read
+  /** Folders on the machine running ResearchTex, for picking one: to read
    *  papers out of, or to put a project in.  Not project-scoped, because
    *  it is not about one.  `pdfs` false skips counting each folder's
    *  PDFs, which the project picker has no use for and which costs a

@@ -1,13 +1,13 @@
 import { test, expect } from "../fixtures";
 import { seedProject } from "../server";
 
-// A NextTex of its own: this spec counts the rows of the projects screen and its views, and a
+// A ResearchTex of its own: this spec counts the rows of the projects screen and its views, and a
 // shared server holds every other test's projects and choices.
 test.use({ ownServer: true });
 
 /** Archived and trashed: two reversible states in front of "delete".
  *
- *  NextTex registers projects rather than importing them, so the only way
+ *  ResearchTex registers projects rather than importing them, so the only way
  *  a project left the list was to forget its entry.  Now a row can be
  *  archived (kept, out of the way) or put in the trash (on the way out),
  *  each state has its view, and opening a project from either makes it
@@ -118,7 +118,7 @@ test("Delete in the trash forgets the entry after asking, and Empty the trash fo
   const one = page.getByTestId("project-row").filter({ hasText: "one" });
   await one.hover();
   await one.getByTestId("row-delete").click();
-  await expect(one).toContainText("Delete from NextTex? The files stay where they are.");
+  await expect(one).toContainText("Delete from ResearchTex? The files stay where they are.");
   await one.getByRole("button", { name: "Keep" }).click();
   await expect(page.getByTestId("project-row")).toHaveCount(2);
   await one.hover();
@@ -128,7 +128,7 @@ test("Delete in the trash forgets the entry after asking, and Empty the trash fo
 
   // Empty the trash asks once for all of them.
   await page.getByTestId("empty-trash").click();
-  await expect(page.getByTestId("projects-under")).toContainText("Delete this project from NextTex?");
+  await expect(page.getByTestId("projects-under")).toContainText("Delete this project from ResearchTex?");
   await page.getByTestId("confirm-empty-trash").click();
   await expect(page.getByTestId("view-empty")).toContainText("The trash is empty.");
   await page.getByTestId("view-active").click();

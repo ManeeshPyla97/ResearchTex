@@ -58,7 +58,7 @@ def test_a_commit_touching_only_docs_changes_nothing():
 
 
 def test_a_commit_touching_the_agents_configuration_changes_nothing():
-    """`CLAUDE.md` and `.claude/` are read by the agent that develops NextTex
+    """`CLAUDE.md` and `.claude/` are read by the agent that develops ResearchTex
     and by nothing a writer runs, so a commit to them used to earn an "app"
     line in the update footer for a program that had not changed."""
     assert updates.classify(["CLAUDE.md", ".claude/settings.json"]) == ("neither", False)
@@ -76,7 +76,7 @@ def test_a_commit_touching_the_working_state_changes_nothing():
     """`TRACKER.md` and `ROADMAP.md` are working state, written beside the
     code and read by nobody who runs it.  The tracker was not on the list,
     so a commit that struck one line from it was reported in the update
-    footer as a change to NextTex."""
+    footer as a change to ResearchTex."""
     assert updates.classify(["TRACKER.md"]) == ("neither", False)
     assert updates.classify(["ROADMAP.md", "TRACKER.md"]) == ("neither", False)
 
@@ -85,7 +85,7 @@ def test_a_commit_touching_a_review_changes_nothing():
     """`REVIEW.md` holds a whole-app review's findings while they wait for
     the plan that fixes them, and is committed after every area the review
     reads.  Without it on the list each of those commits would reach the
-    update footer as a change to NextTex and would owe a version."""
+    update footer as a change to ResearchTex and would owe a version."""
     assert updates.classify(["REVIEW.md"]) == ("neither", False)
     assert updates.classify(["REVIEW.md", "TRACKER.md"]) == ("neither", False)
 
@@ -142,7 +142,7 @@ def test_the_check_names_the_version_here_and_the_one_upstream(pair):
     """The footer leads with the number on offer, so the check reads it off
     the upstream commit's copy of `nexttex/version.py`."""
     work, clone = pair
-    commit(work, "nexttex/version.py", 'VERSION = "9.9.9"\n', message="NextTex is 9.9.9")
+    commit(work, "nexttex/version.py", 'VERSION = "9.9.9"\n', message="ResearchTex is 9.9.9")
 
     report = updates.check(clone)
     assert report.version == updates.VERSION
@@ -283,18 +283,18 @@ def test_a_bare_process_knows_it_will_not_be(monkeypatch):
 
 def test_the_slug_is_read_from_either_spelling_of_a_github_remote(pair):
     work, clone = pair
-    for remote in ("git@github.com:someone/NextTex.git",
-                   "https://github.com/someone/NextTex",
-                   "https://github.com/someone/NextTex.git",
-                   "ssh://git@github.com/someone/NextTex.git"):
+    for remote in ("git@github.com:someone/ResearchTex.git",
+                   "https://github.com/someone/ResearchTex",
+                   "https://github.com/someone/ResearchTex.git",
+                   "ssh://git@github.com/someone/ResearchTex.git"):
         git(clone, "remote", "set-url", "origin", remote)
-        assert updates.repository_slug(clone) == "someone/NextTex", remote
+        assert updates.repository_slug(clone) == "someone/ResearchTex", remote
 
 
 def test_a_remote_that_is_not_github_has_no_slug(pair):
     work, clone = pair
     assert updates.repository_slug(clone) == ""      # a local path
-    git(clone, "remote", "set-url", "origin", "https://gitlab.com/someone/NextTex.git")
+    git(clone, "remote", "set-url", "origin", "https://gitlab.com/someone/ResearchTex.git")
     assert updates.repository_slug(clone) == ""
     assert updates.slug_or_canonical(clone) == updates.CANONICAL_SLUG
 

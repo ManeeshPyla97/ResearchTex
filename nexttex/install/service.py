@@ -1,4 +1,4 @@
-"""Starting NextTex when you log in, on each of the three platforms.
+"""Starting ResearchTex when you log in, on each of the three platforms.
 
 The unit and the plist are built as strings by functions that take
 everything they depend on as arguments, so a test on Linux can assert the
@@ -76,7 +76,7 @@ def plist_label(instance: str) -> str:
 def systemd_unit(root: Path, home: Path, state: Path, instance: str,
                  tools=()) -> str:
     return f"""[Unit]
-Description=NextTex
+Description=ResearchTex
 After=network-online.target
 
 [Service]
@@ -207,14 +207,14 @@ def start_at_boot(user: str) -> str:
     if already is None:
         return ""
     if already:
-        return "This machine already starts NextTex when it boots."
+        return "This machine already starts ResearchTex when it boots."
     try:
         done = subprocess.run(["loginctl", "enable-linger", user],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
     except (OSError, subprocess.SubprocessError):
         done = None
     if done is not None and done.returncode == 0 and lingering(user):
-        return "This machine now starts NextTex when it boots, with nobody logged in."
-    return (f"To start NextTex when this machine boots, with nobody logged in, "
+        return "This machine now starts ResearchTex when it boots, with nobody logged in."
+    return (f"To start ResearchTex when this machine boots, with nobody logged in, "
             f"run: sudo loginctl enable-linger {user}")
 
