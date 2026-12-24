@@ -103,7 +103,7 @@ export default function HostSettings() {
             <div className="nx-settings-row" data-testid="host-boot-row">
               <div className="nx-settings-text">
                 <span>Start at boot</span>
-                <small>{state.said || "Right now NextTex starts only once you log in to this machine."}</small>
+                <small>{state.said || "Right now ResearchTex starts only once you log in to this machine."}</small>
               </div>
               <Button
                 variant="ghost"

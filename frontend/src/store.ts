@@ -133,11 +133,11 @@ export type ChatItem =
    *  `after` are how full it was, in per cent of the window; `after` is
    *  known only when the turn ends. */
   | { kind: "compacted"; id: string; before: number | null; after: number | null; at: number }
-  /** A call a turn from outside NextTex wanted, which the project's
+  /** A call a turn from outside ResearchTex wanted, which the project's
    *  position would have asked about, refused without a card because
    *  nobody here may be there to answer one. */
   | { kind: "refused"; id: string; tool: string; headline: string; detail: string; at: number }
-  /** A page the agent published, served by NextTex behind its sign-in. */
+  /** A page the agent published, served by ResearchTex behind its sign-in. */
   | { kind: "page"; id: string; name: string }
   /** A full stop. Written by the transcript when a turn finishes, so the
    *  replay can tell an interrupted turn from a finished one rather than
@@ -404,7 +404,7 @@ export type State = {
   paperPdfs: Record<string, import("./api").PaperLink>;
   /** The server's count of answers, so the newest is kept. */
   paperPdfsVersion: number;
-  /** Set only on an install started with `--instance`: a second NextTex
+  /** Set only on an install started with `--instance`: a second ResearchTex
    *  on the same machine, which has to be tellable from the first. */
   instance: string;
   /** Which agent this instance uses, and whether it is ready.  Named
@@ -434,7 +434,7 @@ export type State = {
    *  where every section starts and nothing else knows where the last one
    *  stops. */
   lineCount: number;
-  /** The project's folder on the machine running NextTex, as the open
+  /** The project's folder on the machine running ResearchTex, as the open
    *  payload gives it, for Copy path. */
   projectRoot: string;
   /** The section list of whatever the editor is showing, parsed from the
@@ -776,17 +776,17 @@ export function chatFromTranscript(items: any[], options: { running?: boolean } 
   }
   // A question with no answer after it, and no notice explaining why.  This
   // is what a turn looks like when the server stopped underneath it --
-  // which NextTex can now do to itself, since it installs its own updates
+  // which ResearchTex can now do to itself, since it installs its own updates
   // and restarts.  Without this the update feature and the agent feature
   // are quietly at odds: the transcript would reopen mid-sentence with
   // nothing saying so.
   // Not while the server says a turn is running: the open end is that
-  // turn, and a reload mid-answer was told NextTex had restarted.
+  // turn, and a reload mid-answer was told ResearchTex had restarted.
   if (!options.running && danglingTurn(chat)) {
     chat.push({
       kind: "notice",
       id: nextId(),
-      text: "That answer was interrupted when NextTex restarted.",
+      text: "That answer was interrupted when ResearchTex restarted.",
       tone: "error",
     });
   }
@@ -1087,7 +1087,7 @@ export function disconnect() {
 //
 // Everything the chat panel does after a question is keyed on `done`
 // arriving.  The server now guarantees one, but a browser that missed it --
-// the tab was asleep, the stream dropped, NextTex restarted underneath a
+// the tab was asleep, the stream dropped, ResearchTex restarted underneath a
 // running turn -- would sit on `thinking` for ever with no way to find out.
 // So it asks.  Not on a timer alone: the moments that matter are when the
 // tab comes back and when the stream reconnects, because those are exactly
@@ -1157,7 +1157,7 @@ export async function reconcile() {
   pushChat({
     kind: "notice",
     id: nextId(),
-    text: "That answer was interrupted, and NextTex did not hear how it ended.",
+    text: "That answer was interrupted, and ResearchTex did not hear how it ended.",
     tone: "error",
   });
   set({ thinking: false, awaitingPermission: false, activity: null });
@@ -1346,7 +1346,7 @@ function receive(event: any) {
     }
     case "files_changed":
       // Someone else changed a file -- the agent, another tab, an editor
-      // outside NextTex -- so the preview is behind whatever is on disk.
+      // outside ResearchTex -- so the preview is behind whatever is on disk.
       setStale();
       // Our own save, coming back around.  The buffer already holds it, and
       // reloading would fight a caret that has moved on since.

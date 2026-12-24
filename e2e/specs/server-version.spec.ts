@@ -37,7 +37,7 @@ async function updateAfterLoad(page: Page): Promise<() => Promise<void>> {
   };
 }
 
-test("a tab in view says NextTex was updated and offers Reload", async ({ page, app, project }) => {
+test("a tab in view says ResearchTex was updated and offers Reload", async ({ page, app, project }) => {
   const update = await updateAfterLoad(page);
   await page.goto(`${app.base}/?token=${app.token}`);
   await page.getByText(project.root.split("/").pop()!, { exact: false }).first().click();
@@ -46,7 +46,7 @@ test("a tab in view says NextTex was updated and offers Reload", async ({ page, 
   await update();
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const notice = page.getByTestId("status-outdated");
-  await expect(notice).toContainText("NextTex was updated", { timeout: 10_000 });
+  await expect(notice).toContainText("ResearchTex was updated", { timeout: 10_000 });
   await expect(notice.getByRole("button", { name: "Reload" })).toBeVisible();
 });
 

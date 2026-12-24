@@ -13,7 +13,7 @@ import { test, expect } from "../fixtures";
 
 function conflict(id: string, first: string, second: string): string {
   return [
-    `% NextTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict ${id}}`,
+    `% ResearchTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict ${id}}`,
     `% Version from Alice {nexttex-conflict ${id} 1}`,
     first,
     "",

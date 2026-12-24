@@ -89,7 +89,7 @@ def test_a_permission_that_timed_out_leaves_a_record(tmp_path):
     apart from an `error`, which is a failure rather than news.
     """
     t = Transcript(tmp_path / "t.jsonl")
-    t.record({"type": "notice", "message": "NextTex waited 10 minutes and said no."})
+    t.record({"type": "notice", "message": "ResearchTex waited 10 minutes and said no."})
     t.record({"type": "error", "message": "The connection to the model ended."})
     items = t.items()
     assert [i["kind"] for i in items] == ["notice", "notice"]

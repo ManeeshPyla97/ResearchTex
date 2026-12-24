@@ -95,7 +95,7 @@ def test_previewing_a_second_document_is_remembered_by_this_install(
 
 
 def test_an_older_toml_seeds_the_list_once(client, project_dir):
-    """A project last opened by a NextTex that kept `main` and `previews`
+    """A project last opened by a ResearchTex that kept `main` and `previews`
     in the toml keeps the documents it had, in that order."""
     add(client, project_dir, "esi.tex", STANDALONE)
     (project_dir / "nexttex.toml").write_text(

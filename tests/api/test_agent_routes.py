@@ -255,7 +255,7 @@ def test_a_claude_model_is_refused_while_openai_is_chosen(client, opened, back_t
 
 
 def test_an_unlisted_openai_model_is_allowed(client, opened, back_to_claude):
-    """OpenAI ships models faster than this app is updated, so an id NextTex
+    """OpenAI ships models faster than this app is updated, so an id ResearchTex
     has never heard of goes through -- only another provider's does not."""
     client.post("/api/agent/provider", json={"provider": "openai", "key": "sk-test"})
     response = client.post(

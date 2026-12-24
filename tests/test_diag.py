@@ -196,7 +196,7 @@ def test_the_stop_reason_is_recorded(log, tmp_path):
 def test_the_journal_keeps_its_warnings_once_the_log_is_running(tmp_path):
     """`basicConfig` is a no-op on a root logger that already has a handler,
     and `diag.install` adds one. Installed first, it left the journal with
-    none of NextTex's own warnings, so `server/run.py` sets up stderr first;
+    none of ResearchTex's own warnings, so `server/run.py` sets up stderr first;
     this runs that order in a fresh interpreter and reads both ends."""
     import subprocess
     import sys

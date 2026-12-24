@@ -4,7 +4,7 @@ About twenty minutes for the first half, and another twenty for the second if
 you want it. Steps 1–6 are the ones to finish; they take you from a clone to a
 document that typesets, and back from the page to the line that set it. Steps
 7–13 can be done in any order, on another day, or not at all: they are the
-parts of NextTex you will not go looking for until you need them, which is
+parts of ResearchTex you will not go looking for until you need them, which is
 exactly when you will not want to be reading a manual.
 
 Each step names the browser test that asserts the same behaviour, so this is a
@@ -16,8 +16,8 @@ names are the test titles in `e2e/specs/`.
 ## 0. Install
 
 ```bash
-git clone https://github.com/dakshitha-a/NextTex.git
-cd NextTex
+git clone https://github.com/ManeeshPyla97/ResearchTex.git
+cd ResearchTex
 ./scripts/install.sh
 ```
 
@@ -56,7 +56,7 @@ A sheet, "What writes with you", opens over the projects list with three
 choices as rows, and the third is a real one:
 
 - **Claude**: signs in through the Claude CLI's own login, driven from the
-  row. You never touch a terminal, which is the point: NextTex is often
+  row. You never touch a terminal, which is the point: ResearchTex is often
   running on a machine you reach from a laptop.
 - **ChatGPT, or a model on this machine**: an OpenAI API key. This is an API
   key rather than a ChatGPT subscription; usage bills your OpenAI account. A
@@ -84,7 +84,7 @@ writer in.*
 
 ## 3. Add a project
 
-Point NextTex at `examples/minimal-article` inside the clone. Click anywhere in
+Point ResearchTex at `examples/minimal-article` inside the clone. Click anywhere in
 its row: the whole row, not a small button at the end of it.
 
 It typesets as it opens. The status strip at the bottom of the editor says how
@@ -249,7 +249,7 @@ then really destroys it.*
 
 Drag a PNG onto the `figures` folder. Drag a different one with the same name.
 
-NextTex asks what to do about the name that is already taken, defaulting to
+ResearchTex asks what to do about the name that is already taken, defaulting to
 `Replace`: because re-exporting a figure is the common case, and it is only a
 safe default because the one it replaces is kept. Open that file's history and
 the previous figure is there as a thumbnail, with `Restore this` and
@@ -275,7 +275,7 @@ are recoverable.
 ## 14. Write it with somebody else
 
 Only worth doing if there is a second machine to try it from: a laptop
-beside you, or a colleague on the phone. Both ends need NextTex installed.
+beside you, or a colleague on the phone. Both ends need ResearchTex installed.
 
 Press **Share** beside the project's name, or on the project's row in the
 list, then **Make an invite**. That is one string, copied to your clipboard.
@@ -310,7 +310,7 @@ your-paper/
 ├── chapters/
 ├── references.bib
 ├── build/                   latexmk's output
-└── .nexttex/                everything NextTex adds
+└── .nexttex/                everything ResearchTex adds
     ├── history/             versions, content-addressed
     ├── trash/               deleted files, kept until you say otherwise
     ├── transcript.jsonl     the conversation
@@ -322,7 +322,7 @@ Delete `.nexttex/` and you have exactly the LaTeX project you started with.
 (On a *shared* project, leave from the share panel first: deleting the
 records by hand tells nobody, so the others would still count you as a
 member.)
-Nothing NextTex does is needed to compile your document, which is the point:
+Nothing ResearchTex does is needed to compile your document, which is the point:
 the project has to still be an ordinary LaTeX project when you close the tab.
 
 ## What to do next

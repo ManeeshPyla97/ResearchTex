@@ -279,7 +279,7 @@ class TestRootOf:
 def test_our_own_stand_in_is_never_offered_as_a_document(tmp_path):
     """Caught against a real dissertation.
 
-    NextTex writes `.nexttex-preview-<name>.tex` beside the main file when
+    ResearchTex writes `.nexttex-preview-<name>.tex` beside the main file when
     it builds part of a document.  It is a copy of main.tex, so it has a
     documentclass and a begin{document} and nothing reads it -- which is
     exactly the shape of a document worth previewing, and it was being

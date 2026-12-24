@@ -1,7 +1,7 @@
 """An agent that follows a script instead of a model.
 
 The real `ProjectAgent` spawns the `claude` CLI: slow, costly, and different
-every time.  That makes a large part of NextTex untestable -- streamed
+every time.  That makes a large part of ResearchTex untestable -- streamed
 prose, edit chips with their diffs and undo, permission cards and the 350 ms
 shield that guards them, the follow-up queue, usage, model switching.  All
 of that is interface, and interface is exactly what a test should be able to
@@ -672,7 +672,7 @@ class ScriptedAgent:
 
         if step.get("as") == "sdk" and self.on_edit is not None:
             # The order the real agent's Write takes: the CLI puts the file
-            # on disk itself, where the watcher can see it, and NextTex
+            # on disk itself, where the watcher can see it, and ResearchTex
             # hears about it from the PostToolUse hook a few milliseconds
             # later. `apply_edit` records the write before it makes it.
             target.parent.mkdir(parents=True, exist_ok=True)

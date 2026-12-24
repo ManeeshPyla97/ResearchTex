@@ -175,7 +175,7 @@ test("the panel marks what an old version had that the file no longer does",
 
     // The comparison only means anything against a particular version, so
     // the control lives on the strip that says which one is being read.
-    // The oldest is the file as it stood before NextTex ever opened it.
+    // The oldest is the file as it stood before ResearchTex ever opened it.
     await tab.getByTestId("version").last().click();
     await expect(tab.getByText(/viewing/i).first()).toBeVisible();
     await expect(tab.locator(".cm-version-changed")).toHaveCount(0);
@@ -307,7 +307,7 @@ test("history can be read for the whole project, not just one file", async ({
     .toBeVisible();
 });
 
-test("files changed outside NextTex in one moment are one row of the project's history", async ({
+test("files changed outside ResearchTex in one moment are one row of the project's history", async ({
   tab,
   app,
   project,
@@ -328,7 +328,7 @@ test("files changed outside NextTex in one moment are one row of the project's h
   await tab.getByRole("button", { name: "Whole project" }).click();
   const tick = tab.getByTestId("history-tick").first();
   await expect(tick).toBeVisible({ timeout: 10_000 });
-  await expect(tick).toContainText("changed outside NextTex, 2 files");
+  await expect(tick).toContainText("changed outside ResearchTex, 2 files");
   await tab.getByTestId("history-tick-toggle").first().click();
   await expect(tab.getByTestId("history-tick-path")).toHaveCount(2);
   await tab.getByTestId("history-tick-path").filter({ hasText: "notes.tex" }).click();
@@ -337,7 +337,7 @@ test("files changed outside NextTex in one moment are one row of the project's h
   await expect(tab.getByRole("button", { name: "This file", exact: true })).toHaveAttribute(
     "aria-pressed", "true",
   );
-  await expect(tab.getByTestId("version").first()).toContainText("changed outside NextTex");
+  await expect(tab.getByTestId("version").first()).toContainText("changed outside ResearchTex");
 });
 
 test("emptying a history says what it freed, and the panel says what it holds", async ({

@@ -3,7 +3,7 @@
 The first test in this file is the one that matters most, because the bug it
 guards is the bug that hid every other bug: the PowerShell installer ran pip,
 uv, winget and npm without checking an exit code after any of them, so a
-failed dependency install walked on and told the person NextTex was ready.
+failed dependency install walked on and told the person ResearchTex was ready.
 """
 
 from __future__ import annotations
@@ -320,12 +320,12 @@ def test_the_log_holds_what_the_screen_showed(tmp_path):
     log = tmp_path / "install.log"
     console = quiet_console(log=log)
     console.note(console.bold("[2/7] TeX"))
-    console.skipped("skipped", "NextTex will start but cannot typeset")
+    console.skipped("skipped", "ResearchTex will start but cannot typeset")
     console.run("Installing", ["sh", "-c", "echo hello"])
     console.rule("Ready")
     text = log.read_text(encoding="utf-8")
     assert "[2/7] TeX" in text
-    assert "skipped -- NextTex will start but cannot typeset" in text
+    assert "skipped -- ResearchTex will start but cannot typeset" in text
     assert "Ready" in text
     # Once each: the child's line is logged by the reader, not again by the
     # screen echo of it.
@@ -343,7 +343,7 @@ def test_the_log_names_itself_when_a_step_fails(tmp_path):
 
 def test_nobody_there_means_the_default_answer():
     console = quiet_console()
-    assert console.ask("  Directory: ", "~/apps/NextTex") == "~/apps/NextTex"
+    assert console.ask("  Directory: ", "~/apps/ResearchTex") == "~/apps/ResearchTex"
 
 
 @pytest.mark.parametrize(

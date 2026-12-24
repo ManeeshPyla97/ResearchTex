@@ -507,7 +507,7 @@ export default function Tutorial({
             caption="Offered once. Not now puts it away, and Back up brings the wizard back later."
           />
           <P>
-            Everything NextTex adds lives in <C>.nexttex/</C> beside your
+            Everything ResearchTex adds lives in <C>.nexttex/</C> beside your
             files. Delete that folder and you have exactly the LaTeX project
             you started with.
           </P>

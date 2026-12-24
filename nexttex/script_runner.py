@@ -11,7 +11,7 @@ which files in the project a run wrote; and a figure still open at exit,
 which is a script that forgot to save and never called show, or one that
 crashed after drawing, is captured too.  Standard library only at import,
 because it has to start whether or not matplotlib is installed, and it
-imports nothing of NextTex: the script's own directory replaces this one at
+imports nothing of ResearchTex: the script's own directory replaces this one at
 the front of `sys.path`, so a project's `config.py` shadows nothing here and
 nothing here shadows the project's.
 

@@ -184,7 +184,7 @@ def first_surname(author_field):
 # One connection pool for every lookup. A bare `requests.get` opened a new
 # connection, TLS handshake and all, for every entry, and a bibliography of
 # a hundred entries paid that a hundred times over to the same two hosts.
-# A Session is safe to share between the threads NextTex checks entries on.
+# A Session is safe to share between the threads ResearchTex checks entries on.
 HTTP = requests.Session()
 
 
@@ -263,7 +263,7 @@ _GATES = {}
 
 def _gate(host):
     """The gate for a host, at the concurrency the contact address earns.
-    Read at each request, since NextTex sets the address after loading."""
+    Read at each request, since ResearchTex sets the address after loading."""
     interval, plain, polite = PACE.get(host, PACE[""])
     at_once = polite if MAILTO else plain
     key = (host, at_once)
@@ -487,7 +487,7 @@ def isbn_for(title, author=""):
 
 
 #: Somewhere to keep records already fetched, with `get(kind, id)` and
-#: `put(kind, id, record)`, or None.  NextTex gives it one; the script on
+#: `put(kind, id, record)`, or None.  ResearchTex gives it one; the script on
 #: its own has none.  Only a record that was found is kept, never a
 #: verdict: the comparison below runs every time, so an entry edited since
 #: is checked against the record anew.

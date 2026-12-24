@@ -1,6 +1,6 @@
 /** A project file's absolute path, and putting text on the clipboard.
  *
- *  The path is the one on the machine running NextTex, which is where a
+ *  The path is the one on the machine running ResearchTex, which is where a
  *  terminal or an editor beside it would look: the project's folder, as
  *  the server reports it, joined with the tree's path. The tree speaks in
  *  forward slashes; a folder written with backslashes is a Windows one,

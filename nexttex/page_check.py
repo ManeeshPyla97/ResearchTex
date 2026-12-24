@@ -115,7 +115,7 @@ class Look:
     picture: bytes | None = None
     #: Set when the page was not looked at, saying why.
     unchecked: str = ""
-    #: The page has no dark colours, so it stays light in a dark NextTex.
+    #: The page has no dark colours, so it stays light in a dark ResearchTex.
     themeless: bool = False
 
     @property
@@ -205,7 +205,7 @@ def _flags(profile: str) -> list[str]:
             "--hide-scrollbars", f"--user-data-dir={profile}",
             # A container's root cannot use the browser's own sandbox; the
             # page is still under its policy's sandbox, which is the one
-            # that keeps it from NextTex.
+            # that keeps it from ResearchTex.
             *(["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []),
             f"--window-size={WINDOW[0]},{WINDOW[1]}"]
 
@@ -333,7 +333,7 @@ def _blanks(dom: str) -> list[str]:
 
 
 #: Dark colours a page can be given: under the root's `data-theme`, which
-#: NextTex's Open sets, or for a reader whose system is dark.
+#: ResearchTex's Open sets, or for a reader whose system is dark.
 _THEMED = re.compile(r"""data-theme\s*=\s*["']?dark|prefers-color-scheme\s*:\s*dark""", re.IGNORECASE)
 
 
@@ -350,7 +350,7 @@ def report(found: Look) -> str:
     lines += [f"- {error}" for error in found.errors]
     lines += [f"- {blank}" for blank in found.blanks]
     if found.themeless:
-        lines.append("- It has no dark colours, so it stays light when the writer's NextTex is dark. "
+        lines.append("- It has no dark colours, so it stays light when the writer's ResearchTex is dark. "
                      "Put the light colours on :root and the dark ones under :root[data-theme=\"dark\"], "
                      "and the same under @media (prefers-color-scheme: dark) { :root:not([data-theme=\"light\"]) { ... } } "
                      "for a link opened elsewhere.")

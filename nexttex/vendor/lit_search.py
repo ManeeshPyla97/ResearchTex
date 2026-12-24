@@ -127,7 +127,7 @@ def search_crossref(query, author, years, rows):
             "year": parts[0] if parts else None,
             "journal": clean((w.get("container-title") or [""])[0]),
             "cites": w.get("is-referenced-by-count"),
-            # Additive, for NextTex's hover card: the full author list and
+            # Additive, for ResearchTex's hover card: the full author list and
             # the abstract where the record carries one.
             "authors": _names(authors),
             "abstract": _untag(w.get("abstract")),

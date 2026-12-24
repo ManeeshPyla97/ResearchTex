@@ -1,4 +1,4 @@
-"""Every external tool NextTex looks for, and where TeX tends to hide.
+"""Every external tool ResearchTex looks for, and where TeX tends to hide.
 
 Split out of `config.py` so the installer can import it on a bare
 interpreter, before there is a virtual environment.  Nothing here imports
@@ -54,7 +54,7 @@ TEX_HINTS = [
 ]
 
 
-# Every tool NextTex looks for, and whether it can work without it.
+# Every tool ResearchTex looks for, and whether it can work without it.
 TOOLS = {
     "pdflatex": ("required", "the LaTeX engine"),
     "latexmk":  ("required", "full builds with bibliography"),
@@ -79,7 +79,7 @@ def named_tex_dir() -> Path | None:
     machine with two TeXs on it: the list is in a fixed order, so whichever
     distribution happens to be higher up wins, whatever the writer
     installed on purpose.  A real install on 23 September 2026 had MiKTeX
-    put there by NextTex's own installer, at the writer's explicit
+    put there by ResearchTex's own installer, at the writer's explicit
     request, and compiled with the TinyTeX that happened to already be
     there, because TinyTeX is four lines earlier.
 
@@ -202,7 +202,7 @@ def ensure_tex_on_path() -> Path | None:
 
 
 def missing_tools() -> list[str]:
-    """Tools NextTex needs that are not installed, for the startup report."""
+    """Tools ResearchTex needs that are not installed, for the startup report."""
     missing = []
     for name, (tier, why) in TOOLS.items():
         if not shutil.which(name):

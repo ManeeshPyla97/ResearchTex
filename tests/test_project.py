@@ -182,7 +182,7 @@ def test_a_virtual_environment_is_hidden_whatever_it_is_called(tmp_path):
 
 
 def test_our_own_state_directory_ignores_itself_in_git(tmp_path):
-    """A project whose .gitignore predates NextTex would otherwise commit
+    """A project whose .gitignore predates ResearchTex would otherwise commit
     every version blob and every deleted file on its next `git add -A`."""
     p = project(tmp_path)
     assert (p.state_dir / ".gitignore").read_text(encoding="utf-8").strip() == "*"
@@ -295,7 +295,7 @@ def test_the_tree_skips_machinery_sorts_folders_first_and_follows_a_linked_folde
     """The tree is one `scandir` per folder now, where it was four `stat`s
     an entry; it must answer as it did. Folders first, then names without
     case; the build directory, `.git`, a virtual environment found by its
-    marker and NextTex's own state left out; a linked folder followed."""
+    marker and ResearchTex's own state left out; a linked folder followed."""
     from nexttex.project import Project
 
     root = tmp_path / "paper"

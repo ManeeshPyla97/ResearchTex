@@ -539,7 +539,7 @@ def test_a_failed_write_is_tried_again(store, project):
 def test_a_script_recorded_as_a_blob_is_promoted_to_text_on_the_next_open(
     store, project,
 ):
-    """A project opened by a NextTex that called `.py` binary carries its
+    """A project opened by a ResearchTex that called `.py` binary carries its
     scripts as blobs, and a blob has no document for the editor to bind to.
     The record is promoted in place, under the same id, and its body is the
     file on disk."""

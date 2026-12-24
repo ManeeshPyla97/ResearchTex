@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "../fixtures";
 
-/** A published page sets its maths with the KaTeX NextTex serves.
+/** A published page sets its maths with the KaTeX ResearchTex serves.
  *
  *  The page's sandbox gives it an origin of its own, so its policy has to
  *  name the server's KaTeX folder and the folder has to answer a font's

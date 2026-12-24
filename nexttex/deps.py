@@ -399,7 +399,7 @@ class DependencyGraph:
 
         The rules are the ones that were applied after the fact before.
         Anything hidden, and anything under a hidden directory, is skipped:
-        this is not tidiness either, because NextTex writes its own stand-in
+        this is not tidiness either, because ResearchTex writes its own stand-in
         beside the main file when it builds part of a document, and that file
         is a copy of `main.tex`, so it has a documentclass, nothing reads it,
         and it was being offered to the writer as a second document to

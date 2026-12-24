@@ -1,7 +1,7 @@
 """A file's history downloaded as an audit trail.
 
 The ZIP is the trail: every stored version, a log that names who and when,
-and sums that check the versions without NextTex.  The report beside them
+and sums that check the versions without ResearchTex.  The report beside them
 is for reading.
 """
 

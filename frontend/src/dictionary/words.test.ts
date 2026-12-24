@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { dictionary } from "./words";
 
-/** The list shipped American-only, and NextTex is written in British English
+/** The list shipped American-only, and ResearchTex is written in British English
  *  throughout: its own source, its own interface strings and its own
  *  specification all say "colour" and "recognised". So a writer who turned
  *  spell checking on had `colour`, `analyse` and `behaviour` underlined on

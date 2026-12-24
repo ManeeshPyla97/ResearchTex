@@ -1,6 +1,6 @@
 """Who is allowed to drive this install from a browser.
 
-NextTex used to have one secret: a token printed at install time, put in a
+ResearchTex used to have one secret: a token printed at install time, put in a
 URL, and then handed straight back to the browser as the value of a cookie.
 That has three problems, none of them theoretical.  Every browser that has
 ever been let in is holding the master credential, so a copied cookie is a
@@ -71,7 +71,7 @@ TOUCH_INTERVAL_SECONDS = 60 * 60
 # the person at the keyboard able to try again.
 #
 # The address is the socket's, not a forwarded header, and that is deliberate
-# rather than an oversight: NextTex is one uvicorn process with no proxy in
+# rather than an oversight: ResearchTex is one uvicorn process with no proxy in
 # front of it by design, so the socket address *is* the client.  Trusting
 # `X-Forwarded-For` here would let a guesser reset their own delay by
 # inventing a header.  Anyone who does put a proxy in front of this shares

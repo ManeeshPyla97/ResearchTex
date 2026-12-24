@@ -15,7 +15,7 @@ beforeAll(() => {
 const MERGED = [
   "Intro.",
   "",
-  "% NextTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict 7f3a91}",
+  "% ResearchTex: two versions of this paragraph were written apart. Keep one. {nexttex-conflict 7f3a91}",
   "% Version from Alice {nexttex-conflict 7f3a91 1}",
   "The cat sat quietly on the mat.",
   "",

@@ -12,7 +12,7 @@ it prints its prompts without a trailing newline, which a pipe would buffer
 until the process exited.
 
 Nothing here stores credentials. `claude` writes them where it always does,
-and NextTex only ever asks it what the current state is.
+and ResearchTex only ever asks it what the current state is.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from typing import AsyncIterator
 # Windows has none of these modules.  Importing them at the top would make
 # the whole server fail to start there rather than one feature be absent,
 # so the login degrades to a message and everything else -- the status
-# check, signing out, and the entire rest of NextTex -- goes on working.
+# check, signing out, and the entire rest of ResearchTex -- goes on working.
 try:
     import fcntl
     import pty
@@ -84,7 +84,7 @@ def claude_binary() -> str | None:
     the directory is not on PATH and asks the person to add it by hand
     through System Properties.  So the ordinary outcome of a successful
     install is a CLI that exists and that `shutil.which` cannot see, and
-    NextTex told the user "The Claude CLI did not install" while it sat
+    ResearchTex told the user "The Claude CLI did not install" while it sat
     there, installed, with the installer's own success message still on
     screen above.
 

@@ -36,7 +36,7 @@ def run(tmp_path: Path, body: str, name: str = "script.py") -> dict:
 def test_the_scripts_own_directory_is_first_on_the_path(tmp_path):
     """The runner lives in the `nexttex/` package, which has a `config.py`
     and a `search.py` of its own.  Left in place, `sys.path[0]` would let
-    a project's `import config` find NextTex's."""
+    a project's `import config` find ResearchTex's."""
     body = (
         "import os, sys\n"
         "print(sys.path[0] == os.path.dirname(os.path.abspath(__file__)))\n"
@@ -99,7 +99,7 @@ def test_a_script_that_draws_nothing_reports_nothing(tmp_path):
 
 def test_the_runner_is_standard_library_only():
     """It runs in an interpreter that may have no matplotlib and must not
-    import NextTex, since the script's directory replaces its own."""
+    import ResearchTex, since the script's directory replaces its own."""
     source = Path(plots.RUNNER).read_text(encoding="utf-8")
     for line in source.splitlines():
         if line.startswith(("import ", "from ")):

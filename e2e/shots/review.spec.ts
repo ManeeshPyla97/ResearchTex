@@ -77,7 +77,7 @@ test("the interface at 150 per cent", async ({ tab }) => {
 
 test("the projects screen", async ({ app, page }) => {
   await page.goto(`${app.base}/?token=${app.token}`);
-  await page.getByRole("heading", { name: "NextTex" }).waitFor({ timeout: 20_000 });
+  await page.getByRole("heading", { name: "ResearchTex" }).waitFor({ timeout: 20_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "shots/out-projects.png",
                           clip: { x: 440, y: 180, width: 800, height: 640 } });

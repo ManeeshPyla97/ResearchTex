@@ -1,9 +1,9 @@
-# Working on NextTex
+# Working on ResearchTex
 
 Standing rules for any session in this repository, kept to what the code
 does not say. `docs/architecture.md` says how it works, `docs/testing.md`
 how it is tested, `docs/bug-reports.md` how a report becomes a fix. None of
-this reaches NextTex's own writing agent, which reads the writer's project.
+this reaches ResearchTex's own writing agent, which reads the writer's project.
 
 ## Start
 
@@ -27,7 +27,7 @@ and check every item against the diff before calling the work done.
   about correctness.
 - Once reviewed, turn on auto-merge by rebase, so that GitHub merges it when
   the checks pass: `gh pr merge N --auto --rebase`, or in a project thread
-  `gh api -X PUT repos/dakshitha-a/NextTex/pulls/N/ccr/auto_merge -f
+  `gh api -X PUT repos/ManeeshPyla97/ResearchTex/pulls/N/ccr/auto_merge -f
   merge_method=rebase`. A conflict with `master` is yours to resolve. Wait
   for the owner only when they asked to see it first.
 - Fix what you notice in a file you are in, as its own commit. What you
@@ -45,7 +45,7 @@ merged. A change to the program is a fix unless a commit's trailer says
 more:
 
 - `Release: feature` when a writer can newly see or do something.
-- `Release: breaking` when the installer must be run again, an older NextTex
+- `Release: breaking` when the installer must be run again, an older ResearchTex
   cannot read what this one writes, a feature goes, or the Python or Node
   floor rises.
 - `Release: none` when the program did not really change.

@@ -15,7 +15,7 @@ A machine that went down takes its server with it without a word, and
 that read exactly like the silent exit. So the next start asks the
 machine what happened in between: Windows its System log, Linux and
 macOS when they last booted, and a boot after the last heartbeat names
-the machine rather than leaving NextTex under suspicion.
+the machine rather than leaving ResearchTex under suspicion.
 """
 
 from __future__ import annotations
@@ -303,7 +303,7 @@ def stop_deadline(loop=None, slow: float = SLOW_STOP, longest: float = LONGEST_S
         tasks = _where_tasks_are(loop) if loop is not None else []
         diag.event("slow-stop", after_s=slow, threads=threads, tasks=tasks)
         try:
-            print(f"NextTex has been stopping for {slow:.0f} s; still running:",
+            print(f"ResearchTex has been stopping for {slow:.0f} s; still running:",
                   file=sys.stderr)
             for name, stack in threads.items():
                 print(f"  thread {name}", *(f"    {line}" for line in stack),
@@ -316,7 +316,7 @@ def stop_deadline(loop=None, slow: float = SLOW_STOP, longest: float = LONGEST_S
         time.sleep(max(longest - slow, 0.0))
         diag.event("stop-forced", after_s=longest)
         try:
-            print(f"NextTex did not stop within {longest:.0f} s, so it ends here.",
+            print(f"ResearchTex did not stop within {longest:.0f} s, so it ends here.",
                   file=sys.stderr, flush=True)
         except Exception:
             pass

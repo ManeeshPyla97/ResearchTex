@@ -1,4 +1,4 @@
-# Testing NextTex
+# Testing ResearchTex
 
 Four tiers, and each exists because the one above it cannot see what it
 sees.
@@ -33,7 +33,7 @@ what a change would run. GitHub runs every spec on the
 pull request, so `--all` is for when you need to see it here.
 
 **The browser tier's workers share a server each.** `e2e/fixtures.ts`
-starts one NextTex per worker, reused by every test the worker runs, and
+starts one ResearchTex per worker, reused by every test the worker runs, and
 checked before each test so a server that fell over is replaced rather
 than failing the rest. A test still seeds a project of its own under a
 unique name and still gets a fresh browser context, and its project is
@@ -104,7 +104,7 @@ really does block until somebody answers. The real agent needs an account,
 costs money and answers differently every time, which is why none of that
 had ever been tested.
 
-`e2e/` is the browser. Each worker starts a NextTex of its own, shared by
+`e2e/` is the browser. Each worker starts a ResearchTex of its own, shared by
 its tests as above: own port, own state directories, own projects, and a
 config written before the server so the token is known rather than scraped
 out of a log line. Waits are on
@@ -410,7 +410,7 @@ Each native leg, on `ubuntu-latest`, `macos-latest` and `windows-latest`,
 installs twice because `docs/install.md` documents two shapes: the checkout from
 inside itself, as a named instance, and the pipe, the checkout's script fed
 to `sh -s` the way `curl | sh` feeds it, cloning from GitHub into
-`~/apps/NextTex`. On Windows the pipe runs under Windows PowerShell 5.1,
+`~/apps/ResearchTex`. On Windows the pipe runs under Windows PowerShell 5.1,
 which is what a stock machine opens, and the in-checkout shape under pwsh 7;
 both documented forms run, the script block with arguments and the verbatim
 `irm | iex`. The pipe install is run a second time and expected to change
@@ -597,7 +597,7 @@ works when a person types it, pastes it or opens a bookmark, and answers
 403, "This request came from another page, so it was refused", when a
 browser extension or an automation tool opens it, because such a
 navigation is neither. That is the gate doing its job and no writer
-meets it. A session that drives a real browser at a running NextTex
+meets it. A session that drives a real browser at a running ResearchTex
 from outside, as the Windows leg of the backlog close-out did on 22
 September 2026, loses an hour to it otherwise. The way in is to open
 the server's own address first and set `location.href` to the token link
@@ -729,7 +729,7 @@ and the tree's file card did not.
 
 ## Two peers, in one process
 
-Collaboration is the first thing in NextTex that needs *two installs* to test
+Collaboration is the first thing in ResearchTex that needs *two installs* to test
 at all, and the obvious way to arrange that does not work. `NEXTTEX_INSTANCE`
 gives a second install its own state directory, port and token, but
 `server/main.py` builds `SETTINGS` and `REGISTRY` at import time, which is

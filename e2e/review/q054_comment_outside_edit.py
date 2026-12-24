@@ -1,4 +1,4 @@
-"""A comment on a paragraph, then that paragraph changed outside NextTex.
+"""A comment on a paragraph, then that paragraph changed outside ResearchTex.
 
 Not a check: a review driver, run by hand from the repository root with
 `.venv/bin/python e2e/review/q054_comment_outside_edit.py`.  A thread is

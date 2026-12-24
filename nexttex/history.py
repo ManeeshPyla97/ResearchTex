@@ -1,6 +1,6 @@
 """What a file used to be.
 
-Every write NextTex knows about is recorded here before the new text lands,
+Every write ResearchTex knows about is recorded here before the new text lands,
 so a writer can look at what a chapter said an hour ago, and put it back.
 This is not a replacement for git: it is the thing you want when you deleted
 a paragraph forty minutes ago and cannot remember what it said, at a moment
@@ -141,7 +141,7 @@ class Version:
     # Which agent made a version `by` "claude": "Claude" or "ChatGPT".
     # `by` keeps the role, which the undo chip and the kept-version rule
     # match on; empty, as every record before 29 October 2026 is, reads
-    # as Claude.  An older NextTex reading a newer log leaves it unread.
+    # as Claude.  An older ResearchTex reading a newer log leaves it unread.
     agent: str = ""
 
     def as_dict(self) -> dict:
@@ -660,15 +660,15 @@ class History:
         return data.decode("utf-8", errors="replace")
 
     #: The reason `record_version` gives the state a file was in before
-    #: NextTex first changed it, which is what that file held until then.
-    FIRST_SEEN = "as it was when NextTex first saw it"
+    #: ResearchTex first changed it, which is what that file held until then.
+    FIRST_SEEN = "as it was when ResearchTex first saw it"
 
     def state_at(self, moment: float) -> dict[str, bytes | None]:
         """Every file this history knows, as it stood at `moment`.
 
         A file's bytes are its newest version at or before the moment, and
         None when that version deleted it. A file whose versions all come
-        after the moment stood then as the state NextTex first saw it in,
+        after the moment stood then as the state ResearchTex first saw it in,
         when its first version is that, and did not exist when its first
         version made it. A file's former names are given the same bytes,
         since an `\\input` written then names the file as it was called

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect, openFolders, openProject } from "../fixtures";
 
-// A NextTex of its own: this spec changes the agent provider, which the whole install holds, and a
+// A ResearchTex of its own: this spec changes the agent provider, which the whole install holds, and a
 // shared server holds every other test's projects and choices.
 test.use({ ownServer: true });
 

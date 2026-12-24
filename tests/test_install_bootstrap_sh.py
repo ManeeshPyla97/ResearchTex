@@ -98,7 +98,7 @@ def sandbox(tmp_path):
         NEXTTEX_TEST_GIT_LOG=str(tmp_path / "git.log"),
         NEXTTEX_TEST_INSTALLER=str(INSTALLER),
         NEXTTEX_TEST_LOOSE=str(loose / "install.sh"),
-        NEXTTEX_REPO="https://example.invalid/NextTex.git",
+        NEXTTEX_REPO="https://example.invalid/ResearchTex.git",
     )
     for name in ("NEXTTEX_DIR", "NEXTTEX_INSTANCE", "CI", "NEXTTEX_TEST_READ"):
         env.pop(name, None)
@@ -190,30 +190,30 @@ def test_a_pipe_with_nobody_there_takes_the_default_and_does_not_block(sandbox):
             timeout=60, start_new_session=True,
         )
     assert result.returncode == 0, result.stderr
-    assert (home / "apps" / "NextTex").is_dir()
+    assert (home / "apps" / "ResearchTex").is_dir()
 
 
 def test_the_directory_question_is_asked_at_a_terminal(sandbox):
     tmp_path, home, env = sandbox
     seen = run_at_a_terminal(env, [""])
-    assert "Where should NextTex be installed?" in seen
+    assert "Where should ResearchTex be installed?" in seen
     assert "Directory [" in seen
-    assert (home / "apps" / "NextTex").is_dir()
+    assert (home / "apps" / "ResearchTex").is_dir()
 
 
 def test_a_typed_path_is_used(sandbox):
     tmp_path, home, env = sandbox
     run_at_a_terminal(env, [str(tmp_path / "elsewhere")])
     assert (tmp_path / "elsewhere" / "requirements.txt").is_file()
-    assert not (home / "apps" / "NextTex").exists()
+    assert not (home / "apps" / "ResearchTex").exists()
 
 
 def test_a_typed_tilde_is_expanded_rather_than_taken_literally(sandbox):
     """A path read with `read` is never expanded by the shell, so "~/code"
     would otherwise become a directory actually called "~"."""
     tmp_path, home, env = sandbox
-    run_at_a_terminal(env, ["~/code/NextTex"])
-    assert (home / "code" / "NextTex" / "requirements.txt").is_file()
+    run_at_a_terminal(env, ["~/code/ResearchTex"])
+    assert (home / "code" / "ResearchTex" / "requirements.txt").is_file()
     assert not (Path.cwd() / "~").exists()
 
 
@@ -476,10 +476,10 @@ def no_python(sandbox):
 
 def test_with_no_python_uv_is_fetched_into_the_checkout(no_python):
     tmp_path, home, env = no_python
-    result = run_plain(env, "--yes", "--tex=none", "--dir=" + str(home / "apps" / "NextTex"))
+    result = run_plain(env, "--yes", "--tex=none", "--dir=" + str(home / "apps" / "ResearchTex"))
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "NextTex will fetch one" in result.stdout
-    checkout = home / "apps" / "NextTex"
+    assert "ResearchTex will fetch one" in result.stdout
+    checkout = home / "apps" / "ResearchTex"
     assert (checkout / ".uv" / "uv").is_file(), "uv did not land in the checkout"
     assert argv_of(tmp_path)[:2] == ["-m", "nexttex.install"], "the fetched Python never ran the installer"
     assert not (home / ".local" / "bin").exists(), "uv was installed onto the user's PATH"
@@ -488,7 +488,7 @@ def test_with_no_python_uv_is_fetched_into_the_checkout(no_python):
 def test_when_uv_cannot_be_installed_the_reason_is_shown(no_python):
     tmp_path, home, env = no_python
     (tmp_path / "uv-install.sh").write_text("#!/bin/sh\necho 'no download for this platform'\nexit 3\n")
-    result = run_plain(env, "--yes", "--dir=" + str(home / "apps" / "NextTex"))
+    result = run_plain(env, "--yes", "--dir=" + str(home / "apps" / "ResearchTex"))
     assert result.returncode != 0
     assert "no download for this platform" in result.stderr, result.stderr
     assert "none was found" in result.stderr

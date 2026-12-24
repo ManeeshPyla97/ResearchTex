@@ -1,4 +1,4 @@
-"""What the slow parts of NextTex cost, on a project the size of a thesis.
+"""What the slow parts of ResearchTex cost, on a project the size of a thesis.
 
 Run on demand, not on every commit:
 
@@ -338,7 +338,7 @@ def measure(root: Path) -> list[dict]:
 def compile_passes(root: Path) -> list[dict]:
     """What a build actually costs, which is the number people ask about.
 
-    Everything else here measures NextTex.  This measures LaTeX, which is
+    Everything else here measures ResearchTex.  This measures LaTeX, which is
     most of the wait between a keystroke and a redrawn page and was the one
     figure the README quoted without ever having measured it.
 

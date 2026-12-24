@@ -191,7 +191,7 @@ def test_a_machine_with_no_git_identity_still_gets_its_first_commit(tmp_path,
     assert gitrepo.status(root).branch == "main"
     log = subprocess.run(["git", "log", "--oneline", "--format=%an %s"], cwd=root,
                          capture_output=True, text=True, check=True)
-    assert "NextTex Start this writing project" in log.stdout
+    assert "ResearchTex Start this writing project" in log.stdout
 
 
 def test_the_writer_s_own_name_is_not_overridden(tmp_path):

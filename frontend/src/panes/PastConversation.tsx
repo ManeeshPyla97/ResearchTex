@@ -173,7 +173,7 @@ export default function PastConversation({
     >
       {confirming ? (
         <div className="nx-past-confirm" data-testid="past-delete-confirm">
-          <p className="text-ink">Delete NextTex's record of this conversation?</p>
+          <p className="text-ink">Delete ResearchTex's record of this conversation?</p>
           <p className="t-meta text-ink-3">Claude Code keeps its own copy until it clears it.</p>
           <div className="nx-past-confirm-actions">
             <Button variant="danger" data-testid="past-delete-yes" onClick={() => void remove(name)}>

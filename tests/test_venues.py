@@ -214,7 +214,7 @@ def _loaded_files(template) -> set:
 
 @pytest.mark.parametrize("name", [t.name for t in venues.templates()])
 def test_a_template_names_everything_a_fresh_tinytex_lacks(name):
-    """A fresh TinyTeX on a Mac could not build the article, NextTex's
+    """A fresh TinyTeX on a Mac could not build the article, ResearchTex's
     default template: its manifest had no [needs], so Create installed
     nothing, and parskip, microtype, siunitx, pgf and biblatex are not in
     TinyTeX's bundle.  It built on every machine that had looked, because

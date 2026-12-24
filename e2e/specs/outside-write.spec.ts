@@ -3,10 +3,10 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** A write from outside NextTex reaches the preview.
+/** A write from outside ResearchTex reaches the preview.
  *
  *  The files are the writer's own, on their own disk, so another editor,
- *  a `git pull` or another agent may change them while NextTex is open.
+ *  a `git pull` or another agent may change them while ResearchTex is open.
  *  The watcher folded such a write into the shared document, so the
  *  editor showed it, but a build followed only a projection of the
  *  document to disk, and a change that came from disk is projected
@@ -107,6 +107,6 @@ test("an outside edit is the disk's in History, and the editor shows it", async 
   await tab.getByTestId("bar-history").click();
   const newest = tab.getByTestId("version").first();
   await expect(newest.getByTestId("version-who")).toHaveText("On disk", { timeout: 15_000 });
-  await expect(newest).toContainText("changed outside NextTex");
+  await expect(newest).toContainText("changed outside ResearchTex");
   await expect(newest.getByTestId("version-who")).toHaveClass(/text-ink-2/);
 });

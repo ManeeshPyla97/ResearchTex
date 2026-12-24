@@ -1,4 +1,4 @@
-"""Instance configuration: where NextTex listens and what it can find.
+"""Instance configuration: where ResearchTex listens and what it can find.
 
 Resolved once at startup and never re-read, so a running server has a fixed
 idea of its own environment. In particular the LaTeX engine is located here
@@ -37,7 +37,7 @@ DEFAULT_PORT = 8450
 def default_port() -> int:
     """The port a fresh install listens on.
 
-    A named instance never defaults to the main install's port: two NextTex
+    A named instance never defaults to the main install's port: two ResearchTex
     on one machine that both start on 8450 means the second simply refuses
     to start, with a message about a port rather than about the thing the
     person was actually doing.  Derived from the name so it is the same
@@ -88,7 +88,7 @@ class Settings:
     sessions: list = field(default_factory=list)
     # What collaborators see beside this peer's cursor and versions.  Asked
     # for on the same screen as the password, because that is the one moment
-    # a person is already telling NextTex who they are.
+    # a person is already telling ResearchTex who they are.
     display_name: str = ""
     # Whether latexmk may read a `latexmkrc` out of the project directory.
     # Off, because that file is arbitrary Perl and a project is not always
@@ -171,7 +171,7 @@ class Settings:
                 print(
                     f"  Settings file could not be read; kept as {broken.name}.\n"
                     "  A new access token has been generated, so any saved "
-                    "NextTex link will need the new one.",
+                    "ResearchTex link will need the new one.",
                     file=sys.stderr,
                 )
             settings = cls()

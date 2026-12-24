@@ -36,7 +36,7 @@ UNSURE = {401, 403, 429, 503}
 
 
 def fetch(url: str) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, headers={"User-Agent": "NextTex template check"})
+    request = urllib.request.Request(url, headers={"User-Agent": "ResearchTex template check"})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
             return answer.status, answer.read()

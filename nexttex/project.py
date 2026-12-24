@@ -1,14 +1,14 @@
-"""Writing projects: what NextTex knows about a directory of LaTeX.
+"""Writing projects: what ResearchTex knows about a directory of LaTeX.
 
 A project is any directory of LaTeX. Every `.tex` file in it that has a
 `\\documentclass` and a `\\begin{document}` of its own, and that no other
-file reads, is a document with its own PDF; there is no "main" one. NextTex
+file reads, is a document with its own PDF; there is no "main" one. ResearchTex
 does not own the directory, does not move it, and does not require it to be
 laid out in any particular way: the dissertation this was built alongside is
 a git repository with its own Makefile, and it must keep working exactly as
 it did before it was ever opened here.
 
-Everything NextTex adds lives in two places: an optional `nexttex.toml` at
+Everything ResearchTex adds lives in two places: an optional `nexttex.toml` at
 the project root, which the user may commit, and a `.nexttex/` directory for
 generated state, which they should not.
 """
@@ -211,7 +211,7 @@ def under_ignored_directory(root: Path, relative: Path) -> bool:
             return True
     return False
 
-# Individual files that are NextTex's own machinery rather than the user's
+# Individual files that are ResearchTex's own machinery rather than the user's
 # work. The preview stand-in in particular is written and rewritten on every
 # scoped build; showing it would invite someone to edit it.
 IGNORED_FILES = {".DS_Store"}
@@ -337,7 +337,7 @@ class NotShared:
 
 
 def is_ours(name: str) -> bool:
-    """Whether a file is NextTex's own machinery rather than the writer's."""
+    """Whether a file is ResearchTex's own machinery rather than the writer's."""
     return name in IGNORED_FILES or name.startswith(IGNORED_PREFIXES)
 
 
@@ -567,7 +567,7 @@ class ProjectConfig:
     #: number in the Sections drawer. Keyed by the title as the outline
     #: cleans it, since that is what the writer sees and what survives a
     #: section moving; a table of its own, `[project.limits]`, which an
-    #: older NextTex reads past.
+    #: older ResearchTex reads past.
     word_limits: dict[str, int] = field(default_factory=dict)
     #: Whether this project's history keeps every version rather than
     #: thinning older ones to one an hour, a day, a week.  Off by default,
@@ -622,7 +622,7 @@ class ProjectConfig:
 
     @staticmethod
     def _language(raw: object) -> str:
-        """A spelling language NextTex has, or "" to follow the preamble."""
+        """A spelling language ResearchTex has, or "" to follow the preamble."""
         from .dictionaries import LANGUAGES
 
         return raw if isinstance(raw, str) and (raw == "en" or raw in LANGUAGES) else ""
@@ -673,14 +673,14 @@ class ProjectConfig:
         """Write nexttex.toml.
 
         Every field this class knows about is written, and only those: a key
-        somebody added by hand that NextTex has never heard of does not
+        somebody added by hand that ResearchTex has never heard of does not
         survive.  The docstring here used to claim otherwise, which was the
         more dangerous kind of wrong -- it read as a guarantee, and the
         first field added after it would have been silently erased the next
         time a settings switch was toggled.
         """
         lines = [
-            "# NextTex reads this when the project is opened.",
+            "# ResearchTex reads this when the project is opened.",
             "[project]",
             f"name = {_toml(self.name)}",
             f"build_dir = {_toml(self.build_dir)}",
@@ -768,7 +768,7 @@ class Project:
         path.mkdir(exist_ok=True)
         # A .gitignore of "*" ignores everything here including itself, no
         # matter what the project's own .gitignore says.  Without it, a
-        # project whose .gitignore predates NextTex would have every version
+        # project whose .gitignore predates ResearchTex would have every version
         # blob and every deleted file swept into its next commit.
         ignore = path / ".gitignore"
         if not ignore.exists():
@@ -1013,7 +1013,7 @@ class RegistryEntry:
     state: str = "active"
     state_at: float = 0.0
     # The id of the folder the projects screen shows it in, or "" for none.
-    # A folder is NextTex's own grouping, kept in `folders.json`; nothing
+    # A folder is ResearchTex's own grouping, kept in `folders.json`; nothing
     # moves on disk. An id no folder has any more reads as none.
     folder: str = ""
 
@@ -1058,10 +1058,10 @@ def id_for(root: Path | str) -> str:
 
 
 class Registry:
-    """Which projects this NextTex instance knows about.
+    """Which projects this ResearchTex instance knows about.
 
     Projects are registered, not imported: the registry stores a path and
-    nothing else, so removing a project from NextTex never touches the files.
+    nothing else, so removing a project from ResearchTex never touches the files.
     """
 
     def __init__(self, path: Path | None = None):
@@ -1069,7 +1069,7 @@ class Registry:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # The folders have a file of their own rather than a key in this
         # one: `projects.json` is a list, and making it an object would
-        # leave an older NextTex unable to read the projects at all.
+        # leave an older ResearchTex unable to read the projects at all.
         self.folders_path = self.path.with_name("folders.json")
         # Held for the read or the replace of one of the two files and never
         # for a look at a project's folder. The list is read in a thread
@@ -1087,7 +1087,7 @@ class Registry:
         except (json.JSONDecodeError, OSError):
             return []
         # Only the fields this version knows about.  A registry written by
-        # a newer NextTex carries keys we have never heard of, and passing
+        # a newer ResearchTex carries keys we have never heard of, and passing
         # those to the dataclass would raise -- taking down the project
         # list, which is the first thing every screen reads.
         known = {field for field in RegistryEntry.__dataclass_fields__}

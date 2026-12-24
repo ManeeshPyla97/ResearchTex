@@ -194,7 +194,7 @@ def test_a_doi_crossref_does_not_hold_is_asked_of_doi_org(monkeypatch):
         })
 
     monkeypatch.setattr(fetch.requests, "get", fake_get)
-    # A dataset's DOI, at a DataCite prefix NextTex does not know.
+    # A dataset's DOI, at a DataCite prefix ResearchTex does not know.
     result = references.entry_for("10.17632/abcd1234.1", "")
     assert result["added"] is True
     assert result["key"] == "Doe2024preprint"

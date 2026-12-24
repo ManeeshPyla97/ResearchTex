@@ -1,4 +1,4 @@
-# NextTex, Design Specification
+# ResearchTex, Design Specification
 
 > This document is the reference for all front-end work. It was produced before
 > implementation and the built UI is reviewed against it. When the implementation
@@ -29,7 +29,7 @@ the way through. The rail, the agent column, the status strip and everything tha
 furniture, and they take the dark palette even while the theme is light, so the light theme
 is a lit editor and a lit page set into dark furniture, rather than a cloud. This comes from the practice of judging
 printed matter: you set proofs against a neutral mid-grey, never against white, because
-white chrome around a white page makes the page stop reading as an object. It gives NextTex
+white chrome around a white page makes the page stop reading as an object. It gives ResearchTex
 a light theme no other code editor has, keeps the UI permanently subordinate to the typeset
 page, and leaves violet free to mean exactly one thing: *Claude touched this*.
 
@@ -317,7 +317,7 @@ Papers is rebuilt whole rather than restyled, because the drawer round found it 
 unintuitive": a section that hid itself until a `.bib` existed, a search box over a
 separate DOI box, and a folder scan whose outcome was a count of "not identified" files.
 The drawer never hides itself now. Empty, it is one sentence and "Read a folder of PDFs";
-a bibliography with entries NextTex did not put there and nothing searched or read says
+a bibliography with entries ResearchTex did not put there and nothing searched or read says
 what the file holds instead, since "nothing yet" would be untrue of it; and neither is
 drawn before the server has said which is true (§58). Reading a folder
 is the heading row's one icon button, as the page draws it. One field takes a search
@@ -333,7 +333,7 @@ OpenAlex as an inverted index the server rebuilds, Semantic Scholar usually), cl
 six lines. Add sits on the row and becomes "added as Key" once done, so the key can be
 typed at once. A folder's outcome reads as prose under a group heading naming the folder
 with the count added at its right: "2 were already in the bibliography. 2 PDFs carry no
-DOI NextTex could find:", and the leftovers are rows with the file's mark and "Give a DOI"
+DOI ResearchTex could find:", and the leftovers are rows with the file's mark and "Give a DOI"
 under the pointer, which opens a field under the row; "Forget these" clears them. The
 words "not identified" and "unidentified" have left the interface; "Forget these" under
 the rows, which the page did not draw, is the one way to clear them. "Check the
@@ -987,7 +987,7 @@ change made the rules from *Allow always* visible too: those were previously all
 silence, which was the same hole, unnoticed.
 
 **Fonts are self-hosted, not loaded from Google Fonts.** §3 says "Google Fonts
-only". NextTex is a self-hosted tool that people run on a private tailnet, and
+only". ResearchTex is a self-hosted tool that people run on a private tailnet, and
 often on a machine with no route to the public internet; a stylesheet from
 `fonts.googleapis.com` would make the app's typography depend on Google being
 reachable, and would tell Google every time someone opened their thesis. The
@@ -1361,7 +1361,7 @@ as an estimate, because on a subscription it is not a bill.
 
 **New projects are blank.** One empty document, an empty bibliography, a
 figures folder. A journal class, a university handbook and a lab report agree
-on nothing, so NextTex does not guess: the way to shape a project is to upload
+on nothing, so ResearchTex does not guess: the way to shape a project is to upload
 the real template and let the agent read it.
 
 **The agent speaks first.** A project with no conversation shows a message from
@@ -1665,7 +1665,7 @@ environment is redirected at conftest module scope, before anything under
 `server` is imported. Otherwise running the tests hands a different token to
 whatever tab is open.
 
-**A browser tier.** Each spec starts a NextTex of its own, own port, own
+**A browser tier.** Each spec starts a ResearchTex of its own, own port, own
 XDG directories, own projects, a config written before the server so the
 token is known rather than scraped from a log line, and drives it against
 the Chromium actually cached on the machine rather than the build number the
@@ -1791,7 +1791,7 @@ not be reached. The broadcast now says structural when the file was not
 there before. Found by a browser spec written for something else entirely,
 which is the argument for the tier.
 
-**A reload lost your place.** Not a bug, and it read as one. NextTex now
+**A reload lost your place.** Not a bug, and it read as one. ResearchTex now
 comes back to the document with the same files open and the same one in
 front, and leaving for the project list is remembered just as deliberately.
 
@@ -2012,7 +2012,7 @@ the most useful thing in the pane.
 
 ## 17. A folder of papers, and the citation that is never invented
 
-Point NextTex at a directory of PDFs and it fills in the bibliography. The
+Point ResearchTex at a directory of PDFs and it fills in the bibliography. The
 rule that makes it worth having is the same rule that makes it hard: a
 citation may never be composed from anything but a publisher's own record.
 
@@ -2204,7 +2204,7 @@ had nowhere to live.
 
 ### Which commits count as an update
 
-NextTex is always a git checkout, no package, no version string, so "is
+ResearchTex is always a git checkout, no package, no version string, so "is
 there an update" is a question about `git`. The interesting half is the second
 question. Most commits to a project like this one change documentation or
 tests, and telling somebody every session that three commits exist when none
@@ -2290,7 +2290,7 @@ exit simply kills it.
 One environment variable, `NEXTTEX_INSTANCE`. Unset is the ordinary install
 and nothing changes. Set, it moves the state directory aside
 (`~/.local/share/nexttex-dev`), names the service `nexttex-dev`, and derives a
-default port from the name, because two NextTex both defaulting to 8450 means
+default port from the name, because two ResearchTex both defaulting to 8450 means
 the second refuses to start with a message about a port rather than about what
 the person was doing. The name is validated as a single path segment: it is a
 label, never a way out of the directory.
@@ -2624,7 +2624,7 @@ moment the port or the token changes; and it does nothing at all when the
 server is not running, which is exactly the state somebody double-clicks in.
 So all three platforms run `server/run.py --open`, which reads the
 configuration, opens the browser if the port already answers, and otherwise
-starts NextTex and opens the browser once it does. One source of truth, and
+starts ResearchTex and opens the browser once it does. One source of truth, and
 it works from both states.
 
 Waiting for the port rather than sleeping first: opening the browser
@@ -2663,7 +2663,7 @@ install writes it.
 
 The same report found the Mac's TeX step waiting on a password nobody could
 see. TinyTeX's script asks sudo for one to put TeX on PATH, and sudo reads
-the terminal directly, so its prompt was drawn over by the spinner. NextTex
+the terminal directly, so its prompt was drawn over by the spinner. ResearchTex
 finds its TeX without PATH, so on a Mac the script is run with `--no-path`,
 and the TeX step prints the one `export PATH=...` line to add to `~/.zshrc`
 for a writer who wants TeX in a terminal too. Linux keeps the script's own
@@ -2678,7 +2678,7 @@ rules and the lines tlmgr prints on every run, and wrap rather than stop at
 the edge of the window.
 
 The third report from that Mac was a blank preview on a new project. The
-article, NextTex's default template, loads parskip, microtype, siunitx,
+article, ResearchTex's default template, loads parskip, microtype, siunitx,
 tikz and biblatex, and TinyTeX's bundle has none of them. The New project
 sheet already installs what a template's `[needs]` names before the project
 opens, but only the venue templates had that table, because every machine
@@ -3909,7 +3909,7 @@ to the mark reaches every surface or reaches none.
 an `Icon=` line only if the file it names is there, and `desktop-shortcut.ps1`
 sets `IconLocation` only under the same condition. Both name something under
 `frontend/public`, and `frontend/public` did not exist. So every Linux desktop
-entry NextTex has ever written went out with no icon line, and every Windows
+entry ResearchTex has ever written went out with no icon line, and every Windows
 shortcut has shown Python's own icon, on the one file a person double-clicks
 to start the application. The guard is right, because an `Icon=` pointing at
 nothing shows as a broken image rather than as no image; what was missing was
@@ -4177,7 +4177,7 @@ result out once as a control request so the hook can see it, and again in
 the user message. A 290 KB figure measured 576 KB in the control request
 and 1,151,564 bytes in the user message. Without the hook the same read
 produces an 851 KB line and squeaks under the limit, which is why this is a
-failure shaped like NextTex rather than one everybody hits.
+failure shaped like ResearchTex rather than one everybody hits.
 
 The ceiling is now sixty-four megabytes. Not "enough for that figure":
 enough for any image the model will accept. Nothing is preallocated, so a
@@ -4380,13 +4380,13 @@ The OpenAI agent got the same tool, because its `edit_file` is a find-and-replac
 
 The tool takes a script rather than a chart description, and everything else follows from that. A description-shaped tool can draw a bar chart and cannot draw the figure a paper needs; a script can do anything, and it is also the thing a reader can check, re-run and change next year when a referee asks for the same plot on a log axis. So the script is written into the project's own `scripts/` directory through the same path a chapter takes, which means it gets a version, a chip and a place in the writer's history: it is source they will read, not a temporary file.
 
-**This is the one tool of ours that the fence has to ask about, and it breaks a sentence that was previously true.** The comment above `_ALWAYS_OK` says NextTex's own tools are allowed by construction because none of them can reach the shell or a path outside the project, so a card for one would be a card for nothing, and a card for nothing teaches the writer to click Allow without reading. A tool that runs Python the model wrote can start a subprocess, open a socket and write anywhere the server's user can write: it has strictly more reach than `Bash`. Routing it around the fence would put the app's one real fence behind the one tool whose purpose is to run arbitrary code. So it is fenced like a shell call, asked about at the first position with the script itself as the card's literal text, and silent at the other two. One card per plot is not the hundreds this rework exists to remove, and the comment above `_ALWAYS_OK` now names its own exception rather than leaving the next reader to find the hole.
+**This is the one tool of ours that the fence has to ask about, and it breaks a sentence that was previously true.** The comment above `_ALWAYS_OK` says ResearchTex's own tools are allowed by construction because none of them can reach the shell or a path outside the project, so a card for one would be a card for nothing, and a card for nothing teaches the writer to click Allow without reading. A tool that runs Python the model wrote can start a subprocess, open a socket and write anywhere the server's user can write: it has strictly more reach than `Bash`. Routing it around the fence would put the app's one real fence behind the one tool whose purpose is to run arbitrary code. So it is fenced like a shell call, asked about at the first position with the script itself as the card's literal text, and silent at the other two. One card per plot is not the hundreds this rework exists to remove, and the comment above `_ALWAYS_OK` now names its own exception rather than leaving the next reader to find the hole.
 
 The run itself is `sys.executable` and nothing else, with no shell on the path, which is deliberate and worth a sentence: it is the virtual environment `requirements.txt` installed matplotlib into, so there is no `PATH` search and no guessing between a system 3.9 and the venv, and the answer does not depend on the writer's shell. `MPLBACKEND=Agg` and no `DISPLAY` is the whole answer to a script trying to open a window: with it set, `show()` is a no-op rather than a wait on an event loop that will never arrive. Output is clipped at 64 kB per stream for the reason section 27 exists. And the run is verified rather than trusted: the output must exist and be newer than the run's start, because a script that exits zero having written nothing is the common failure and reporting it as a success sends the model on to insert a figure that is not there.
 
 ### What "publication quality" actually means, and the thing that decides it
 
-The baseline is two files, `scripts/plotstyle.mplstyle` and `scripts/figure.py`, copied into the project the first time it plots and never overwritten afterwards. In the project rather than inside NextTex, because a baseline the writer cannot open is a baseline they cannot argue with, and because their edit to it has to survive the next plot.
+The baseline is two files, `scripts/plotstyle.mplstyle` and `scripts/figure.py`, copied into the project the first time it plots and never overwritten afterwards. In the project rather than inside ResearchTex, because a baseline the writer cannot open is a baseline they cannot argue with, and because their edit to it has to survive the next plot.
 
 Most of what is in them is ordinary good practice: a serif face so the labels match the document rather than the software, two hairline spines instead of a box, ticks pointing in with minors on, no grid, a colour-blind-safe cycle that also separates in greyscale because a referee may print it, a frameless legend, no title because a paper's figure is captioned, and `pdf.fonttype: 42` so the text is not a Type 3 subset that several publishers refuse.
 
@@ -4394,7 +4394,7 @@ Most of what is in them is ordinary good practice: a serif face so the labels ma
 
 That is why `figure()` takes a width by name and defaults to the text width, and why `\linewidth` rather than `insert_figure`'s usual `0.8\linewidth` is what the model is told to insert these at. It is also why `savefig.bbox: tight` is deliberately *not* set, against matplotlib's usual advice: tight bbox crops the output to the ink, so the saved figure is no longer the width it was drawn at, and the guarantee quietly stops holding. `constrained_layout` already fits the labels inside the figure, which is what tight bbox is normally compensating for, so with it on the saved width is exactly the width asked for.
 
-**All four of those were found by looking, not by reasoning.** The first render came out with the axis label larger than the caption, which the arithmetic above predicts and which no test would have caught. The second came out too small, and the cause turned out to be the ad-hoc test document rather than the figure: an `article` with no `geometry` has a 4.8 inch text block, and NextTex's own template loads `geometry` with one-inch margins and gives 6.52. Measuring `\showthe\textwidth` against the figure's media box settled it: 469.8 pt against 468, and the label measured at exactly 10 pt on the built page. The style sheet's own claim is now a measurement rather than an intention.
+**All four of those were found by looking, not by reasoning.** The first render came out with the axis label larger than the caption, which the arithmetic above predicts and which no test would have caught. The second came out too small, and the cause turned out to be the ad-hoc test document rather than the figure: an `article` with no `geometry` has a 4.8 inch text block, and ResearchTex's own template loads `geometry` with one-inch margins and gives 6.52. Measuring `\showthe\textwidth` against the figure's media box settled it: 469.8 pt against 468, and the label measured at exactly 10 pt on the built page. The style sheet's own claim is now a measurement rather than an intention.
 
 Pointing at the dataset is a file-tree item, `Plot this`, offered on the extensions data actually arrives in and on nothing else, because an item that explains itself by failing is worse than no item. It seeds the composer rather than sending, like the selection verbs one pane over and for the same reason.
 
@@ -4693,7 +4693,7 @@ that it had reloaded, and the second update showed the screen. What decided when
 message, and the pattern included a bare `Failed to fetch`, which is what a
 browser says for **any** request it could not make.
 
-So a NextTex that had simply stopped was read as a deployment that had moved.
+So a ResearchTex that had simply stopped was read as a deployment that had moved.
 The tab reloaded itself onto the browser's own error page, `ERR_CONNECTION_REFUSED`,
 and the editor and everything in it that had not reached the server went with
 it. The Windows laptop watched that happen four minutes after the app had told
@@ -4711,7 +4711,7 @@ collaborators chip failed to load ten times in that minute, each time with
 its network down, and each time the whole window went and the tab reloaded
 onto nothing. So before reloading the boundary asks for the chunk itself,
 with `probeChunk`, past every cache: a server that answers, even with a 404,
-is one a reload reaches, and a request that cannot be made shows "NextTex is
+is one a reload reaches, and a request that cannot be made shows "ResearchTex is
 not answering" and stays. **A piece the window can do without fails on its
 own.** The collaborators chip, the history banner, the update footer, the
 screen guide, the join offer card, the editor's selection verbs, word menu
@@ -5057,7 +5057,7 @@ because the joiner's own newlines are the right thing to write.
 
 ### Everything the writer never sees is unbounded, and the loop pays for it
 
-NextTex is one process with one event loop. Every autosave, every event stream
+ResearchTex is one process with one event loop. Every autosave, every event stream
 and every collaborator's socket goes through it, so anything synchronous in a
 route is not slow for the person who asked: it is slow for everybody who
 happens to be writing at the time. That is why none of these was ever
@@ -5274,7 +5274,7 @@ updates left behind while nothing has those files open, and it writes
 Three more came from running it on that laptop for real, and the first is
 the one worth remembering. The dependencies step wedged: pip sat for fifteen
 minutes with no CPU, no sockets and no temporary directory, and the server was
-already stopped, so the machine had no NextTex for that quarter of an hour. The
+already stopped, so the machine had no ResearchTex for that quarter of an hour. The
 operator killed pip by hand, and the step printed "up to date" and the script
 exited zero. Nothing had ever read `$LASTEXITCODE`, so a killed install and a
 finished one were the same thing to it, which is the fault the restart branch
@@ -5517,9 +5517,9 @@ and photographed the before and the after as identical strings.
 The control is a restart now: `POST /api/update/restart` leaves with the
 supervisor's exit code, which is how the update path has always restarted, and
 the page waits out the new process on the `boot` nonce exactly as it does after
-an update. Where nothing would start NextTex again the route refuses with 409
+an update. Where nothing would start ResearchTex again the route refuses with 409
 and the footer draws no control at all, because there is nothing it could press
-that would work; the sentence reads "Stop NextTex and start it again to run it"
+that would work; the sentence reads "Stop ResearchTex and start it again to run it"
 instead. A button that does nothing is worse than no button, because the reader
 who presses it learns nothing and concludes the state itself is wrong.
 
@@ -5556,11 +5556,11 @@ which is the trigger the per-file list already uses: a build is the point at
 which a session's typing has become versions.
 
 Since the backlog run the list has a third shape of row. An edit made
-outside NextTex while it is running, a `git pull`, another editor's save,
+outside ResearchTex while it is running, a `git pull`, another editor's save,
 is a version now, and a pull touching forty files in one second would
 have been forty rows saying the same thing. The versions one watcher tick
 recorded share a stamp, the whole-project list folds them into one row,
-the newest of them, that says "changed outside NextTex, 12 files" and
+the newest of them, that says "changed outside ResearchTex, 12 files" and
 unfolds to name the files, and each name is the way into that file's own
 list, where a version can be opened, named or restored. The folded row
 itself offers neither naming nor comparing, because it stands for several
@@ -5592,7 +5592,7 @@ template that fails to write does not lose the project that was just made: the
 message says which of the two happened and the project still opens.
 
 The report is the one that is a different shape rather than a different
-preamble. Its chapters are separate files, because NextTex builds the document
+preamble. Its chapters are separate files, because ResearchTex builds the document
 that owns the file being typed in rather than the whole project, and that is
 what makes a long report editable at all.
 
@@ -5672,7 +5672,7 @@ leads with "Keep versions here", which is one call to a route that has taken
 `init` the whole time, and offers GitHub second and quietly. With a repository
 and no remote it is the card it always was. The wording follows: git keeping a
 record of the project as a whole is worth saying next to the per-file history
-NextTex already keeps, because a writer who has one may not see why they want
+ResearchTex already keeps, because a writer who has one may not see why they want
 the other.
 
 ### The number somebody emptying something actually wants
@@ -5757,7 +5757,7 @@ thing holding the keyboard.
 ### Everything else the error drawer would not do
 
 A message could not be copied, though the one thing a writer does with an
-error NextTex cannot explain is take it somewhere else. It was selectable text
+error ResearchTex cannot explain is take it somewhere else. It was selectable text
 inside a button, so selecting it opened the row and jumped the editor. There
 is a Copy beside Fix, writing `file:line: message`.
 
@@ -6537,7 +6537,7 @@ it, in that order, and the keys are not written back.
 
 **A new document is found when it is made.** The `+` menu and the row menus
 learned about a standalone file only when the project was next opened; the
-tutorial said NextTex finds documents for you, and it found them once. The
+tutorial said ResearchTex finds documents for you, and it found them once. The
 session now re-scans the graph, debounced, after any `files_changed` that
 names a `.tex` or is structural.
 
@@ -6647,16 +6647,16 @@ named by its commit hash. This section records both.
 ### The footer names the number
 
 The update footer was the one place a writer could read anything about
-which NextTex they had, and what it read was a seven character hash in
+which ResearchTex they had, and what it read was a seven character hash in
 the restart-needed state and nothing at all otherwise. It now names the
-version on its quiet line, *NextTex 1.0.0, up to date*, and when an update
+version on its quiet line, *ResearchTex 1.0.0, up to date*, and when an update
 is on offer that reaches the program the headline leads with the number
-it would move to, *NextTex 1.1.0 is available. Two new commits change
-NextTex.* The commit count stays, because it is what says how much moved;
+it would move to, *ResearchTex 1.1.0 is available. Two new commits change
+ResearchTex.* The commit count stays, because it is what says how much moved;
 the number goes first because it is what a writer remembers and compares.
 An upstream that carries the same number, or none, adds nothing to the
 line, and the docs-only case is unchanged: three commits none of which
-change NextTex still get the grey line and never a number, since the
+change ResearchTex still get the grey line and never a number, since the
 number did not move either. Where the number lives and how it is advanced
 is `CLAUDE.md`'s to say; `docs/architecture.md` says how it reaches the
 footer.
@@ -6771,7 +6771,7 @@ data formats are there because a script reads them and a writer who is
 editing the script wants to look at the columns beside it; a dataset too
 large for a shared document becomes a blob at the store's two megabyte
 bound, which is where that decision already lived. A project opened by
-an older NextTex carries its scripts in the manifest as blobs, and a
+an older ResearchTex carries its scripts in the manifest as blobs, and a
 manifest record is left alone on every later open by design, so `adopt`
 gained one exception: a record the tree now calls text is promoted in
 place, under the same id, and its document is seeded from disk the way
@@ -7109,7 +7109,7 @@ The backlog was asked. It sits under *Rename*, the same route and the
 same naming rule. It was a file's row only at first, copying a folder
 having failure modes of its own, and the backlog run decided them: a
 folder is copied with its symlinks, its `.git` and other machinery and
-NextTex's own files left out, named whole (`v1.2 (copy)`, not
+ResearchTex's own files left out, named whole (`v1.2 (copy)`, not
 `v1 (copy).2`), and each text file in the copy begins its history with
 a version saying which file it was copied from. The project's root is
 the one folder that cannot be duplicated, since the copy would carry
@@ -7300,7 +7300,7 @@ that first looked right, moving only the records whose id was not their
 slug, would have handed a file renamed away the past of the new file
 born under its old name. Two phases through a staging directory, with
 every source copied aside first, so an interruption anywhere restarts
-from the copies and ends in the same place. An older NextTex opening a
+from the copies and ends in the same place. An older ResearchTex opening a
 migrated store finds no `paths.json` and reads an empty timeline: that
 is what makes this the major version, and it is the only change in it.
 
@@ -7317,10 +7317,10 @@ exactly as they were.
 
 ### The browser tab says which project this is
 
-Every NextTex tab said "NextTex", or "NextTex · dev" on a named install,
+Every ResearchTex tab said "ResearchTex", or "ResearchTex · dev" on a named install,
 so a writer with a thesis and two papers open in three tabs had three
 tabs that read the same and had to click through them to find the one
-they wanted. The tab now reads `Thesis · NextTex` while the project is
+they wanted. The tab now reads `Thesis · ResearchTex` while the project is
 open, the project's name first because a browser truncates a tab's title
 from the end, and a row of tabs that all begin with the app's name says
 nothing about what is in them. The instance name stays at the end, where
@@ -7490,7 +7490,7 @@ that sharing the same project again later starts with one member rather
 than carrying the old ones along as collaborators who never connect. With
 the box ticked the session is closed, the entry forgotten and the folder
 removed, in that order, and only for a folder that is the registered root
-of a project NextTex has worked in: the registry can hold any directory
+of a project ResearchTex has worked in: the registry can hold any directory
 somebody once pointed it at, and the route that deletes a folder must not
 be the one that empties a home directory.
 
@@ -7503,7 +7503,7 @@ removed on every visit for the life of the project.
 
 A row whose folder is gone used to offer "Find it…", which is right for a
 folder that was moved: `.nexttex/` moves with it, the document logs in it
-are the sync state, and pointing NextTex at the new place reconnects a
+are the sync state, and pointing ResearchTex at the new place reconnects a
 shared project with nothing to reconcile. Relocating now also opens the
 project, so its peers find it at its new home at once rather than at the
 next open. For a folder that is really gone the row of a shared project
@@ -7806,10 +7806,10 @@ shaped that way, and the tests that hold it.
 
 ### The engine is the document's choice
 
-NextTex ran pdflatex and nothing else. A paper in a non-Latin script, or
+ResearchTex ran pdflatex and nothing else. A paper in a non-Latin script, or
 one whose venue hands out a font, needs `fontspec`, and `fontspec` needs
 XeTeX or LuaTeX, so the only way to build such a paper was to not use
-NextTex. Two ways to choose now, in the order of precedence. A `% !TeX
+ResearchTex. Two ways to choose now, in the order of precedence. A `% !TeX
 program = xelatex` line at the top of the main file, which is the line
 every other editor honours and which travels with the file into every
 co-author's editor; and an *Engine* row on the settings sheet, under the
@@ -7881,7 +7881,7 @@ revokes from the sheet.
 
 The commonest build failure on a TinyTeX is a `.sty` that is not there,
 and the drawer's row for it said "run `tlmgr install <name>`", the one
-instruction in NextTex that sent somebody to a terminal. The row now
+instruction in ResearchTex that sent somebody to a terminal. The row now
 carries the button. Opening the row asks the server which package
 provides the file, from tlmgr's own file search, so the button says
 *Install algorithm2e* before anything is pressed; a file no package on
@@ -8701,13 +8701,13 @@ finds it gone after a reload, and opens the access card from a press on
 the lock; `moved-project.spec.ts` finds Accept in the sheet's foot and
 Join back once the offer is discarded; the fidelity harness renders
 `projects-lock` and `projects-join-offer` (a join played back, since a
-second NextTex is not there) beside the page's drawings.
+second ResearchTex is not there) beside the page's drawings.
 
 The writing agent (item 3.1c, 20 September, asked for by the writer in the
 projects round: "make it intuitive") is chosen and set up in one sheet,
 "What writes with you", drawn on version 12 of the page and built as drawn:
 the title at the display size, one paragraph saying it is one choice for
-the install and that NextTex is a LaTeX editor first, then the three choices
+the install and that ResearchTex is a LaTeX editor first, then the three choices
 as rows of a radio group, each a title and its one-line explanation, the
 chosen one on the wash and opening to hold its own setup under the
 explanation. Claude's row has "Sign in" as a ghost button beside the
@@ -8928,7 +8928,7 @@ out, and the first roadmap run left it because pandoc was not on this
 machine. It is now, fetched into `~/.local` by hand as the plan said,
 and the feature is shaped around its absence as much as its presence.
 pandoc is an optional tool the way `pdftotext` is: the installer's
-survey names it and the install line for this platform, NextTex never
+survey names it and the install line for this platform, ResearchTex never
 installs it, and `GET /api/tools` says once per load whether it is
 here. When it is, the download menu lists under each document's PDF row
 three more, Word, HTML and Markdown, indented and named for what they
@@ -9064,7 +9064,7 @@ and back on Default types `dd` as two letters.
 writer chose Vim and the Vim status line appeared across the bottom of
 the settings sheet, which was still open. CodeMirror gives its panels
 `z-index: 300` in its base theme, for an editor taller than the box
-that scrolls it, and nothing in NextTex isolates the editor, so that
+that scrolls it, and nothing in ResearchTex isolates the editor, so that
 number reached the page's own stacking context, where every menu is 40
 and every sheet 50. The find panel had the same number and would have
 done the same over any sheet while open; the Vim line, which is always
@@ -9121,7 +9121,7 @@ composer; a writer who wanted the same three paragraphs of instruction
 every time retyped them or kept them in a note. A reusable prompt is
 now a Markdown file whose stem is its name, a hyphen in the stem read as
 a space when typed, so `review-friendly.md` is `/review friendly`. Two
-shipped inside NextTex, and a third since section 67, so a fresh project
+shipped inside ResearchTex, and a third since section 67, so a fresh project
 has them with no file: `/review
 friendly` reads the selected passage, or the document, as a mentor
 would, what works first and then what to strengthen, in order of how
@@ -9519,7 +9519,7 @@ kit's menu and rows. The fidelity harness renders `pdf-find`.
 
 The first half of item 2.12. Before a repository exists the drawer is
 one sentence and two actions, as the page draws it: "Keep a record of
-the project as a whole, beside the per-file history NextTex already
+the project as a whole, beside the per-file history ResearchTex already
 keeps. No account, no connection." with "Keep versions here" as the
 ghost button and "Not now" beside it, and the note "Sending a copy to
 GitHub is a separate step you can take later" under them, carrying the
@@ -9571,9 +9571,9 @@ files here to add them to the project." The fidelity harness renders
 
 Raised by the writer mid-run on 20 September, during the visual overhaul
 (item 3.1d): "fold in an archive and trash functions and a way to view and
-restore archived and trashed projects into the projects screen." NextTex
+restore archived and trashed projects into the projects screen." ResearchTex
 registers projects rather than importing them, so until now the only way a
-project left the list was "Remove from NextTex", which dropped the registry
+project left the list was "Remove from ResearchTex", which dropped the registry
 entry and never touched the folder. That principle holds, and two
 reversible states sit in front of it.
 
@@ -9582,7 +9582,7 @@ Archived is out of the way and kept: a thesis that is submitted, an
 application that is sent. Trashed is on the way out: it sits in the trash
 until the writer deletes it for good or empties the trash, and "delete for
 good" is what Remove was, the entry forgotten and the files left where they
-are; NextTex still never deletes a folder. Opening a project makes it active
+are; ResearchTex still never deletes a folder. Opening a project makes it active
 again, whichever state it was in, which is the one rule and the way back
 for an archived project that turns out to be live.
 
@@ -9604,7 +9604,7 @@ route.
 
 **Screen.** As drawn on version 19 of the direction page and agreed. A
 row's actions are Open, Share, Zip, PDF, Archive and Trash; "Remove from
-NextTex" with its confirm is gone, since both new states are reversible and
+ResearchTex" with its confirm is gone, since both new states are reversible and
 need none. Beside the heading two quiet links, Archived and Trash, open the
 two views; until 4.7.0 the way in was a line under the list, "2 archived · 1
 in the trash", shown only when there was something in it, which left an
@@ -9613,7 +9613,7 @@ to Archived and Trash below). The
 Archived view has the heading "Archived" with "Back to projects" beside it
 and rows offering Open, Restore and Trash; the Trash view has the heading
 "Trash", rows offering Restore and Delete in the error colour, Delete
-swapping the row's tail for "Delete from NextTex? The files stay where they
+swapping the row's tail for "Delete from ResearchTex? The files stay where they
 are." with Delete and Keep (the old confirm's words), and "Empty the trash"
 under the rows with the same confirm for all of them. A trashed row is not
 opened by a press on it: its way back is Restore. In both views the row's tail
@@ -10480,8 +10480,8 @@ figure saved through the seeded helper is a PDF in `figures/`, so the
 vector copy exists where it matters. Nobody has asked for the shown copy
 in vector form.
 
-**A file that appears outside NextTex begins its history as it arrived.**
-Its earlier state was never anywhere NextTex could see, so there is
+**A file that appears outside ResearchTex begins its history as it arrived.**
+Its earlier state was never anywhere ResearchTex could see, so there is
 nothing to record; a file that already has a history keeps its earlier
 states there.
 
@@ -10493,8 +10493,8 @@ could live is the `previews.json` format change section 34 declined.
 **`PasswordNudge`'s dismissal cannot be undone from the nudge.** Argued in
 that file's own header; the action is still behind the cog.
 
-**The report form's "Where NextTex runs" is a text field, not a
-dropdown.** The footer fills it with one line, platform, how NextTex is
+**The report form's "Where ResearchTex runs" is a text field, not a
+dropdown.** The footer fills it with one line, platform, how ResearchTex is
 started, Python and browser, which no single choice holds, and the form
 is useful only because the footer prefills it from the URL. GitHub's
 form schema says an `id` is what a URL prefills, and does not say that a
@@ -10723,7 +10723,7 @@ seconds, accepted the compounds, and is what LibreOffice and Firefox
 check with. It is a 740 kB chunk that only a project in one of the four
 languages ever fetches. The lists are Hunspell's own, from
 `wooorm/dictionaries`; their licences, GPL for German and LGPL or MPL for
-the rest, are fine to fetch and use and are not NextTex's MIT to
+the rest, are fine to fetch and use and are not ResearchTex's MIT to
 redistribute, so they are fetched on first use, once per machine, pinned
 by version and hash, and the status strip says so once: "Fetching the
 German word list, 1.1 MB, once". The fetch is the eighth thing in the
@@ -10752,7 +10752,7 @@ it lost work and one way it misnamed it.
   be read in between; a file read empty over a document that is not is
   read again 300 ms later, and folded empty only if it still is.
 - **History says "On disk".** A version the watcher records, or the fold
-  at open records for an edit made while NextTex was stopped, is the
+  at open records for an edit made while ResearchTex was stopped, is the
   disk's: "On disk", or "On Mira's disk" for a collaborator's, in the
   second ink since nobody here typed it, with the reason line under it
   as before. Drawn on the direction page's "Outside edits in History"
@@ -10932,9 +10932,9 @@ permission card waits keeps the card's answers in view; its last row used
 to slide behind the composer.
 
 An update that does not start comes back by itself. After three starts
-that never settle NextTex returns to the version it left, and the update
+that never settle ResearchTex returns to the version it left, and the update
 sheet opens its card with one line in the warning ink, "The update to
-3.19.0 did not start.", and under it "NextTex went back to 3.18.8, the
+3.19.0 did not start.", and under it "ResearchTex went back to 3.18.8, the
 version it was running before. Nothing you wrote is affected." The bar's
 update control asks for attention until an update next starts and settles. An
 update still being tested says so in the same card as the interface
@@ -11253,11 +11253,11 @@ writer next typed, stamped at the writer's own second and sometimes
 split in two, so the writer kept sending "?". Its agent's cross-session
 address had also changed, and a message sent to the old one was lost.
 
-Both had one cause each. NextTex read the CLI only inside a turn it had
+Both had one cause each. ResearchTex read the CLI only inside a turn it had
 started, so a turn the CLI began on its own waited in the SDK's buffer,
 and the next question drained it and stopped at its result, leaving the
 answers after it one question late. And the idle reaper counted only
-turns NextTex had started as use, so a CLI whose only traffic for half an
+turns ResearchTex had started as use, so a CLI whose only traffic for half an
 hour was other sessions was shut down mid-exchange and came back under a
 new address. Now the CLI is read between turns, a turn it begins is run
 like any other and counts as use, and nothing is left waiting in the
@@ -11266,7 +11266,7 @@ buffer.
 In the column, such a turn is introduced by one quiet line in the tool
 line's shape saying where it came from: "A message from nx-tera-uracil",
 "Another session finished what it was doing", "A scheduled prompt", "A
-message from outside NextTex". The real CLI says where a turn came from
+message from outside ResearchTex". The real CLI says where a turn came from
 only when it ends, so while the reply streams the line reads "A message
 arrived" and takes its name at the end. The sender's name is a step up in ink, the
 time is at the line's end, and the message is folded under it, since it
@@ -11469,7 +11469,7 @@ way for the others to tell it from a person.
 A host is an ordinary install with one switch on, in Settings, This
 install, as the direction page's "The always-on host, in settings" draws
 it: the switch, the pairing code with Copy, a Start at boot row where
-the machine does not already start NextTex at boot, the paired installs
+the machine does not already start ResearchTex at boot, the paired installs
 with Remove under the pointer, and how many projects it keeps and where.
 There are no accounts. A writer pastes the code once under Hosts, Add a
 host, and from then on every project they share is kept on that host,
@@ -11690,7 +11690,7 @@ was nowhere to be had in the app, so taking it to a terminal or another
 editor meant typing its path. A row's menu, the one its button and a
 right-click open, gains *Copy path* after *Move to…*, with the other
 items about the file's name and place, on a file and on a folder. It
-copies the absolute path on the machine running NextTex, the project's
+copies the absolute path on the machine running ResearchTex, the project's
 folder as the open payload gives it joined with the row's path, in that
 folder's own separator, so a Windows install gives a Windows path
 (`absolutePath` in `frontend/src/copy-path.ts`). It is quiet when it
@@ -11806,7 +11806,7 @@ version and opens its marked-up PDF.
 The sixth item of the roadmap run. A cited paper since retracted is the
 one reference a reviewer will certainly notice, and a cited preprint
 since published should be cited as the journal's; both answers are in
-the publisher's own record, where NextTex takes every reference from.
+the publisher's own record, where ResearchTex takes every reference from.
 Before you submit offers, under what it read, *Ask the publishers'
 records*, with a line saying it asks Crossref about the document's DOIs,
 counted, and sends nothing else. It is the drawer's first question to
@@ -11998,14 +11998,14 @@ opens another in the editor.
 The last item of the roadmap, built on 2 October 2026. A writer starting
 a paper looks first for the venue's template, and New project offered
 six, as a row of buttons that had already wrapped. There are now
-eighteen, and eleven guides to venues NextTex cannot ship, which a row
+eighteen, and eleven guides to venues ResearchTex cannot ship, which a row
 of buttons cannot hold.
 
 **What ships, and why only that.** The licences were read first. Every
 publisher class worth starting from is in TeX Live under the LPPL or CC
 BY: ACM's acmart, IEEEtran, Springer's llncs, elsarticle and Elsevier's
 CAS classes, the AMS's amsart, REVTeX, Oxford's authoring template,
-memoir, moderncv and the metropolis theme. So NextTex ships only a
+memoir, moderncv and the metropolis theme. So ResearchTex ships only a
 skeleton of its own for each, in its own words with no publisher's
 sample text, and the class comes from TeX Live. The twelve new ones are
 an ACM paper, an IEEE conference paper and an IEEE journal article,
@@ -12151,7 +12151,7 @@ through `download` in `chrome.tsx`, never a link.
 **What arrives.** One ZIP, built when asked and never kept. It holds every
 stored version as its own file, oldest first; a log as CSV and JSON
 naming who made each version, when, what kind of change it was and why;
-a `SHA256SUMS` file that `sha256sum -c` checks without NextTex; and a
+a `SHA256SUMS` file that `sha256sum -c` checks without ResearchTex; and a
 report to read in a browser, with the change from each version to the
 next. The log says "this install" or the writer's display name where the
 drawer says "you", since "you" means nothing to whoever reads the trail
@@ -12317,7 +12317,7 @@ spans are transparent boxes over the glyphs with nothing between them,
 so over a gap the browser put the selection's end wherever the gap's
 nearest node was. pdf.js's own viewer guards this with an element at the
 end of each layer that, while a drag is under way, lies under the spans
-and moves beside the selection's moving end; NextTex's stylesheet had the
+and moves beside the selection's moving end; ResearchTex's stylesheet had the
 rule for it and nothing ever made the element. It is made now, and the
 same drag grows 561, 561, 749.
 
@@ -12631,7 +12631,7 @@ project's position and nothing else: it never raises a card, since nobody
 may be at this screen, and a call the position would ask about is refused at
 once. The turn says so in the card's place, in one quiet line: "Wanted to
 run a shell command. This project asks first about that, and a remote turn
-has nobody here to ask. Switch to Auto in NextTex to let it run." An edit
+has nobody here to ask. Switch to Auto in ResearchTex to let it run." An edit
 inside the project asks about nothing in any position, so a remote turn
 edits as a turn typed here does; checked against the real CLI with a
 message from another session on 23 October 2026.
@@ -12699,8 +12699,8 @@ the pen's violet, since a page is the agent's work: page, tracker, checklist,
 timer, explanation, derivation, table, chart, plot, figure, report,
 comparison, schedule, notes and reading. In the turn, the tool line reads
 "Published a page" with the page's name, "Changed a page" for an edit and
-"Read a page" for a read; the chip is unchanged. A page opened from NextTex
-is in NextTex's theme, dark from a dark NextTex and light from a light one,
+"Read a page" for a read; the chip is unchanged. A page opened from ResearchTex
+is in ResearchTex's theme, dark from a dark ResearchTex and light from a light one,
 at the writer's request the same day; a copied link opened elsewhere follows
 that reader's system.
 
@@ -12865,9 +12865,9 @@ answer, and the line says so instead.
 Rename turns the row, or the open conversation's title, into the kit's
 field with the name selected. Enter or leaving the field saves, and
 Escape puts it back. Delete asks first, inside the menu: "Delete
-NextTex's record of this conversation?", with a line under it saying that
+ResearchTex's record of this conversation?", with a line under it saying that
 Claude Code keeps its own copy until it clears it. That second line is
-the honest one; the record NextTex deletes is the only one it owns.
+the honest one; the record ResearchTex deletes is the only one it owns.
 
 Remote control stays a project setting and follows whichever conversation
 is live. The session is called "project: conversation" on claude.ai and
@@ -12901,7 +12901,7 @@ It turns the row's name into the kit's field in place, in the name's own
 size and weight, with the name selected. Enter or leaving the field keeps
 it, Escape puts the old one back, and an empty name is not kept. The name
 is the project's own, in its `nexttex.toml`, so it travels with the
-folder; the folder keeps its name, and nothing outside NextTex moves.
+folder; the folder keeps its name, and nothing outside ResearchTex moves.
 
 Inside a project, a right-click on the name row opens a menu at the
 pointer with Rename project and Switch project. Rename project turns the
@@ -12957,7 +12957,7 @@ only at the first chunk the new build no longer had. The page keeps the
 commit its first `/api/instance` answer named, `server-version.ts`, and
 asks again when it comes into view or goes out of it and when its event
 stream reconnects. A tab nobody is looking at reloads itself. One in view
-shows "NextTex was updated" in the warn ink at the right end of the
+shows "ResearchTex was updated" in the warn ink at the right end of the
 status strip with a quiet inline Reload, the last thing on the strip to
 go: under 300 px the words leave and become Reload's title. On the
 projects screen the update button takes its attention state and the
@@ -12969,7 +12969,7 @@ in the same place and ink; a version from before the field was Claude's.
 A preview file the project tracks says what it is. The thesis committed
 `.nexttex-preview-main.tex`, so the git panel showed it changed after
 every build. Its row in the changed files carries a `t-meta` note in the
-third ink, "NextTex's own preview file, tracked by mistake", aligned with
+third ink, "ResearchTex's own preview file, tracked by mistake", aligned with
 the path, and under it, at rest, a quiet inline Stop tracking, the shape
 a diagnostic row's one direct action has. Stop tracking takes the file
 out of the repository, keeps it on disk, and puts `.nexttex-preview*`
@@ -13026,7 +13026,7 @@ drawing had 28; the drawing is the specification of the look and the kit of
 the size.
 
 A path put on the list is taken out of the shared record without a
-tombstone, so nobody's copy moves. A member on an older NextTex does not know
+tombstone, so nobody's copy moves. A member on an older ResearchTex does not know
 the list and may share such a path again; a newer member keeps that record and
 writes, sends and asks for nothing under it, rather than dropping it again at
 every open, which the two would do to each other for ever.
@@ -13133,5 +13133,5 @@ of tiles pushed into a grid breaks the rows around it.
 
 **What it added and removed.** A line or a tile per folder, one menu item and
 the two view buttons; tiles leave out the path. With folders closed the list
-is shorter. Nothing moves on disk: a folder is NextTex's own grouping, kept in
+is shorter. Nothing moves on disk: a folder is ResearchTex's own grouping, kept in
 `folders.json` beside the list of projects.

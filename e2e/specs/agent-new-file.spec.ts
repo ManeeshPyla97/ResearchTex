@@ -15,7 +15,7 @@ import { test, expect } from "../fixtures";
  *  that race, so every socket's traffic is delayed by 80 ms in each
  *  direction, about what the writer's laptop sees over Tailscale. The
  *  agent writes the way the real one does: the file reaches the disk
- *  first, and NextTex hears about it from the hook a moment later.
+ *  first, and ResearchTex hears about it from the hook a moment later.
  */
 
 test.setTimeout(60_000);

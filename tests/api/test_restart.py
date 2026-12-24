@@ -1,7 +1,7 @@
 """What a browser tab finds after the server has been restarted.
 
 The rule this defends: "open" is something the user does to a window, not a
-precondition the server keeps.  While it was one, restarting NextTex made
+precondition the server keeps.  While it was one, restarting ResearchTex made
 every route a tab was using 404 -- including its event stream, which then
 retried a 404 every two seconds forever with nothing on screen saying so.
 """

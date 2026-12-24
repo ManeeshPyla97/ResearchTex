@@ -1,4 +1,4 @@
-"""Every way a file can change under NextTex, folded in and named.
+"""Every way a file can change under ResearchTex, folded in and named.
 
 The writer asked on 24 September for the mechanism to be made robust and
 for an outside edit to show in History as the disk's. Each test writes the
@@ -52,7 +52,7 @@ def test_an_outside_edit_while_open_is_folded_in_and_named_the_disks(client, ope
     fold(client, project_id, "main.tex")
     assert text_of(client, project_id).endswith("From vim.\n")
     last = versions_of(client, project_id, "main.tex")[-1]
-    assert last["by"] == "outside" and last["why"] == "changed outside NextTex"
+    assert last["by"] == "outside" and last["why"] == "changed outside ResearchTex"
 
 
 def test_typing_not_yet_on_disk_survives_an_outside_edit_elsewhere(client, opened, project_dir):
@@ -246,7 +246,7 @@ def test_a_file_edited_while_the_server_was_stopped_is_the_disks_too(tmp_path):
     again = CollabStore(project, Session())
     again.adopt()
     assert str(again.body(file_id)) == "Before, and after.\n"
-    assert seen == [("outside", "changed while NextTex was not running")]
+    assert seen == [("outside", "changed while ResearchTex was not running")]
     again.close()
 
 
@@ -257,7 +257,7 @@ def test_the_disks_authorship_survives_the_trip_to_a_collaborator():
 
     record = Version.from_dict({
         "at": 1.0, "sha": "a" * 40, "bytes": 3, "by": "outside",
-        "why": "changed outside NextTex", "peer": "b" * 64, "who": "Mira",
+        "why": "changed outside ResearchTex", "peer": "b" * 64, "who": "Mira",
     }).as_dict()
     assert record["by"] == "outside" and record["who"] == "Mira"
     assert not Version.from_dict(record).permanent

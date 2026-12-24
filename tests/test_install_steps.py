@@ -6,7 +6,7 @@ list of argv you can assert on, for any platform, from this one.
 
 The assertion that matters most is the last kind: a step that fails must
 stop the install.  The PowerShell installer checked no exit codes at all, so
-a failed `pip install` reached "Ready" and told the person NextTex was
+a failed `pip install` reached "Ready" and told the person ResearchTex was
 working.
 """
 
@@ -77,7 +77,7 @@ def sandbox(tmp_path, monkeypatch):
         return ""
 
     monkeypatch.setattr(steps, "fetch", fake_fetch)
-    root = tmp_path / "NextTex"
+    root = tmp_path / "ResearchTex"
     (root / "scripts").mkdir(parents=True)
     return root
 
@@ -156,7 +156,7 @@ def test_a_tailnet_install_makes_one(sandbox):
 def test_a_fresh_install_gets_the_tools_a_first_build_needs(sandbox, monkeypatch):
     """The survey ran before TinyTeX existed, so it reported no tlmgr and no
     way to add anything with it.  Believing that afterwards left every new
-    install without latexmk, biber, synctex, chktex or texcount: a NextTex
+    install without latexmk, biber, synctex, chktex or texcount: a ResearchTex
     that starts, opens a project, and fails on its first full build."""
     seen = {"tlmgr": False}
 
@@ -248,7 +248,7 @@ def test_a_failed_venv_stops_everything_and_says_what_to_install(sandbox):
 
 def test_a_failed_tex_install_does_not_stop_the_rest(sandbox):
     """TeX is the one big optional piece: an install without it is a working
-    NextTex that cannot typeset yet, which is worth having."""
+    ResearchTex that cannot typeset yet, which is worth having."""
     console = Recorder(fails=("install-tinytex",))
     code = run_install(console, sandbox, tex="tinytex", service="no")
     assert code == 0

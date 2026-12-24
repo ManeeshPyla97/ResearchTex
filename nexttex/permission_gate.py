@@ -149,7 +149,7 @@ def script_card(kind: str, mode: str, *, name: str = "", text: str = "",
         "headline": f"Install a Python package: {name}",
         "detail": command,
         "consequence": "This downloads and runs installation code "
-                       "from PyPI, into the environment NextTex "
+                       "from PyPI, into the environment ResearchTex "
                        "itself runs in.",
         "reason": reason,
     }
@@ -157,7 +157,7 @@ def script_card(kind: str, mode: str, *, name: str = "", text: str = "",
 
 def expired_notice(tool_name: str) -> str:
     return (
-        f"NextTex waited {int(PERMISSION_TIMEOUT // 60)} minutes for an "
+        f"ResearchTex waited {int(PERMISSION_TIMEOUT // 60)} minutes for an "
         f"answer about {tool_name} and did not get one, so it said no. "
         "Ask again if you meant to allow it."
     )

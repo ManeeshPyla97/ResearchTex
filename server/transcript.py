@@ -338,7 +338,7 @@ class Transcript:
                 "size": size,
                 "stamp": self._stamp_of(old.name),
                 # Whether its memory can come back with it, as far as
-                # NextTex knows: Claude Code may since have deleted the
+                # ResearchTex knows: Claude Code may since have deleted the
                 # session, which only the CLI can say.
                 "resumable": bool(meta.get("session_id") or meta.get("messages")),
             })
@@ -387,9 +387,9 @@ class Transcript:
         return meta["name"]
 
     def delete_archive(self, name: str) -> bool:
-        """Delete NextTex's record of a past conversation and its sidecar.
+        """Delete ResearchTex's record of a past conversation and its sidecar.
 
-        Only NextTex's: Claude Code keeps its own copy of the session
+        Only ResearchTex's: Claude Code keeps its own copy of the session
         under the home folder until it clears it, and that is the CLI's.
         """
         target = self._archive_path(name)
@@ -592,7 +592,7 @@ class Transcript:
             self._flush_text()
             self._append({"kind": "page", "name": event.get("name", "")})
         elif kind == "refused":
-            # A call a turn from outside NextTex wanted and this project's
+            # A call a turn from outside ResearchTex wanted and this project's
             # position would have asked about. Nobody was asked; it is kept
             # as what happened, beside the cards that were.
             self._flush_text()
@@ -714,7 +714,7 @@ class Transcript:
             self._flush_text()
             # Two events, one item, and the tone is what tells them apart.
             # A `notice` is news and an `error` is a failure: the ten
-            # minute permission timeout emits the first, saying NextTex
+            # minute permission timeout emits the first, saying ResearchTex
             # said no on the writer's behalf, and it used to reach neither
             # the transcript nor the panel, so a silent deny left no trace
             # anywhere.  Absent tone reads as "error", because every notice

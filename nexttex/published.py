@@ -2,7 +2,7 @@ r"""What the publishers' records say about a document's citations now.
 
 Two things a citation can have become since it was added: retracted, and,
 for a preprint, published in a journal. Both are in the record Crossref
-keeps for the cited DOI, which is the record NextTex takes every reference
+keeps for the cited DOI, which is the record ResearchTex takes every reference
 from. A retraction is an `updated-by` entry of type `retraction` (or
 `withdrawal`) on the cited work, which Crossref has carried since the
 Retraction Watch data joined it; a journal version is the preprint's
@@ -11,7 +11,7 @@ read off Crossref's own answers for a retracted paper and a preprint, and
 `tests/fixtures/crossref-*.json` keep those answers.
 
 Only Crossref is asked. A DOI it does not hold, arXiv's and Zenodo's are
-DataCite's, carries neither field anywhere NextTex reads, so it is counted
+DataCite's, carries neither field anywhere ResearchTex reads, so it is counted
 and nothing is said about it. Asking is the submission check's one
 network call, so it is made only when the writer presses for it, and an
 answer is kept for a day in this process.

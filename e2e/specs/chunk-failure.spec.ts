@@ -6,7 +6,7 @@ import { startServer, seedProject, type Instance } from "../server";
  *  The interface is split into chunks fetched when first needed, and their
  *  names carry a content hash, so an update replaces all of them. A tab
  *  that was already open is then holding an `index.html` naming files the
- *  server no longer has -- and NextTex updates itself while people are
+ *  server no longer has -- and ResearchTex updates itself while people are
  *  looking at it, so this is an ordinary Tuesday rather than an edge case.
  *
  *  There was no error boundary anywhere in the application. React unwound

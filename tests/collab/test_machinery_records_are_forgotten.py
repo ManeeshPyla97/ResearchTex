@@ -1,6 +1,6 @@
-"""Deleted records of files NextTex would no longer adopt are dropped.
+"""Deleted records of files ResearchTex would no longer adopt are dropped.
 
-A NextTex before 14 September 2026 hid a virtual environment only as
+A ResearchTex before 14 September 2026 hid a virtual environment only as
 `.venv` or `venv`, so the NexusQC paper adopted `.venv-fig/` and kept its
 records after the folder went; nothing else ever removes a record. Only
 deleted ones go, since a live record is a file still on somebody's disk.

@@ -1,4 +1,4 @@
-"""A sandboxed NextTex for the review drivers: its own state, port and token.
+"""A sandboxed ResearchTex for the review drivers: its own state, port and token.
 
 Not a check.  Used by the Python drivers beside it, run by hand.
 

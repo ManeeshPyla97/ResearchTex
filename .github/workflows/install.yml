@@ -1,4 +1,4 @@
-# Install NextTex the way the README says to, on a machine that was clean
+# Install ResearchTex the way the README says to, on a machine that was clean
 # five minutes ago, and check the README's claims one by one.
 #
 # Everything the `python` workflow does for the installer is a unit test:
@@ -74,7 +74,7 @@ jobs:
   # the commit under test, as a named instance so the second can have the
   # default name.  The second is the pipe: the checkout's script fed to
   # `sh -s`, exactly as `curl | sh` would feed it, cloning from GitHub into
-  # `~/apps/NextTex`.  The pipe install is the one that is then run again
+  # `~/apps/ResearchTex`.  The pipe install is the one that is then run again
   # and uninstalled, because it is the one the uninstall section of
   # docs/install.md names paths for.
   native:
@@ -114,7 +114,7 @@ jobs:
       - name: Verify the pipe install
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 "$RUNNER_TEMP/verify_install.py" installed --root "$HOME/apps/NextTex" --service --shortcut --record "$RUNNER_TEMP/pipe.json"
+        run: python3 "$RUNNER_TEMP/verify_install.py" installed --root "$HOME/apps/ResearchTex" --service --shortcut --record "$RUNNER_TEMP/pipe.json"
 
       - name: Run the pipe install a second time
         if: runner.os != 'Windows'
@@ -125,7 +125,7 @@ jobs:
       - name: Verify it changed nothing
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 "$RUNNER_TEMP/verify_install.py" again --root "$HOME/apps/NextTex" --service --record "$RUNNER_TEMP/pipe.json"
+        run: python3 "$RUNNER_TEMP/verify_install.py" again --root "$HOME/apps/ResearchTex" --service --record "$RUNNER_TEMP/pipe.json"
 
       - name: Uninstall, the documented way (Linux)
         if: runner.os == 'Linux'
@@ -134,8 +134,8 @@ jobs:
           systemctl --user disable --now nexttex
           rm ~/.config/systemd/user/nexttex.service
           systemctl --user daemon-reload
-          rm -f ~/Desktop/NextTex.desktop
-          rm -rf ~/apps/NextTex ~/.local/share/nexttex
+          rm -f ~/Desktop/ResearchTex.desktop
+          rm -rf ~/apps/ResearchTex ~/.local/share/nexttex
 
       - name: Uninstall, the documented way (macOS)
         if: runner.os == 'macOS'
@@ -143,13 +143,13 @@ jobs:
         run: |
           launchctl unload ~/Library/LaunchAgents/com.nexttex.server.plist
           rm ~/Library/LaunchAgents/com.nexttex.server.plist
-          rm -f ~/Desktop/NextTex.command
-          rm -rf ~/apps/NextTex ~/.local/share/nexttex
+          rm -f ~/Desktop/ResearchTex.command
+          rm -rf ~/apps/ResearchTex ~/.local/share/nexttex
 
       - name: Verify nothing is left
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 "$RUNNER_TEMP/verify_install.py" gone --root "$HOME/apps/NextTex" --port 8450
+        run: python3 "$RUNNER_TEMP/verify_install.py" gone --root "$HOME/apps/ResearchTex" --port 8450
 
       # -- Windows -----------------------------------------------------------
       #
@@ -185,7 +185,7 @@ jobs:
       - name: Verify the pipe install
         if: runner.os == 'Windows'
         shell: powershell
-        run: python "$env:RUNNER_TEMP\verify_install.py" installed --root "$HOME\apps\NextTex" --service --shortcut --record "$env:RUNNER_TEMP\pipe.json"
+        run: python "$env:RUNNER_TEMP\verify_install.py" installed --root "$HOME\apps\ResearchTex" --service --shortcut --record "$env:RUNNER_TEMP\pipe.json"
 
       - name: Run the pipe install a second time (irm | iex, verbatim)
         if: runner.os == 'Windows'
@@ -196,7 +196,7 @@ jobs:
       - name: Verify it changed nothing
         if: runner.os == 'Windows'
         shell: powershell
-        run: python "$env:RUNNER_TEMP\verify_install.py" again --root "$HOME\apps\NextTex" --service --record "$env:RUNNER_TEMP\pipe.json"
+        run: python "$env:RUNNER_TEMP\verify_install.py" again --root "$HOME\apps\ResearchTex" --service --record "$env:RUNNER_TEMP\pipe.json"
 
       - name: Uninstall, the documented way (Windows)
         if: runner.os == 'Windows'
@@ -212,17 +212,17 @@ jobs:
         # passing it with `-Command` is the case that breaks, and one did
         # on 23 September 2026.
         run: |
-          Stop-ScheduledTask -TaskName NextTex -ErrorAction SilentlyContinue
-          Unregister-ScheduledTask -TaskName NextTex -Confirm:$false -ErrorAction SilentlyContinue
-          Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\NextTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-          Remove-Item "$([Environment]::GetFolderPath('Startup'))\NextTex.lnk" -ErrorAction SilentlyContinue
-          Remove-Item "$([Environment]::GetFolderPath('Desktop'))\NextTex.lnk" -ErrorAction SilentlyContinue
-          Remove-Item -Recurse -Force "$HOME\apps\NextTex", "$HOME\.local\share\nexttex"
+          Stop-ScheduledTask -TaskName ResearchTex -ErrorAction SilentlyContinue
+          Unregister-ScheduledTask -TaskName ResearchTex -Confirm:$false -ErrorAction SilentlyContinue
+          Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\ResearchTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+          Remove-Item "$([Environment]::GetFolderPath('Startup'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+          Remove-Item "$([Environment]::GetFolderPath('Desktop'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$HOME\apps\ResearchTex", "$HOME\.local\share\nexttex"
 
       - name: Verify nothing is left
         if: runner.os == 'Windows'
         shell: powershell
-        run: python "$env:RUNNER_TEMP\verify_install.py" gone --root "$HOME\apps\NextTex" --port 8450
+        run: python "$env:RUNNER_TEMP\verify_install.py" gone --root "$HOME\apps\ResearchTex" --port 8450
 
       # -- The browser tier's update spec, on the install just made ---------
       #
@@ -347,8 +347,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$HOME/apps/NextTex/scripts/update.sh" | tee "$RUNNER_TEMP/update.out"
-          test "$(git -C "$HOME/apps/NextTex" rev-parse HEAD)" = "$(git rev-parse HEAD~1)"
+          "$HOME/apps/ResearchTex/scripts/update.sh" | tee "$RUNNER_TEMP/update.out"
+          test "$(git -C "$HOME/apps/ResearchTex" rev-parse HEAD)" = "$(git rev-parse HEAD~1)"
           grep -q "continuing with the updated script" "$RUNNER_TEMP/update.out"
           grep -q "Restarting" "$RUNNER_TEMP/update.out"
           log=~/.local/share/nexttex/update.log
@@ -360,9 +360,9 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          & "$HOME\apps\NextTex\scripts\update.ps1"
+          & "$HOME\apps\ResearchTex\scripts\update.ps1"
           if ($LASTEXITCODE) { throw "update.ps1 exited $LASTEXITCODE" }
-          $head = (git -C "$HOME\apps\NextTex" rev-parse HEAD).Trim()
+          $head = (git -C "$HOME\apps\ResearchTex" rev-parse HEAD).Trim()
           $want = (Get-Content "$env:RUNNER_TEMP\previous.sha" -Raw).Trim()
           if ($head -ne $want) { throw "landed on $head, not $want" }
           $log = "$HOME\.local\share\nexttex\update.log"
@@ -375,12 +375,12 @@ jobs:
       - name: Verify the by-hand update, with the service back
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 tests/lane/verify_install.py installed --root "$HOME/apps/NextTex" --head "$(git rev-parse HEAD~1)" --service
+        run: python3 tests/lane/verify_install.py installed --root "$HOME/apps/ResearchTex" --head "$(git rev-parse HEAD~1)" --service
 
       - name: Verify the by-hand update, with the task back
         if: runner.os == 'Windows'
         shell: pwsh
-        run: python tests\lane\verify_install.py installed --root "$HOME\apps\NextTex" --head "$((Get-Content "$env:RUNNER_TEMP\previous.sha" -Raw).Trim())" --service
+        run: python tests\lane\verify_install.py installed --root "$HOME\apps\ResearchTex" --head "$((Get-Content "$env:RUNNER_TEMP\previous.sha" -Raw).Trim())" --service
 
       - name: Move the remote to this commit
         shell: bash
@@ -389,22 +389,22 @@ jobs:
       - name: Update from the page
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 tests/lane/drive_update.py --root "$HOME/apps/NextTex" --head "$GITHUB_SHA"
+        run: python3 tests/lane/drive_update.py --root "$HOME/apps/ResearchTex" --head "$GITHUB_SHA"
 
       - name: Update from the page (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: python tests\lane\drive_update.py --root "$HOME\apps\NextTex" --head "$env:GITHUB_SHA"
+        run: python tests\lane\drive_update.py --root "$HOME\apps\ResearchTex" --head "$env:GITHUB_SHA"
 
       - name: Verify the updated install, with the service back
         if: runner.os != 'Windows'
         shell: bash
-        run: python3 tests/lane/verify_install.py installed --root "$HOME/apps/NextTex" --head "$GITHUB_SHA" --service
+        run: python3 tests/lane/verify_install.py installed --root "$HOME/apps/ResearchTex" --head "$GITHUB_SHA" --service
 
       - name: Verify the updated install, with the task back
         if: runner.os == 'Windows'
         shell: pwsh
-        run: python tests\lane\verify_install.py installed --root "$HOME\apps\NextTex" --head "$env:GITHUB_SHA" --service
+        run: python tests\lane\verify_install.py installed --root "$HOME\apps\ResearchTex" --head "$env:GITHUB_SHA" --service
 
       - name: Collect the logs
         if: always()
@@ -481,6 +481,6 @@ jobs:
             ${{ matrix.setup }}
             echo "--- python3: $(command -v python3 || echo none)"
             cat /src/scripts/install.sh | sh -s -- --yes --tex=none
-            /root/apps/NextTex/.venv/bin/python /src/tests/lane/verify_install.py installed --root /root/apps/NextTex
+            /root/apps/ResearchTex/.venv/bin/python /src/tests/lane/verify_install.py installed --root /root/apps/ResearchTex
             cat /root/.local/share/nexttex/install.log > /dev/null
           '

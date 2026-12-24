@@ -2,7 +2,7 @@
 
 A writing project carries more than its source. It has a template or a
 formatting handbook it must obey, and, if the writing is to sound like the
-person writing it, samples of how that person actually writes. NextTex lets
+person writing it, samples of how that person actually writes. ResearchTex lets
 both be uploaded, and makes the agent use them.
 
 This generalises something scientific writers already do by hand: a journal's

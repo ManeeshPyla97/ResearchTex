@@ -64,7 +64,7 @@ test("the Session view names the session and opens remote control", async ({ tab
 test("a refused call from a remote turn says why where a card would have been", async ({ tab }) => {
   await ask(tab, "session-remote", "Edit it.");
   await expect(tab.getByTestId("refused")).toHaveText(
-    "Wanted to run a shell command. This project asks first about that, and a remote turn has nobody here to ask. Switch to Auto in NextTex to let it run.",
+    "Wanted to run a shell command. This project asks first about that, and a remote turn has nobody here to ask. Switch to Auto in ResearchTex to let it run.",
     { timeout: 20_000 },
   );
 });
@@ -105,7 +105,7 @@ test("a page the agent publishes is a chip in the turn and a row in the Session 
   const page = await opened;
   await page.waitForLoadState();
   await expect(page.locator("table")).toContainText("Hexane");
-  // Opened in the theme this NextTex is in, written onto the page's root,
+  // Opened in the theme this ResearchTex is in, written onto the page's root,
   // and wearing the tab icon the publish gave it.
   const theme = await tab.evaluate(() => document.documentElement.dataset.theme);
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme!);

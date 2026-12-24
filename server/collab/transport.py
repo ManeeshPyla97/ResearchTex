@@ -1,4 +1,4 @@
-"""How one NextTex reaches another, and how a test reaches neither.
+"""How one ResearchTex reaches another, and how a test reaches neither.
 
 Everything above this file is bytes in, bytes out.  Nothing above it knows
 that iroh exists, which is the point: iroh's Python bindings are a compiled
@@ -218,7 +218,7 @@ def available() -> bool:
     iroh publishes wheels for linux x86_64 and aarch64, macOS on Apple
     silicon, and Windows on x64.  An Intel Mac has none, so the import fails
     and collaboration has to be *offered as unavailable* rather than taking
-    the server down with it -- the rest of NextTex works perfectly well
+    the server down with it -- the rest of ResearchTex works perfectly well
     without it.
     """
     if wanted() == "loopback":

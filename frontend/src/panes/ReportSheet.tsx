@@ -129,7 +129,7 @@ function ReportCard({
           {copied ? "The report is on your clipboard." : "Copy the report, then open the issue."}
         </div>
         <p className="t-meta mt-1 text-ink-2">
-          It holds the commit, the settings without their secrets, the tools NextTex found
+          It holds the commit, the settings without their secrets, the tools ResearchTex found
           and the last lines of its logs. Read it before you paste it: it names this machine.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">

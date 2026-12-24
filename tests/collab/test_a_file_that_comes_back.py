@@ -5,7 +5,7 @@ does it, a `git` checkout does it, and an editor that saves by writing a
 temporary file and renaming it over the target does it on every save. The
 writer does nothing wrong and the file is theirs throughout.
 
-NextTex moved such a file into its own trash, recorded the deletion as the
+ResearchTex moved such a file into its own trash, recorded the deletion as the
 writer's own doing, and swallowed anything later written to that path,
 while the same bytes under another name survived. Found on 23 September
 2026 on a real Windows install, by moving a figure out and back with
@@ -234,7 +234,7 @@ def test_a_file_deleted_outside_schedules_a_build(peer: Peer, monkeypatch):
     settle(peer)
 
     assert records_for(peer, "one.tex")[0].get("trashed")
-    assert builds, "a deletion outside NextTex scheduled no build"
+    assert builds, "a deletion outside ResearchTex scheduled no build"
 
 
 def test_a_file_that_comes_back_schedules_no_build_of_its_own(peer: Peer, monkeypatch):

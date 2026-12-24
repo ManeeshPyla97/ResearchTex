@@ -1,6 +1,6 @@
 """Telling the writer what went wrong, without a model.
 
-The rule this defends: NextTex is a LaTeX editor before it is an AI tool,
+The rule this defends: ResearchTex is a LaTeX editor before it is an AI tool,
 and somebody running it with no agent at all must still be told where the
 build broke and what the message means.
 """

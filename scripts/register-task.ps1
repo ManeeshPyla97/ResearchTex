@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Arrange for NextTex to start when you log in.
+  Arrange for ResearchTex to start when you log in.
 
 .DESCRIPTION
   Called by `python -m nexttex.install`. It lives in its own file, and in
@@ -13,7 +13,7 @@
   in the root task folder wants administrator, and this installer is
   deliberately not run elevated, so on an ordinary account it fails with
   "Access is denied" -- which is exactly what the first real Windows install
-  of NextTex hit, at the very last step, after everything else had gone
+  of ResearchTex hit, at the very last step, after everything else had gone
   right. The fallback is a shortcut in the Startup folder, which is how a
   per-user program has always been started at login on Windows and needs no
   privileges at all.
@@ -125,10 +125,10 @@ try {
   Unregister-ScheduledTask -TaskName $Name -Confirm:$false -ErrorAction SilentlyContinue
   if ($principal) {
     Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger `
-      -Settings $settings -Principal $principal -Description 'NextTex LaTeX editor' -ErrorAction Stop | Out-Null
+      -Settings $settings -Principal $principal -Description 'ResearchTex LaTeX editor' -ErrorAction Stop | Out-Null
   } else {
     Register-ScheduledTask -TaskName $Name -Action $action -Trigger $trigger `
-      -Settings $settings -Description 'NextTex LaTeX editor' -ErrorAction Stop | Out-Null
+      -Settings $settings -Description 'ResearchTex LaTeX editor' -ErrorAction Stop | Out-Null
   }
   $registered = $true
   # The task branch had the race the Startup branch was cured of on 23
@@ -209,7 +209,7 @@ if (-not $registered -and -not $kept) {
   $shortcut.Arguments = '-u ' + $entryArgs
   $shortcut.WorkingDirectory = $Root
   $shortcut.WindowStyle = 7
-  $shortcut.Description = 'NextTex LaTeX editor'
+  $shortcut.Description = 'ResearchTex LaTeX editor'
   $shortcut.Save()
   Write-Output "shortcut written to $link"
 

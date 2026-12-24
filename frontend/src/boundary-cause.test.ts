@@ -4,7 +4,7 @@
  *  because after a deploy the only cure is to load the new build. The
  *  pattern that decided this included a bare `Failed to fetch`, which is
  *  what a browser says for any request it could not make, so a stopped
- *  NextTex reloaded the tab onto the browser's own error page and took the
+ *  ResearchTex reloaded the tab onto the browser's own error page and took the
  *  editor with it. That is R-040, and R-123 is what makes it worse: four
  *  minutes earlier the app had promised that what you type is kept here
  *  until it reconnects.

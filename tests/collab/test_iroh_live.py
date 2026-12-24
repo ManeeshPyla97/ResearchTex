@@ -94,7 +94,7 @@ async def test_two_real_endpoints_share_a_project(tmp_path):
 
 @live
 def test_a_peer_id_is_the_public_half_of_its_key():
-    """What the whole authorisation model rests on: the id NextTex writes
+    """What the whole authorisation model rests on: the id ResearchTex writes
     down is the id iroh will authenticate, and not a second opinion."""
     import iroh
 

@@ -1,7 +1,7 @@
 import { test, expect } from "../fixtures";
 import { seedProject } from "../server";
 
-// A NextTex of its own: this spec measures every row on the projects screen, and a
+// A ResearchTex of its own: this spec measures every row on the projects screen, and a
 // shared server holds every other test's projects and choices.
 test.use({ ownServer: true });
 

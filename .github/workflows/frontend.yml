@@ -1,6 +1,6 @@
 # Build the interface once, here, so nobody has to build it on their laptop.
 #
-# Installing NextTex used to need Node 20+ on the user's machine for the sole
+# Installing ResearchTex used to need Node 20+ on the user's machine for the sole
 # purpose of producing an artefact that is identical for everyone. Nothing in
 # the bundle depends on who built it -- there is no `base`, no `define`, and
 # no VITE_ variable anywhere in the source -- so a build here is the same

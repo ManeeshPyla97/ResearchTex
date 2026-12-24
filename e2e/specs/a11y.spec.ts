@@ -3,7 +3,7 @@ import { shareProject, waitShared } from "../collab";
 import { test, expect, openFolders } from "../fixtures";
 import type { Page } from "@playwright/test";
 
-// A NextTex of its own: this spec audits the projects screen and its
+// A ResearchTex of its own: this spec audits the projects screen and its
 // guide, and a shared server's list holds every other test's projects.
 test.use({ ownServer: true });
 

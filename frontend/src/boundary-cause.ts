@@ -8,7 +8,7 @@
  *  It was matched with a pattern that included a bare `Failed to fetch`,
  *  which is what a browser says for *any* request it could not make,
  *  including every request to a server that has stopped. So a stopped
- *  NextTex was read as a moved deployment and the tab reloaded itself onto
+ *  ResearchTex was read as a moved deployment and the tab reloaded itself onto
  *  the browser's own error page, taking the editor and anything in it that
  *  had not reached the server. The Windows laptop watched that happen four
  *  minutes after the app had promised, in a tooltip, that what you type is

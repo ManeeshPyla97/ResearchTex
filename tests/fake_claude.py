@@ -46,7 +46,7 @@ def main(argv: list[str]) -> int:
     if argv[:2] == ["auth", "login"]:
         # No trailing newline on the prompt, exactly as the real one does:
         # that is why the server needs a pseudo-terminal rather than a pipe.
-        print("Open this URL to authorise NextTex:")
+        print("Open this URL to authorise ResearchTex:")
         print(URL)
         sys.stdout.write("Paste the code here: ")
         sys.stdout.flush()

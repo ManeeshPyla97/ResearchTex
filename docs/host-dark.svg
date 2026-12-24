@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img" aria-label="An always-on host between writers who are never online together. You, online in the morning, and your co-author, online at night, each connect to one host in the middle, an ordinary NextTex on a machine that stays on. It keeps a copy of every shared project and passes edits along whenever either of you is online. Anyone else in the share connects to it the same way.">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img" aria-label="An always-on host between writers who are never online together. You, online in the morning, and your co-author, online at night, each connect to one host in the middle, an ordinary ResearchTex on a machine that stays on. It keeps a copy of every shared project and passes edits along whenever either of you is online. Anyone else in the share connects to it the same way.">
 <title>An always-on host</title>
 <rect width="760" height="360" rx="10" fill="#232825"/>
 <text x="20" y="32" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="12" fill="#A9B2AB" letter-spacing="1.6">AN ALWAYS-ON HOST</text>
 <rect x="16" y="64" width="210" height="104" rx="6" fill="#1E2320" stroke="#3A403C"/>
 <text x="34" y="96" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">You</text>
 <text x="34" y="122" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">online in the morning</text>
-<text x="34" y="146" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">your own NextTex</text>
+<text x="34" y="146" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">your own ResearchTex</text>
 <rect x="534" y="64" width="210" height="104" rx="6" fill="#1E2320" stroke="#3A403C"/>
 <text x="552" y="96" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="16" font-weight="600" fill="#E3E8E2">Your co-author</text>
 <text x="552" y="122" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">online at night</text>
-<text x="552" y="146" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">their own NextTex</text>
+<text x="552" y="146" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" fill="#A9B2AB">their own ResearchTex</text>
 <rect x="296" y="56" width="168" height="168" rx="8" fill="#1E2320" stroke="#C988E7" stroke-width="2"/>
 <rect x="318" y="78" width="124" height="22" rx="4" fill="#232825" stroke="#C3C8C3" stroke-width="1.2"/>
 <line x1="330" y1="89" x2="380" y2="89" stroke="#3A403C" stroke-width="2.5" stroke-linecap="round"/>

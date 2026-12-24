@@ -170,7 +170,7 @@ def test_fetch_arxiv_asks_the_e_print_with_a_user_agent(monkeypatch):
     monkeypatch.setattr(requests, "get", fake_get)
     assert arrive.fetch_arxiv("2301.01234") == b"abc"
     assert seen["url"] == "https://arxiv.org/e-print/2301.01234"
-    assert "NextTex" in seen["headers"]["User-Agent"] and seen["timeout"] == arrive.ARXIV_TIMEOUT
+    assert "ResearchTex" in seen["headers"]["User-Agent"] and seen["timeout"] == arrive.ARXIV_TIMEOUT
     monkeypatch.setenv("NEXTTEX_ARXIV_BASE", "http://127.0.0.1:9/")
     arrive.fetch_arxiv("x")
     assert seen["url"] == "http://127.0.0.1:9/e-print/x"
@@ -202,12 +202,12 @@ def test_fetch_arxiv_refuses_a_missing_paper_and_an_oversize_answer(monkeypatch)
 # -- git and the folder -------------------------------------------------------
 
 @pytest.mark.parametrize("url", [
-    "https://github.com/dakshitha-a/NextTex",
-    "https://github.com/dakshitha-a/NextTex.git",
+    "https://github.com/ManeeshPyla97/ResearchTex",
+    "https://github.com/ManeeshPyla97/ResearchTex.git",
     "http://example.org/repo.git",
-    "ssh://git@github.com/dakshitha-a/NextTex.git",
+    "ssh://git@github.com/ManeeshPyla97/ResearchTex.git",
     "git://example.org/repo.git",
-    "git@github.com:dakshitha-a/NextTex.git",
+    "git@github.com:ManeeshPyla97/ResearchTex.git",
 ])
 def test_a_git_url_on_a_transport_that_reaches_a_host(url):
     assert arrive.is_git_url(url)

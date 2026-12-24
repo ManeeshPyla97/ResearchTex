@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect, openProject } from "../fixtures";
 
-// A NextTex of its own: this spec changes the agent provider, which the
+// A ResearchTex of its own: this spec changes the agent provider, which the
 // whole install holds.
 test.use({ ownServer: true });
 

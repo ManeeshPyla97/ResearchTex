@@ -1,6 +1,6 @@
 """Folders on the projects screen are kept beside the registry.
 
-A folder is NextTex's own grouping: `folders.json` holds the folders, and a
+A folder is ResearchTex's own grouping: `folders.json` holds the folders, and a
 registry entry names the one it is in. Nothing on disk moves, and losing
 the grouping loses nothing else."""
 

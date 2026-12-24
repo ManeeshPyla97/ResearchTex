@@ -67,7 +67,7 @@ export default function JoinOfferCard({ offer }: { offer: JoinOffer }) {
         <p className="nx-offer-text mt-2">
           {refused.length}{" "}
           {refused.length === 1 ? "file was offered" : "files were offered"}{" "}
-          that NextTex will not write, because the build would run{" "}
+          that ResearchTex will not write, because the build would run{" "}
           {refused.length === 1 ? "it" : "them"}:{" "}
           <span className="t-code-sm">
             {refused.map((file) => file.path).join(", ")}

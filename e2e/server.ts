@@ -54,7 +54,7 @@ export type Instance = {
   stop(): Promise<void>;
 };
 
-/** A NextTex of its own: its own port, its own state, its own projects.
+/** A ResearchTex of its own: its own port, its own state, its own projects.
  *
  *  Nothing here touches the instance the writer has open -- XDG_DATA_HOME
  *  and XDG_CONFIG_HOME are redirected, and the config file is written

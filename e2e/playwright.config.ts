@@ -4,7 +4,7 @@ import { chromePath } from "./browser";
 export default defineConfig({
   testDir: "./specs",
   globalSetup: "./global-setup.ts",
-  // Six at a time.  Each worker runs one NextTex that its tests share
+  // Six at a time.  Each worker runs one ResearchTex that its tests share
   // (fixtures.ts), a Chromium and the LaTeX builds its tests start, and
   // six of those fit an eight-core machine with room for the builds; the
   // whole tier took an hour at two, with a server started for every test.

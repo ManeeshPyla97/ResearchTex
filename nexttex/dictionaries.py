@@ -1,9 +1,9 @@
 """Word lists for spelling in German, French, Spanish and Portuguese.
 
-The English list ships with NextTex. The others do not, for two reasons:
+The English list ships with ResearchTex. The others do not, for two reasons:
 they are a few megabytes each where most writers need none of them, and
 their licences, GPL for German and LGPL or MPL for the rest, are fine to
-fetch and use but are not NextTex's MIT to redistribute inside it. So a
+fetch and use but are not ResearchTex's MIT to redistribute inside it. So a
 list is fetched the first time a project asks for it, from the npm
 packages `wooorm/dictionaries` publishes (Hunspell's own `.aff` and `.dic`
 files for each language), checked against the hash pinned below, and

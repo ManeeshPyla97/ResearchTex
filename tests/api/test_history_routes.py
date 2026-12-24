@@ -36,7 +36,7 @@ def text_of(client, project_id: str, sha: str) -> str:
 def version_saying(client, project_id: str, text: str) -> dict:
     """Picked by what it says rather than by position.  The oldest version
     of a file is not the writer's first save -- it is the `create` entry
-    holding what the file said before NextTex ever opened it."""
+    holding what the file said before ResearchTex ever opened it."""
     for version in versions(client, project_id):
         if text_of(client, project_id, version["sha"]) == text:
             return version

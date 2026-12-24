@@ -4,7 +4,7 @@ A revision answers a list of points, and the points are usually the
 comments co-authors and reviewers left on the text. Each open thread
 becomes one `\point`: its first message as the point, the words it is
 about as `\quoted`, where they are as `\source{file:line}`, which a
-Ctrl-click in NextTex opens, and an empty `reply` for the answer; the
+Ctrl-click in ResearchTex opens, and an empty `reply` for the answer; the
 thread's other messages follow as a comment under the point, since they
 are the discussion and not the reviewer's words.
 

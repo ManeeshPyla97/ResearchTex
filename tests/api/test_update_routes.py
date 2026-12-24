@@ -220,7 +220,7 @@ def test_a_script_that_fails_ends_the_job_rather_than_hanging(
 
 
 def test_an_unsupervised_install_will_not_pretend_it_can_restart(client, monkeypatch):
-    """Nothing brings NextTex back on Windows, so the route says so.
+    """Nothing brings ResearchTex back on Windows, so the route says so.
 
     The footer's restart line used to carry a Reload button, which on that
     line is a dead end: the page comes back from the same process, `head`
@@ -258,7 +258,7 @@ def test_a_supervised_install_restarts_by_leaving(client, monkeypatch):
 # ended.  So the update button on Windows finished with "stop it and start
 # it again", and for a server the task started that meant Task Scheduler.
 # The server now starts a detached helper before it leaves, which waits for
-# the pid and starts NextTex the way it was started.
+# the pid and starts ResearchTex the way it was started.
 
 
 def test_the_windows_helper_waits_for_the_pid_and_starts_the_command_line(tmp_path):

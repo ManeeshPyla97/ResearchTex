@@ -21,7 +21,7 @@ use, and the accepting side has to hold the connection open -- letting it
 fall out of scope resets the stream under a reader that is still going.
 
 `uniffi_set_event_loop` binds the bindings to one asyncio loop and must be
-called from inside that loop.  NextTex has exactly one: `server/run.py`
+called from inside that loop.  ResearchTex has exactly one: `server/run.py`
 awaits `server.serve()` inside `asyncio.run()`, so `uvicorn.Server.run()` --
 the only thing that would install uvloop -- never runs.  Calling it at import
 time would bind whichever loop happened to be current, which under

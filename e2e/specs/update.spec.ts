@@ -56,7 +56,7 @@ test.afterEach(() => {
 
 async function open(app: Instance, page: import("@playwright/test").Page, sheet = true) {
   await page.goto(`${app.base}/?token=${app.token}`);
-  await page.getByRole("heading", { name: "NextTex" }).waitFor({ timeout: 20_000 });
+  await page.getByRole("heading", { name: "ResearchTex" }).waitFor({ timeout: 20_000 });
   // The states are drawn inside the sheet the app bar's update button
   // opens; the button's own look is the only thing on the bar.
   if (sheet) {
@@ -74,7 +74,7 @@ test("an install level with its repository says so quietly", async ({ page }) =>
     // The quiet line names the number this install is on: the one place a
     // writer can read it without a terminal.
     await expect(page.getByTestId("update-current")).toHaveText(
-      /^NextTex \d+\.\d+\.\d+, up to date\.$/,
+      /^ResearchTex \d+\.\d+\.\d+, up to date\.$/,
     );
     await expect(page.getByTestId("update-now")).toHaveCount(0);
   } finally {
@@ -86,12 +86,12 @@ test("an update names the version it would move to", async ({ page }) => {
   buildRepo();
   // The upstream commit carries a number; the running code carries its
   // own, and the two differing is what the headline leads with.
-  commitUpstream("nexttex/version.py", "NextTex is 9.9.9", 'VERSION = "9.9.9"\n');
+  commitUpstream("nexttex/version.py", "ResearchTex is 9.9.9", 'VERSION = "9.9.9"\n');
   const app = await startServer({ NEXTTEX_INSTALL_ROOT: clone });
   try {
     await open(app, page);
     await expect(page.getByTestId("update-headline")).toHaveText(
-      "NextTex 9.9.9 is available. One new commit changes NextTex.",
+      "ResearchTex 9.9.9 is available. One new commit changes ResearchTex.",
       { timeout: 15_000 },
     );
   } finally {
@@ -109,7 +109,7 @@ test("commits that change nothing are mentioned, not pressed", async ({ page }) 
     // The whole rule: this is the first screen of every session, and two
     // README edits must not arrive as an alert.
     await expect(
-      page.getByText("2 new commits, none of which change NextTex."),
+      page.getByText("2 new commits, none of which change ResearchTex."),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("update-headline")).toHaveCount(0);
 
@@ -129,7 +129,7 @@ test("a commit that reaches the program is offered properly", async ({ page }) =
   try {
     await open(app, page);
     await expect(page.getByTestId("update-headline")).toHaveText(
-      "Two new commits, one of which changes NextTex.",
+      "Two new commits, one of which changes ResearchTex.",
       { timeout: 15_000 },
     );
     await expect(page.getByTestId("update-now")).toBeVisible();
@@ -186,7 +186,7 @@ test("uncommitted work in the install is refused with its reason", async ({ page
   try {
     await open(app, page);
     await expect(
-      page.getByText("The NextTex folder has changes that are not committed."),
+      page.getByText("The ResearchTex folder has changes that are not committed."),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("scratch.txt")).toBeVisible();
     // No button that would be refused if pressed.
@@ -295,7 +295,7 @@ test("a tab that joins a running update reloads when the server comes back", asy
     await open(app, page);
 
     // It joins the job rather than offering to start another one.
-    await expect(page.getByText("Updating NextTex")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Updating ResearchTex")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("update-now")).toHaveCount(0);
 
     // The bar's button pulses its glyph while the job runs, and the button
@@ -360,7 +360,7 @@ test("the restart line offers a restart, not a reload", async ({ page }) => {
   // fetches the page from the same process, `head` is read once when that
   // process starts, and the sentence that came back was byte for byte the
   // one they had just read. The control is the restart the sentence asks
-  // for now, and it is only there when something will bring NextTex back.
+  // for now, and it is only there when something will bring ResearchTex back.
   buildRepo();
   const app = await startServer({
     NEXTTEX_INSTALL_ROOT: clone,
@@ -422,7 +422,7 @@ test("with no supervisor the line asks for the restart in words", async ({ page 
     await expect(page.getByTestId("update-sheet")).toBeVisible();
     const line = page.getByTestId("update-unrestarted");
     await expect(line).toBeVisible({ timeout: 20_000 });
-    await expect(line).toContainText("Stop NextTex and start it again");
+    await expect(line).toContainText("Stop ResearchTex and start it again");
     await expect(page.getByRole("button", { name: "Restart now" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Reload" })).toHaveCount(0);
   } finally {
@@ -458,7 +458,7 @@ test("a long reason from git does not carry Try again off the sheet", async ({
           reason: "could not reach the repository",
           restart: "manual",
           error:
-            "fatal: unable to access 'https://github.com/dakshitha-a/NextTex/': " +
+            "fatal: unable to access 'https://github.com/ManeeshPyla97/ResearchTex/': " +
             "Could not resolve host: github.com, and the proxy this machine is " +
             "behind did not answer either, so nothing was read, and nothing " +
             "below this line was read off a fetch that happened; the numbers " +
@@ -523,7 +523,7 @@ test("an update that did not start says so, and is not offered again", async ({ 
      to the one it left. The sheet opens its card with one warning line,
      and the version it went back from is held back. */
   buildRepo();
-  commitUpstream("nexttex/version.py", "NextTex is 9.9.9", 'VERSION = "9.9.9"\n');
+  commitUpstream("nexttex/version.py", "ResearchTex is 9.9.9", 'VERSION = "9.9.9"\n');
   const upstream = execFileSync("git", ["rev-parse", "HEAD"], { cwd: work }).toString().trim();
   const here = execFileSync("git", ["rev-parse", "HEAD"], { cwd: clone }).toString().trim();
   const app = await startServer({ NEXTTEX_INSTALL_ROOT: clone });
@@ -535,7 +535,7 @@ test("an update that did not start says so, and is not offered again", async ({ 
     await open(app, page);
     const note = page.getByTestId("update-rolled-back");
     await expect(note).toContainText("The update to 9.9.9 did not start.", { timeout: 15_000 });
-    await expect(note).toContainText("NextTex went back to");
+    await expect(note).toContainText("ResearchTex went back to");
     await expect(page.getByTestId("update-held-detail")).toHaveText(
       "It is not offered again. The next version is, once there is one.");
     await expect(page.getByTestId("update-now")).toHaveCount(0);

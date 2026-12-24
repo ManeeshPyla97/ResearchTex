@@ -5,7 +5,7 @@
  *  boundary does that, once, and it decided when by matching the error
  *  message against a pattern that included a bare `Failed to fetch`, which
  *  is what a browser says for any request it could not make. So a stopped
- *  NextTex was read as a moved deployment: the tab reloaded itself onto
+ *  ResearchTex was read as a moved deployment: the tab reloaded itself onto
  *  the browser's own error page, and the editor and everything in it that
  *  had not reached the server went with it.
  *
@@ -39,6 +39,6 @@ test("a tab whose server stops stays on the page and says so", async ({ page }) 
   if (await boundary.count()) {
     const words = await boundary.innerText();
     expect(words).toContain("not answering");
-    expect(words).not.toContain("NextTex updated while this tab was open");
+    expect(words).not.toContain("ResearchTex updated while this tab was open");
   }
 });

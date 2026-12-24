@@ -1,7 +1,7 @@
-"""What a published page may ask NextTex to fill in for it.
+"""What a published page may ask ResearchTex to fill in for it.
 
 A page is sandboxed and can load nothing but itself, its Google font and
-the KaTeX that NextTex serves, so on 24 October 2026 the thesis's agent
+the KaTeX that ResearchTex serves, so on 24 October 2026 the thesis's agent
 drew a derivation's 52 equations as MathML through script helpers of its
 own, and one stray parenthesis left every one of them blank. A plot made
 the way the writer makes them, with matplotlib, could reach a page only
@@ -45,7 +45,7 @@ from .symbols import _balanced, scan
 
 PART = re.compile(r"\{\{\s*(maths|figure|equation)\s*(?::\s*([^}]*?))?\s*\}\}")
 
-#: Where NextTex serves KaTeX, from the built interface's assets; the page
+#: Where ResearchTex serves KaTeX, from the built interface's assets; the page
 #: policy lets a page load from here and nowhere else on the server.
 KATEX = "/assets/katex/"
 

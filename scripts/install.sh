@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install NextTex on Linux or macOS.  Windows has scripts/install.ps1.
+# Install ResearchTex on Linux or macOS.  Windows has scripts/install.ps1.
 #
 # POSIX shell, not bash, and this is not a preference.  The command the
 # README gives is `curl ... | sh`, and in that shape the shebang is never
@@ -73,7 +73,7 @@ ask() {  # ask "the prompt" "what to assume when nobody can be asked"
 }
 
 # ~ is only expanded by the shell when the user types it unquoted, and a
-# path read with `read` never is, so "~/code/NextTex" would otherwise become
+# path read with `read` never is, so "~/code/ResearchTex" would otherwise become
 # a directory called "~".
 #
 # shellcheck disable=SC2088
@@ -110,7 +110,7 @@ usage: install.sh [--yes] [--dir=PATH] [--tex=tinytex|none]
 
   --yes       take the defaults and ask nothing.  The plan is still printed,
               so an unattended install still says what it did and did not do.
-  --dir       where to install.  The default is ~/apps/NextTex, and
+  --dir       where to install.  The default is ~/apps/ResearchTex, and
               NEXTTEX_DIR does the same job.  Only meaningful on a first
               install: run from inside a checkout this is already decided.
   --tex       install TinyTeX, or skip it.  Interactively the default is to
@@ -120,7 +120,7 @@ usage: install.sh [--yes] [--dir=PATH] [--tex=tinytex|none]
               the app asks again on its first screen either way.
   --bind      where the server listens.  localhost is this machine only;
               both also serves your tailnet address over TLS.
-  --instance  install a second, separate NextTex on this machine -- its own
+  --instance  install a second, separate ResearchTex on this machine -- its own
               state, its own port, its own service.
   --plain     no animation; one line per step.  What CI gets anyway.
 USAGE
@@ -152,12 +152,12 @@ if [ -f "$(dirname "$0")/../requirements.txt" ] 2>/dev/null; then
 
   To install there instead, run the installer from there, or pipe the
   bootstrap from a directory that is not a checkout:
-    curl -fsSL https://raw.githubusercontent.com/dakshitha-a/NextTex/master/scripts/install.sh | sh -s -- --dir=$WANTED"
+    curl -fsSL https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.sh | sh -s -- --dir=$WANTED"
     fi
   fi
   cd "$HERE"
 else
-  command -v git >/dev/null 2>&1 || die "NextTex needs git.
+  command -v git >/dev/null 2>&1 || die "ResearchTex needs git.
   macOS:  xcode-select --install
   Debian: sudo apt install git"
 
@@ -165,13 +165,13 @@ else
   # anything else means ask, because somebody running this from a curl pipe
   # has no other moment to say, and the directory is the one decision here
   # that cannot be changed afterwards without moving the install by hand.
-  DEFAULT_TARGET="$HOME/apps/NextTex"
+  DEFAULT_TARGET="$HOME/apps/ResearchTex"
   TARGET="$DIR_CHOICE"
   if [ -z "$TARGET" ]; then
     if [ "$ASSUME_YES" = 1 ] || ! tty_available; then
       TARGET="$DEFAULT_TARGET"
     else
-      printf '\n\033[1m  Where should NextTex be installed?\033[0m\n' > /dev/tty
+      printf '\n\033[1m  Where should ResearchTex be installed?\033[0m\n' > /dev/tty
       printf '    Everything it needs lives in this one directory, including its\n' > /dev/tty
       printf '    Python environment. Your projects live outside it and are not\n' > /dev/tty
       printf '    touched by an install, an update or an uninstall.\n\n' > /dev/tty
@@ -186,7 +186,7 @@ else
         if [ -d "$TARGET" ] && [ -z "$(ls -A "$TARGET" 2>/dev/null)" ]; then break; fi
         if [ -d "$TARGET" ]; then
           printf '    \033[31m%s already has something in it.\033[0m\n' "$TARGET" > /dev/tty
-          printf '    Choose an empty directory, or an existing NextTex checkout to update.\n' > /dev/tty
+          printf '    Choose an empty directory, or an existing ResearchTex checkout to update.\n' > /dev/tty
         else
           printf '    \033[31m%s is a file.\033[0m\n' "$TARGET" > /dev/tty
         fi
@@ -194,7 +194,7 @@ else
     fi
   fi
   TARGET="$(expand_path "$TARGET")"
-  REPO="${NEXTTEX_REPO:-https://github.com/dakshitha-a/NextTex.git}"
+  REPO="${NEXTTEX_REPO:-https://github.com/ManeeshPyla97/ResearchTex.git}"
   if [ -d "$TARGET/.git" ]; then
     printf '\n\033[1m  Updating the checkout at %s\033[0m\n' "$TARGET"
     git -C "$TARGET" pull --ff-only
@@ -211,7 +211,7 @@ fi
 
 # An interpreter to run the installer with.  Any Python 3.10 or newer will
 # do: the installer is standard library only and makes its own virtual
-# environment, so this does not have to be the Python NextTex ends up
+# environment, so this does not have to be the Python ResearchTex ends up
 # running on, and it does not have to be able to make a venv either.  A
 # Debian python3 without ensurepip is a perfectly good interpreter for this,
 # and the installer says so on its survey and fetches uv instead.
@@ -239,7 +239,7 @@ done
 # nothing said why.  Run inside a container with no Python, which is what
 # the lane in .github/workflows/install.yml is for.
 if [ -z "$PYTHON" ] && command -v curl >/dev/null 2>&1; then
-  printf '\n  There is no Python 3.10 or newer here, so NextTex will fetch one.\n'
+  printf '\n  There is no Python 3.10 or newer here, so ResearchTex will fetch one.\n'
   printf '  uv, about 15 MB, into this directory. Nothing is added to your PATH.\n\n'
   UV_WORK="$(mktemp -d 2>/dev/null || printf '%s' "${TMPDIR:-/tmp}/nexttex-uv.$$")"
   mkdir -p "$UV_WORK"
@@ -257,7 +257,7 @@ if [ -z "$PYTHON" ] && command -v curl >/dev/null 2>&1; then
   fi
 fi
 
-[ -n "$PYTHON" ] || die "NextTex needs Python 3.10 or newer, and none was found.
+[ -n "$PYTHON" ] || die "ResearchTex needs Python 3.10 or newer, and none was found.
   Install one from https://www.python.org/downloads/, or with your
   package manager, then run this script again."
 

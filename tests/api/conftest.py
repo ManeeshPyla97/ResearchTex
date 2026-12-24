@@ -109,7 +109,7 @@ def client(tmp_path):
 
 @pytest.fixture
 def project_dir(tmp_path) -> Path:
-    """A real project on disk, seeded from the template NextTex ships."""
+    """A real project on disk, seeded from the template ResearchTex ships."""
     root = tmp_path / "project"
     root.mkdir()
     for item in venues.files("basic"):

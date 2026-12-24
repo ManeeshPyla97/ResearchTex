@@ -1,7 +1,7 @@
 import api from "./api";
 
 /** The templates a new project can start from, and the guides to the
- *  venues NextTex cannot ship, as `GET /api/templates` answers them.
+ *  venues ResearchTex cannot ship, as `GET /api/templates` answers them.
  *
  *  The server sends them in the chooser's order, each template's
  *  `template.toml` saying where it falls: the article, the report, the
@@ -83,7 +83,7 @@ export function groupTemplates(
 }
 
 /** What the create button says: the one verb when the TeX has what the
- *  template needs, both when NextTex has to install something first. */
+ *  template needs, both when ResearchTex has to install something first. */
 export function createLabel(template: TemplateInfo | undefined): string {
   const missing = template?.missing ?? [];
   if (!missing.length) return "Create project";

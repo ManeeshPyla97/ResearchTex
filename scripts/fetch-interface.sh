@@ -10,7 +10,7 @@
 #
 # The install is a git checkout and stays one -- that is what keeps the
 # update button working -- but the interface inside it is built once, by CI,
-# rather than on every machine that installs NextTex. This is the half that
+# rather than on every machine that installs ResearchTex. This is the half that
 # brings it down.
 #
 #   scripts/fetch-interface.sh [SHA]

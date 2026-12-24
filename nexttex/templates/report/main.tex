@@ -3,7 +3,7 @@
 % The difference from the article template is structure rather than
 % packages: a report has chapters, a table of contents that is worth having,
 % and each chapter in its own file so that a build of one chapter is cheap.
-% NextTex builds the chapter you are typing in and not the whole document,
+% ResearchTex builds the chapter you are typing in and not the whole document,
 % which is what makes a hundred-page report editable at all.
 
 \documentclass[11pt]{report}
@@ -34,7 +34,7 @@
 \tableofcontents
 
 % One file per chapter. Click a chapter in the file list and type in it:
-% NextTex works out which document owns it and builds that, so the whole
+% ResearchTex works out which document owns it and builds that, so the whole
 % report is not retypeset on every keystroke.
 \input{chapters/01-introduction}
 \input{chapters/02-method}

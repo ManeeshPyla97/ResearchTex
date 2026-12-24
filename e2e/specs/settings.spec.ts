@@ -61,7 +61,7 @@ test("the group is remembered, and This project is absent on the projects screen
   // On the projects screen there is no project to keep anything with, so
   // the group is not offered and the sheet lands on How it looks.
   await tab.getByTestId("switch-project").click();
-  await expect(tab.getByRole("heading", { name: "NextTex" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "ResearchTex" })).toBeVisible();
   sheet = await open(tab);
   await expect(sheet.getByRole("tab", { name: /This project/ })).toHaveCount(0);
   await expect(sheet.getByRole("tab", { name: /How it looks/ })).toHaveAttribute("aria-selected", "true");

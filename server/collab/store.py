@@ -1,6 +1,6 @@
 """The project as a set of CRDT documents, and the files on disk as their shadow.
 
-NextTex used to answer "two people are editing this file" by refusing the
+ResearchTex used to answer "two people are editing this file" by refusing the
 second one.  A save carried a hash of what the browser last agreed the file
 said, and a save whose hash had moved on was rejected and offered back as a
 banner.  That is the right answer when the two writers are the same person in
@@ -161,7 +161,7 @@ PROJECTED = "projected.json"
 BLOBS = "blobs.json"
 #: The not-shared rules this install last applied to the manifest: a list
 #: changing is what drops the records it newly covers, once, and not every
-#: time a member on an older NextTex adopts such a path again.
+#: time a member on an older ResearchTex adopts such a path again.
 NOT_SHARED_APPLIED = "not-shared-applied.json"
 
 
@@ -249,7 +249,7 @@ def edits_for(before: str, after: str) -> list[tuple[int, int, str]]:
     suffix is linear and, for the overwhelmingly common shapes -- a
     keystroke, an appended paragraph, a rewritten sentence -- leaves almost
     nothing behind to compare.  That matters more than it sounds: this runs
-    on every write NextTex did not make, and `difflib` over the whole of a
+    on every write ResearchTex did not make, and `difflib` over the whole of a
     large chapter is quadratic.
     """
     if before == after:
@@ -479,13 +479,13 @@ class CollabStore:
         #: a second record rather than a lost file, because `settle_paths`
         #: will not empty a path a live record holds.
         self._gone_outside: dict[str, str] = {}
-        #: What a version recorded for an edit made outside NextTex says,
+        #: What a version recorded for an edit made outside ResearchTex says,
         #: and the `source` it carries.  The defaults are the fold's, for a
         #: file that changed while nothing was watching; the watcher sets
         #: both for the length of one tick through `live_outside_edits`,
         #: so that a change it saw is labelled as such and every file one
         #: `git pull` touched shares a stamp the timeline can fold on.
-        self.outside_why = "changed while NextTex was not running"
+        self.outside_why = "changed while ResearchTex was not running"
         self.outside_source = ""
         #: Whether a document with no log yet may be built from the file on
         #: disk, and a document with one may fold in a file that changed
@@ -928,7 +928,7 @@ class CollabStore:
         save and folds with the others of its tick in the timeline.
         """
         before = (self.outside_why, self.outside_source)
-        self.outside_why = "changed outside NextTex"
+        self.outside_why = "changed outside ResearchTex"
         self.outside_source = stamp
         try:
             yield
@@ -940,7 +940,7 @@ class CollabStore:
 
         The watcher reports only what happens while the server is up, and
         a document with a log is opened from the log, so a chapter edited
-        in another editor while NextTex was stopped was overwritten by the
+        in another editor while ResearchTex was stopped was overwritten by the
         next projection without a version, silently.
 
         "Disk differs from document" is not the test.  The log is appended
@@ -948,7 +948,7 @@ class CollabStore:
         so a server killed in that gap reopens with the document ahead of
         the file, and folding the file in would publish a revert of the
         edit to every peer.  The question is whether anything outside
-        NextTex touched the file since this install last wrote it, which is
+        ResearchTex touched the file since this install last wrote it, which is
         what the projection record answers.  Three cases:
 
         - the file matches what was last written: untouched. If the
@@ -1237,7 +1237,7 @@ class CollabStore:
                 known.pop(relative)["trashed"] = True
             if relative in known:
                 # Left as it is, with one exception.  A project opened by a
-                # NextTex that called `.py` binary carries its scripts as
+                # ResearchTex that called `.py` binary carries its scripts as
                 # blobs, and a blob has no document for the editor to bind
                 # to: the browser waited eight seconds for one and fell
                 # back to a read-only pane.  A record whose kind the tree
@@ -1581,8 +1581,8 @@ class CollabStore:
         manifest, without a tombstone, so every member keeps their copy.
 
         Only when the rules changed since this install last applied them,
-        defaults included, which is what an update to a NextTex that has
-        them is. A member on an older NextTex adopts such a path again and
+        defaults included, which is what an update to a ResearchTex that has
+        them is. A member on an older ResearchTex adopts such a path again and
         sends its record; that record is kept, and the guards on writing,
         sending and asking keep it inert here, rather than dropped again
         at every open, which the two installs would do to each other for
@@ -1665,9 +1665,9 @@ class CollabStore:
         return True
 
     def forget_machinery(self) -> int:
-        """Drop deleted records of files NextTex would no longer adopt.
+        """Drop deleted records of files ResearchTex would no longer adopt.
 
-        A NextTex before 7c96b5c, 14 September 2026, hid a virtual
+        A ResearchTex before 7c96b5c, 14 September 2026, hid a virtual
         environment only under the names `.venv` and `venv`, so the NexusQC
         paper adopted `.venv-fig/` and kept its records after the folder
         went. Such a record is no one's work, and nothing else ever removes
@@ -2495,7 +2495,7 @@ class CollabStore:
             return
         recorder(
             target, str(text), by="you", op="delete",
-            why="deleted outside NextTex", source=stamp,
+            why="deleted outside ResearchTex", source=stamp,
         )
 
     def _trash_locally(self, was: str) -> bool:
@@ -2660,7 +2660,7 @@ class CollabStore:
         self._authored.discard(file_id)
         record = self.files.get(file_id)
         if record is not None and self.not_shared(str(record.get("path") or "")):
-            # A record a member on an older NextTex sent for a path this
+            # A record a member on an older ResearchTex sent for a path this
             # project does not share: the file here is this install's own.
             self.arrived.pop(file_id, None)
             return

@@ -137,7 +137,7 @@ def test_every_template_names_the_bibliography_it_ships(client):
 
 
 def test_the_manifest_is_never_copied_into_a_project(client, tmp_path):
-    """`template.toml` describes a template to NextTex.  It is not a file
+    """`template.toml` describes a template to ResearchTex.  It is not a file
     of the writer's, and a new project that arrived with one would carry
     it into every share and every journal upload."""
     root = tmp_path / "talk"

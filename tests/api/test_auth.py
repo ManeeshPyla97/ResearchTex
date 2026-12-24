@@ -69,7 +69,7 @@ def test_api_without_credentials_is_401(anon):
 def test_a_page_without_credentials_gets_the_sign_in_screen(anon):
     response = anon.get("/", headers={"accept": "text/html"})
     assert response.status_code == 401
-    assert "NextTex" in response.text
+    assert "ResearchTex" in response.text
     # With no password set it must say so, and name the recovery command,
     # rather than showing a password box nothing can answer.
     assert "no password yet" in response.text

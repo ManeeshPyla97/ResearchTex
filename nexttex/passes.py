@@ -81,7 +81,7 @@ def _run(argv: list[str], cwd: Path | None) -> int:
         ).returncode
     except FileNotFoundError:
         # No biber on this MiKTeX, say: the next engine run says what is
-        # missing in the log, which is where NextTex reads it.
+        # missing in the log, which is where ResearchTex reads it.
         return 127
 
 

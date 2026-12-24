@@ -113,7 +113,7 @@ export default function Projects({
 }) {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const backName = projects.find((project) => project.id === current)?.name ?? "";
-  /** Where home is on the machine running NextTex, for the rows' paths. */
+  /** Where home is on the machine running ResearchTex, for the rows' paths. */
   const [home, setHome] = useState("");
   /** Ids a browser is holding open, as of the last fetch of the list. */
   const [watched, setWatched] = useState<string[]>([]);
@@ -249,7 +249,7 @@ export default function Projects({
   // server does; "Delete" in the trash is what "Remove" was, the entry
   // forgotten and the files left where they are.
   const [view, setView] = useState<ProjectView>("active");
-  // The screen's folders, NextTex's own grouping, from the list's answer.
+  // The screen's folders, ResearchTex's own grouping, from the list's answer.
   const [folders, setFolders] = useState<ProjectFolder[]>([]);
   // Which folders are open in the list, kept per browser.
   const [openFolders, setOpenFolders] = useState<Set<string>>(() => openFoldersFrom(readStored(OPEN_FOLDERS_STORAGE)));
@@ -1063,7 +1063,7 @@ export default function Projects({
               {forgetting === project.path ? (
                 <div className="nx-project-tail flex items-center gap-2" data-testid="row-actions">
                   <span className="t-meta text-ink-2">
-                    Delete from NextTex? The files stay where they are.
+                    Delete from ResearchTex? The files stay where they are.
                   </span>
                   <Button
                     size="inline"
@@ -1257,7 +1257,7 @@ export default function Projects({
     confirm: (project) =>
       forgetting === project.path ? (
         <span className="flex items-center gap-2" data-testid="row-actions">
-          <span className="t-meta text-ink-2">Delete from NextTex?</span>
+          <span className="t-meta text-ink-2">Delete from ResearchTex?</span>
           <Button size="inline" className="!text-error" data-testid="confirm-delete" onClick={() => forget(project)}>
             Delete
           </Button>
@@ -1314,10 +1314,10 @@ export default function Projects({
           the right the agent, and icon buttons for everything the foot
           used to hold, each naming itself on hover and by its label. The
           list is the screen; nothing else takes a column. */}
-      <div className="nx-appbar" aria-label="NextTex">
+      <div className="nx-appbar" aria-label="ResearchTex">
         <h1 className="flex items-center gap-2">
           <Logo size={20} />
-          <span className="t-ui font-semibold text-ink">NextTex</span>
+          <span className="t-ui font-semibold text-ink">ResearchTex</span>
           {version ? <span className="t-meta tnum text-ink-3">{version}</span> : null}
           <InstanceBadge />
         </h1>
@@ -1599,7 +1599,7 @@ export default function Projects({
                 {lost.shared
                   ? " Your collaborators still have their copies; nothing was deleted for them."
                   : ""}{" "}
-                If you moved it, point NextTex at where it is now from its row below.
+                If you moved it, point ResearchTex at where it is now from its row below.
               </div>
               <Button variant="quiet" onClick={() => set({ lostFolder: null })}>
                 Dismiss
@@ -1677,7 +1677,7 @@ export default function Projects({
                 <span className="inline-flex items-center gap-2">
                   <span className="text-ink-2">
                     Delete {counts.trashed === 1 ? "this project" : `these ${counts.trashed} projects`} from
-                    NextTex? The files stay where they are.
+                    ResearchTex? The files stay where they are.
                   </span>
                   <Button size="inline" className="!text-error" data-testid="confirm-empty-trash" onClick={emptyTrash}>
                     Delete
@@ -1729,7 +1729,7 @@ export default function Projects({
             {way === "create"
               ? agentCopy
               : way === "add"
-              ? "Point NextTex at a folder that already contains a LaTeX document. Nothing is copied or moved."
+              ? "Point ResearchTex at a folder that already contains a LaTeX document. Nothing is copied or moved."
               : way === "bring"
               ? "A zip somebody sent, an arXiv id, or a git URL. The project arrives in a new folder; a zip's build files and anything that would run are left out."
               : "Paste an invite somebody sent you. The whole project arrives here, the files and their history both, and stays in step with everyone else's copy, including anything written while you were offline."}
@@ -1880,7 +1880,7 @@ export default function Projects({
               </div>
               {chosen?.missing?.length ? (
                 <p className="nx-template-hint t-meta" data-testid="template-needs">
-                  This TeX does not have {chosen.missing.join(", ")} yet. NextTex installs{" "}
+                  This TeX does not have {chosen.missing.join(", ")} yet. ResearchTex installs{" "}
                   {chosen.missing.length === 1 ? "it" : "them"} when the project is made.
                 </p>
               ) : null}

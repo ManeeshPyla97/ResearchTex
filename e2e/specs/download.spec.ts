@@ -3,7 +3,7 @@ import type { Download, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { namesIn } from "../zip";
 
-// A NextTex of its own: this spec reads a row of the projects screen, and a
+// A ResearchTex of its own: this spec reads a row of the projects screen, and a
 // shared server holds every other test's projects and choices.
 test.use({ ownServer: true });
 

@@ -2,7 +2,7 @@
 
 The thesis tracked `.nexttex-preview-main.tex`, so its git panel always
 showed it changed, and its `.gitignore` named `.nexttex-preview.tex`, the
-single file an older NextTex wrote.
+single file an older ResearchTex wrote.
 """
 
 import subprocess

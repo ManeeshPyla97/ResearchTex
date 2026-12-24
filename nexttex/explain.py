@@ -6,7 +6,7 @@ thesis.  "Missing $ inserted" does not tell a chemist that they typed an
 underscore in ordinary prose, and "Undefined control sequence" does not
 say which command or that the usual cause is a missing package.
 
-None of this needs an agent, and it must not: a writer who runs NextTex
+None of this needs an agent, and it must not: a writer who runs ResearchTex
 with no model at all should still be told where the build broke and what
 to do about it.  This is a table of the errors that actually happen,
 matched against the parsed log.
@@ -77,7 +77,7 @@ RULES: list[tuple[re.Pattern, str, str, str]] = [
         re.compile(r"-shell-escape", re.I),
         "This package needs shell escape",
         "The package runs a program during the build, which LaTeX only "
-        "allows with -shell-escape. NextTex never passes that flag on its "
+        "allows with -shell-escape. ResearchTex never passes that flag on its "
         "own, because a project is not always your own work.",
         "Put `shell_escape = true` in nexttex.toml so the project asks for "
         "it, then allow it for this project on this computer from the row "

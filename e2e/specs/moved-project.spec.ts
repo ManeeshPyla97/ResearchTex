@@ -2,7 +2,7 @@ import { renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "../fixtures";
 
-// A NextTex of its own: this spec removes project folders and reads what
+// A ResearchTex of its own: this spec removes project folders and reads what
 // the projects screen says about them, and a shared server's list holds
 // every other test's projects too.
 test.use({ ownServer: true });
@@ -189,7 +189,7 @@ test("the offer card says what accepting does to a folder that already has files
   project,
   page,
 }) => {
-  // A second NextTex is not available inside one spec, so the answer the
+  // A second ResearchTex is not available inside one spec, so the answer the
   // server gives for a rejoin into a copy is played back here; what is
   // under test is the card that reads it.
   await page.goto(`${app.base}/?token=${app.token}`);

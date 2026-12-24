@@ -32,8 +32,8 @@ def repo(tmp_path):
     (tmp_path / "nexttex").mkdir()
     (tmp_path / release.FILE).write_text('"""Doc."""\n\nVERSION = "1.2.3"\n')
     git("add", "-A")
-    git("commit", "-q", "-m", "NextTex is 1.2.3")
-    git("tag", "-a", "v1.2.3", "-m", "NextTex 1.2.3")
+    git("commit", "-q", "-m", "ResearchTex is 1.2.3")
+    git("tag", "-a", "v1.2.3", "-m", "ResearchTex 1.2.3")
     return tmp_path, git, commit
 
 
@@ -67,7 +67,7 @@ def test_the_commit_changes_one_line_and_is_tagged_and_then_there_is_nothing_lef
     root, git, commit = repo
     commit("The rail can be hidden\n\nRelease: feature")
     release.carry_out(root, release.plan(root))
-    assert git("log", "-1", "--format=%s") == "NextTex is 1.3.0"
+    assert git("log", "-1", "--format=%s") == "ResearchTex is 1.3.0"
     assert "The rail can be hidden" in git("log", "-1", "--format=%b")
     assert git("show", "--format=", "--numstat", "HEAD") == f"1\t1\t{release.FILE}"
     assert git("rev-parse", "v1.3.0^{commit}") == git("rev-parse", "HEAD")
@@ -77,7 +77,7 @@ def test_the_commit_changes_one_line_and_is_tagged_and_then_there_is_nothing_lef
 def test_a_number_written_by_hand_gets_the_tag_it_is_missing(repo):
     root, git, commit = repo
     (root / release.FILE).write_text('"""Doc."""\n\nVERSION = "1.3.0"\n')
-    git("commit", "-qam", "NextTex is 1.3.0")
+    git("commit", "-qam", "ResearchTex is 1.3.0")
     numbered = git("rev-parse", "HEAD")
     commit("Something after it")
     planned = release.plan(root)

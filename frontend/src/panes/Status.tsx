@@ -237,10 +237,10 @@ export default function Status({
           Reload's title, and Reload stays. */}
       {outdated ? (
         <span className="flex shrink-0 items-center gap-2" data-testid="status-outdated">
-          <span className="t-micro hidden text-warn @[300px]:inline">NextTex was updated</span>
+          <span className="t-micro hidden text-warn @[300px]:inline">ResearchTex was updated</span>
           <Button
             size="inline"
-            title="NextTex was updated while this tab was open"
+            title="ResearchTex was updated while this tab was open"
             onClick={() => window.location.reload()}
           >
             Reload

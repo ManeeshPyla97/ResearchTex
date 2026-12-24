@@ -210,7 +210,7 @@ export default function Diagnostics({
     return [kept, counted] as const;
   }, [built, hiddenTable]);
   // Written by the server with no model involved: which error is the cause
-  // and which are its consequences.  A writer running NextTex without an
+  // and which are its consequences.  A writer running ResearchTex without an
   // agent still gets told where to start.
   const summary = useStore((s) => s.compile?.summary);
   const lint = useStore((s) => s.lint);
@@ -265,7 +265,7 @@ export default function Diagnostics({
     if (!projectId) return;
     // Two presses, the pip card's shape: the first says what it would do
     // and the second does it.  A build that runs programs is the one thing
-    // in NextTex that must not happen on a slip.
+    // in ResearchTex that must not happen on a slip.
     if (allowing !== "asked") {
       setAllowing("asked");
       return;
@@ -369,7 +369,7 @@ export default function Diagnostics({
                 </Pressable>
                 ) : null}
                 {/* The one thing a writer does with an error message that
-                    NextTex cannot do for them: take it somewhere else, to
+                    ResearchTex cannot do for them: take it somewhere else, to
                     a search or to a colleague. It was selectable text
                     inside a button, which means selecting it opened the
                     row and jumped the editor. */}

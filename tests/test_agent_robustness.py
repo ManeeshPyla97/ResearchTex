@@ -921,7 +921,7 @@ def test_a_turn_that_ends_on_its_own_keeps_its_client(tmp_path):
 # Reported by another Claude session on 27 September 2026: a reply to a
 # cross-session message or an idle notice appeared only when the writer next
 # typed, stamped at the writer's second, and the answers after it ran one
-# question late.  NextTex read the CLI only inside a turn it had started, so
+# question late.  ResearchTex read the CLI only inside a turn it had started, so
 # a turn the CLI started itself waited in the SDK's buffer, and the next
 # question drained it and stopped at its result.  The SDK marks such a turn
 # with an `origin` on its user message.
@@ -1089,7 +1089,7 @@ def test_the_origin_is_named_for_the_writer():
     )
     assert idle["label"] == "Another session finished what it was doing"
     assert origin_view({"kind": "channel", "server": "slack"}, "x")["label"] == "A message from slack"
-    assert origin_view({"kind": "something-new"}, "x")["label"] == "A message from outside NextTex"
+    assert origin_view({"kind": "something-new"}, "x")["label"] == "A message from outside ResearchTex"
     assert len(origin_view({"kind": "peer"}, "y" * 10_000)["text"]) <= 4001
 
 
@@ -1214,7 +1214,7 @@ def test_a_human_message_between_turns_without_remote_control_is_not_a_turn(tmp_
 
 
 def test_the_echo_of_our_own_prompt_changes_nothing(tmp_path):
-    """The CLI echoes NextTex's own prompt inside the turn, too; it is read
+    """The CLI echoes ResearchTex's own prompt inside the turn, too; it is read
     as a user message with no tool results, and the turn is as before."""
     from claude_agent_sdk import UserMessage
 

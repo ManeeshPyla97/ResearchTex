@@ -57,7 +57,7 @@ test("the report is redacted, quotes what the page saw, and points at the form",
     writeFileSync(join(state, "server.log"), `http://127.0.0.1:1/?token=${app.token}\nfine\n`);
 
     await page.goto(`${app.base}/?token=${app.token}`);
-    await page.getByRole("heading", { name: "NextTex" }).waitFor({ timeout: 20_000 });
+    await page.getByRole("heading", { name: "ResearchTex" }).waitFor({ timeout: 20_000 });
 
     // Something the interface saw go wrong, outside React's tree.
     await page.evaluate(() => {
@@ -74,13 +74,13 @@ test("the report is redacted, quotes what the page saw, and points at the form",
 
     await card.getByText("Show the report").click();
     const text = await page.getByTestId("report-text").innerText();
-    expect(text).toMatch(/^NextTex report/);
+    expect(text).toMatch(/^ResearchTex report/);
     expect(text).toContain("planted interface error");
     expect(text).toContain("?token=[redacted]");
     expect(text).not.toContain(app.token);
 
     const href = await page.getByTestId("report-open").getAttribute("href");
-    expect(href).toMatch(/^https:\/\/github\.com\/dakshitha-a\/NextTex\/issues\/new\?template=bug\.yml/);
+    expect(href).toMatch(/^https:\/\/github\.com\/ManeeshPyla97\/ResearchTex\/issues\/new\?template=bug\.yml/);
     expect(href).toContain("where=");
     expect(href).toContain("commit=");
     expect(href).not.toContain("labels=");
@@ -105,12 +105,12 @@ test("a 500 from the server is remembered and quoted", async ({ page }) => {
   const app = await startServer({ NEXTTEX_INSTALL_ROOT: clone });
   try {
     await page.goto(`${app.base}/?token=${app.token}`);
-    await page.getByRole("heading", { name: "NextTex" }).waitFor({ timeout: 20_000 });
+    await page.getByRole("heading", { name: "ResearchTex" }).waitFor({ timeout: 20_000 });
     // Answered by the browser rather than the server, so the test does not
     // have to break the server to see the record of a broken server.
     await page.route("**/api/update?force=true", (route) =>
       route.fulfill({ status: 500, contentType: "application/json",
-        body: JSON.stringify({ error: "Something went wrong inside NextTex. The server's log has the details, under deadbeef." }) }));
+        body: JSON.stringify({ error: "Something went wrong inside ResearchTex. The server's log has the details, under deadbeef." }) }));
     // The check is behind the update sheet now; the report behind its
     // own button on the app bar.
     await page.getByTestId("update-open").click();

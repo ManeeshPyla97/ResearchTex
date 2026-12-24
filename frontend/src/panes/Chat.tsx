@@ -1558,7 +1558,7 @@ function CompactedLine({ item }: { item: Extract<ChatItem, { kind: "compacted" }
   );
 }
 
-/** A call a turn from outside NextTex wanted and the project's position
+/** A call a turn from outside ResearchTex wanted and the project's position
  *  would have asked about: refused at once, since nobody here may be there
  *  to answer a card, and said so where the card would have been. */
 function RefusedLine({ item }: { item: Extract<ChatItem, { kind: "refused" }> }) {
@@ -1566,7 +1566,7 @@ function RefusedLine({ item }: { item: Extract<ChatItem, { kind: "refused" }> })
   const wanted = item.headline ? item.headline.charAt(0).toLowerCase() + item.headline.slice(1) : "do something";
   const why =
     mode === "ask"
-      ? "This project asks first about that, and a remote turn has nobody here to ask. Switch to Auto in NextTex to let it run."
+      ? "This project asks first about that, and a remote turn has nobody here to ask. Switch to Auto in ResearchTex to let it run."
       : "This project asks about that even in Auto, and a remote turn has nobody here to ask.";
   return (
     <div className="nx-quiet-line" data-testid="refused">

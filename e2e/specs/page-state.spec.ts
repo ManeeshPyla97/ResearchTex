@@ -6,7 +6,7 @@ import { test, expect } from "../fixtures";
  *
  *  The page's sandbox gives it an origin of its own, and an origin of its
  *  own has no `localStorage`: it throws, so a tracker's boxes were clear
- *  on every reload. NextTex now serves the page with a storage of its own
+ *  on every reload. ResearchTex now serves the page with a storage of its own
  *  at the top (`nexttex/pages.py`), filled from what the page kept, and
  *  posts each change back to the one route the policy lets it reach. */
 

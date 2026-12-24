@@ -4,7 +4,7 @@
 uvicorn servers, and uvicorn runs the app's lifespan once per server. Until
 8 November 2026 that started everything twice: the journal printed the
 `LaTeX` line twice under one pid, and two file watchers reported every edit
-made outside NextTex twice, each report folding the change into history and
+made outside ResearchTex twice, each report folding the change into history and
 telling every tab to re-read the tree.
 """
 

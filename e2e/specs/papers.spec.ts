@@ -23,7 +23,7 @@ test("only a .bib file offers to be filled from a folder", async ({ tab }) => {
   ).toBeVisible();
 });
 
-test("the chooser browses the machine running NextTex", async ({ tab }) => {
+test("the chooser browses the machine running ResearchTex", async ({ tab }) => {
   // In the test's own output folder, which Playwright clears on the next
   // run; under /tmp these were never removed (Q-069).
   const folder = test.info().outputPath("papers");
@@ -76,7 +76,7 @@ test("a folder's outcome reads as prose, and a PDF with no DOI is a row that can
   await tab.getByTestId("bar-papers").click();
   const panel = tab.getByTestId("papers-panel");
   await expect(panel).toContainText("From the scans folder", { timeout: 30_000 });
-  await expect(panel).toContainText("2 PDFs carry no DOI NextTex could find", { timeout: 30_000 });
+  await expect(panel).toContainText("2 PDFs carry no DOI ResearchTex could find", { timeout: 30_000 });
   // One row per PDF, each with "Give a DOI" under the pointer (hidden at
   // rest, so counted by the element rather than by role).
   await expect(panel.locator("button", { hasText: "Give a DOI" })).toHaveCount(2);

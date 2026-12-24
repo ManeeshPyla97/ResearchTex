@@ -3,7 +3,7 @@
 The probe's writer journey (Q-066) left a `\\ref{` without its closing
 brace. pdfTeX stopped with "File ended while scanning use of \\T@ref" and
 "Fatal error occurred, no output PDF file produced!", and in stopping it
-deleted `main.pdf`. NextTex built into the one file the preview serves and
+deleted `main.pdf`. ResearchTex built into the one file the preview serves and
 kept no copy, so the preview lost the article's pages and then called the
 document empty. The PDF is now moved aside while the engine runs and put
 back if the engine wrote none.

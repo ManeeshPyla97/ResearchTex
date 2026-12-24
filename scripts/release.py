@@ -111,10 +111,10 @@ def carry_out(root: Path, planned: dict) -> None:
         text = path.read_text(encoding="utf-8")
         path.write_text(LINE.sub(f'VERSION = "{version}"', text, count=1), encoding="utf-8")
         reasons = "\n".join(f"- {subject}" for _, subject, _ in planned["because"])
-        git(root, "commit", "-q", "-m", f"NextTex is {version}", "-m",
+        git(root, "commit", "-q", "-m", f"ResearchTex is {version}", "-m",
             f"The highest level since {planned['last']} is {planned['level']}, earned by:\n\n{reasons}",
             "--", FILE)
-    git(root, "tag", "-a", f"v{version}", "-m", f"NextTex {version}", target)
+    git(root, "tag", "-a", f"v{version}", "-m", f"ResearchTex {version}", target)
 
 
 def main() -> int:

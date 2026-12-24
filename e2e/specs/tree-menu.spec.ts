@@ -90,7 +90,7 @@ test("the tree's empty space offers the heading row's buttons at the root", asyn
 });
 
 test("Copy path puts a file's absolute path on the clipboard, and a folder's", async ({ tab, project, context }) => {
-  // Asked for by the writer: the path on the machine running NextTex, for a
+  // Asked for by the writer: the path on the machine running ResearchTex, for a
   // terminal or an editor beside it.
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const row = tab.getByRole("treeitem", { name: /main\.tex/ }).first();

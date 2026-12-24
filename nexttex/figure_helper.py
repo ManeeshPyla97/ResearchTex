@@ -46,7 +46,7 @@ FIGURES = PROJECT / "figures"
 #   \documentclass[twocolumn]  \linewidth is one column: use width="column"
 #   a figure spanning both      figure* in a two-column class: width="page"
 #
-# 6.5 is a one-column article at the one inch margins NextTex's own template
+# 6.5 is a one-column article at the one inch margins ResearchTex's own template
 # sets. 3.4 is roughly a column of a two-column journal page. To be exact
 # rather than roughly right, put \showthe\textwidth in your preamble, build
 # once, and read the value off the log: divide points by 72.27 for inches.

@@ -254,7 +254,7 @@ def test_a_session_named_inside_a_turn_is_kept_with_where_it_came_from(tmp_path)
     saved = json.loads((tmp_path / "state" / "session.json").read_text())
     assert saved["session_id"] == "written" and saved["saved_by"] == "system"
     assert isinstance(saved["saved_at"], int)
-    # An older NextTex reads only the id, and so does this one.
+    # An older ResearchTex reads only the id, and so does this one.
     assert subject._load_session() == "written"
 
 

@@ -3,7 +3,7 @@ r"""A document as Word, HTML or Markdown, through pandoc.
 A co-author who does not write LaTeX, a journal that wants a `.docx`, a
 web page for the group's site: the one conversion a paper needs on the
 way out.  pandoc does it, and it is an optional tool the way `pdftotext`
-is, named in the installer's survey and never installed by NextTex; when
+is, named in the installer's survey and never installed by ResearchTex; when
 it is here the download menu offers the three formats, and when it is
 not the menu says nothing about them.
 

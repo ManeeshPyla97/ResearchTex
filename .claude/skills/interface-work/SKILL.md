@@ -1,6 +1,6 @@
 ---
 name: interface-work
-description: How a change to what a NextTex writer sees is designed, built and shown. Read before touching frontend/src components, styles, copy or layout.
+description: How a change to what a ResearchTex writer sees is designed, built and shown. Read before touching frontend/src components, styles, copy or layout.
 ---
 
 `docs/style-guide.md` decides the look: the tokens, the type roles, the kit

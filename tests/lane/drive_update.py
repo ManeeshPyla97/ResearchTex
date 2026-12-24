@@ -32,7 +32,7 @@ from verify_install import ask, print_url  # noqa: E402
 def follow(base: str, token: str, lines: list) -> None:
     """Read the update's event stream until it says done or failed."""
     request = urllib.request.Request(base + "/api/update/stream",
-                                     headers={"X-NextTex-Token": token})
+                                     headers={"X-ResearchTex-Token": token})
     try:
         with urllib.request.urlopen(request, timeout=600) as response:
             for raw in response:
