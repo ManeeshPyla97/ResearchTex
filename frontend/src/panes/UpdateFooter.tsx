@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import api, { type Instance, type UpdateReport } from "../api";
 import { readStored, writeStored } from "../appearance";
-import { standingOf } from "./update-standing";
+import { gitReason, standingOf } from "./update-standing";
 import { useStore } from "../store";
 import { Button } from "../ui/Button";
 import { Heading } from "../ui/controls";
@@ -482,7 +482,7 @@ export default function UpdateFooter({
               data-testid="update-unchecked-reason"
               title={report.error}
             >
-              {report.error}
+              {gitReason(report.error)}
             </span>
           ) : null}
           <Line>

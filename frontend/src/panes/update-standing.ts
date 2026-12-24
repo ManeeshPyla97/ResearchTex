@@ -28,3 +28,15 @@ export function standingOf(self: { head?: string; diskHead?: string } | null): S
   if (!head || !diskHead) return "";
   return head === diskHead ? "" : "restart";
 }
+
+/** git's reason for not reaching the repository, with the address it was
+ *  reaching taken off the front.
+ *
+ *  `fatal: unable to access '<address>': ` comes before the useful part,
+ *  and the strip shows two lines of it: with the fork's longer address the
+ *  two lines ended at "Could not resolve ", and the half that says why was
+ *  the half cut off. The whole of git's words stay in the title. */
+export function gitReason(error: string): string {
+  const reason = error.replace(/^fatal: unable to access '[^']*': */, "").trim();
+  return reason || error;
+}
