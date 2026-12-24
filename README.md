@@ -2,8 +2,6 @@
 
 <img src="docs/brand/banner.svg" width="880" alt="ResearchTex: write the paper, watch the page, make figures that print">
 
-<img src="docs/logo.svg" width="72" alt="">
-
 # ResearchTex
 
 **Write LaTeX on your own computer, watch the page typeset as you type, and

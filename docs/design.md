@@ -13184,3 +13184,11 @@ The repository's picture is `docs/brand/banner.svg`, shown at the top of the
 README, and `docs/brand/social-preview.png`, the 1280 by 640 image GitHub
 shows when the repository is linked. GitHub has no call for setting the
 preview, so it is uploaded by hand under Settings, General, Social preview.
+
+The mark is a DNA double helix: two strands that cross, joined by rungs, the
+first strand and the rungs in the ink and the second strand in the pen. It
+replaced a page struck through with a backslash, which writers read as a
+slash in a box. `scripts/make-icons.py` holds the numbers and writes the
+tile, the desktop icon and `docs/logo.svg`; `frontend/src/Logo.tsx`, the tab
+icon in `frontend/index.html` and `docs/brand/banner.svg` carry the same
+paths.
