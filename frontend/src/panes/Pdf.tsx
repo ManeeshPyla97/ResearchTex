@@ -2556,18 +2556,21 @@ export default function Pdf({
       >
         {/* What the strip drops as the pane narrows, in the order it drops
             them, each at the width the row measures with it: the fit pair
-            first (566), then Download (440), then View (372), then this
-            layout pair (340), leaving the pager and the zoom, which a page
-            always needs. While Back is showing, after a followed link, each
-            of those drops about 140 px sooner, the width Back takes, and
-            Back itself goes under 390. Measured on 29 October 2026 at every
+            first (638), then Download (516), then View (452), then this
+            layout pair (402), then Recompile (310), leaving the pager and
+            the zoom, which a page always needs. While Back is showing,
+            after a followed link, each of those drops about 140 px sooner,
+            the width Back takes, and Back itself goes under 452. The
+            points moved up about 78 px on 24 December 2026, the width
+            Recompile takes, which the preview's foot gained without them
+            moving, so it clipped at every width from 300 to 650. Measured on 29 October 2026 at every
             width from 300 to 760: with 16 px between controls the points
             were a few pixels short and the strip clipped at 400, 470 and
             600, so the gap is 12, which keeps Download in a default window. View is kept past Download because the Download
             drawer saves the PDF too, and nothing else turns the page.  A
             28 px strip cannot wrap, so a control it cannot hold is dropped
             rather than clipped. */}
-        <span className={`hidden shrink-0 ${backTo !== null ? "@[480px]:inline-flex" : "@[340px]:inline-flex"}`}>
+        <span className={`hidden shrink-0 ${backTo !== null ? "@[542px]:inline-flex" : "@[402px]:inline-flex"}`}>
           <Segmented
             size="sm"
             label="How the pages are laid out"
@@ -2580,7 +2583,7 @@ export default function Pdf({
           />
         </span>
         {onRecompile ? (
-          <span className="shrink-0">
+          <span className="hidden shrink-0 @[310px]:inline-flex">
             <Button
               size="inline"
               data-testid="pdf-recompile"
@@ -2591,10 +2594,10 @@ export default function Pdf({
             </Button>
           </span>
         ) : null}
-        {/* Present only after a jump, and gone once used; under 390 it
+        {/* Present only after a jump, and gone once used; under 452 it
             drops, and Alt+Left still works there. */}
         {backTo !== null ? (
-          <span className="hidden shrink-0 @[390px]:inline-flex">
+          <span className="hidden shrink-0 @[452px]:inline-flex">
             <Button
               size="inline"
               data-testid="pdf-back"
@@ -2667,7 +2670,7 @@ export default function Pdf({
             +
           </Pressable>
         </span>
-        <span className={`hidden shrink-0 ${backTo !== null ? "@[706px]:inline-flex" : "@[566px]:inline-flex"}`}>
+        <span className={`hidden shrink-0 ${backTo !== null ? "@[778px]:inline-flex" : "@[638px]:inline-flex"}`}>
           <Segmented
             size="sm"
             label="How the page fits the pane"
@@ -2687,7 +2690,7 @@ export default function Pdf({
         <Pressable
           ref={viewButton}
           type="button"
-          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap hover:text-ink ${backTo !== null ? "@[512px]:flex" : "@[372px]:flex"} ${viewMenu ? "text-ink" : ""}`}
+          className={`hidden shrink-0 items-center gap-1 whitespace-nowrap hover:text-ink ${backTo !== null ? "@[592px]:flex" : "@[452px]:flex"} ${viewMenu ? "text-ink" : ""}`}
           aria-haspopup="menu"
           aria-expanded={viewMenu !== null}
           data-testid="pdf-view"
@@ -2772,7 +2775,7 @@ export default function Pdf({
         {projectId && pageCount ? (
           <Pressable
             type="button"
-            className={`hidden shrink-0 whitespace-nowrap hover:text-ink ${backTo !== null ? "@[580px]:block" : "@[440px]:block"}`}
+            className={`hidden shrink-0 whitespace-nowrap hover:text-ink ${backTo !== null ? "@[656px]:block" : "@[516px]:block"}`}
             onClick={savePdf}
             data-testid="save-pdf"
             title="Save this PDF as it stands, without rebuilding it"
