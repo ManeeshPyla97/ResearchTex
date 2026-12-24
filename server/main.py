@@ -60,7 +60,7 @@ from server.collab import peers as collab_peers
 from server.collab.peers import PeerNetwork, WELL_FORMED_SHARE_ID
 from server.collab.store import CollabStore
 from nexttex.history import REPLACE as history_replace
-from nexttex import audit, changes, diag
+from nexttex import audit, changes, diag, figure_studio
 from server import comeback
 from server.transcript import TranscriptError
 from nexttex.atomic import (
@@ -4359,6 +4359,50 @@ async def script_figure(project_id: str, path: str, name: str):
     return FileResponse(
         figure, media_type="image/png", headers={"Cache-Control": "no-store"},
     )
+
+
+# ---------------------------------------------------------------------------
+# The Figure studio
+#
+# Two routes and no drawing: one lists a data file's columns for the form's
+# menus, the other turns the form into the text of a script. The browser saves
+# that text through the ordinary file route, so the script has a version and a
+# place in History, and runs it through the ordinary Run route above. Every
+# choice is checked in `figure_studio` before it reaches the script.
+
+
+@app.get("/api/projects/{project_id}/figures/studio/columns")
+async def studio_columns(project_id: str, path: str):
+    """The header and first rows of a data file in the project."""
+    session = await session_ready(project_id)
+    target, _name = _safe_rel(session, path)
+    try:
+        return figure_studio.columns(target)
+    except figure_studio.StudioError as problem:
+        raise HTTPException(400, str(problem))
+
+
+@app.post("/api/projects/{project_id}/figures/studio/script")
+async def studio_script(
+    project_id: str,
+    data: str = Body(...),
+    choices: dict = Body(...),
+):
+    """The script for the form's choices, and where it should be saved."""
+    session = await session_ready(project_id)
+    target, name = _safe_rel(session, data)
+    try:
+        available = figure_studio.columns(target)["columns"]
+        choice = figure_studio.check(choices, available)
+    except figure_studio.StudioError as problem:
+        raise HTTPException(400, str(problem))
+    plots.ensure_baseline(session.project.root)
+    return {
+        "path": figure_studio.script_name(choice["name"]),
+        "text": figure_studio.render(name, choice),
+        "formats": choice["formats"],
+        "figure": choice["name"],
+    }
 
 
 @app.get("/api/projects/{project_id}/tex/package")
