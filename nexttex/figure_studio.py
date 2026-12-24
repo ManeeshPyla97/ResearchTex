@@ -21,7 +21,7 @@ from pathlib import Path
 #: than imported, because that file imports matplotlib and this one runs in
 #: the server, which need not have it.
 PRESET_NAMES = ("article", "acs", "rsc", "nature", "elsevier", "aps", "ieee")
-PALETTE_NAMES = ("okabe_ito", "vivid", "olive", "ocean", "sunset")
+PALETTE_NAMES = ("okabe_ito", "vivid", "olive", "gold", "rose", "ocean", "sunset")
 KINDS = ("line", "scatter", "bar")
 WIDTHS = ("column", "page")
 FORMATS = ("pdf", "png", "svg", "tiff")

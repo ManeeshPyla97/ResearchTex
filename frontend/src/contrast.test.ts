@@ -54,6 +54,12 @@ const VIVID_DARK = { ...DARK, ...palette(':root[data-accent="vivid"] .nx-theme-d
 const VIVID_LIGHT = { ...LIGHT, ...palette(':root[data-accent="vivid"] .nx-theme-light:not(.nx-theme-white) {') };
 const OLIVE_DARK = { ...DARK, ...palette(':root[data-accent="olive"] .nx-theme-dark {') };
 const OLIVE_LIGHT = { ...LIGHT, ...palette(':root[data-accent="olive"] .nx-theme-light:not(.nx-theme-white) {') };
+const GOLD_DARK = { ...DARK, ...palette(':root[data-accent="gold"] .nx-theme-dark {') };
+const GOLD_LIGHT = { ...LIGHT, ...palette(':root[data-accent="gold"] .nx-theme-light:not(.nx-theme-white) {') };
+const OCEAN_DARK = { ...DARK, ...palette(':root[data-accent="ocean"] .nx-theme-dark {') };
+const OCEAN_LIGHT = { ...LIGHT, ...palette(':root[data-accent="ocean"] .nx-theme-light:not(.nx-theme-white) {') };
+const ROSE_DARK = { ...DARK, ...palette(':root[data-accent="rose"] .nx-theme-dark {') };
+const ROSE_LIGHT = { ...LIGHT, ...palette(':root[data-accent="rose"] .nx-theme-light:not(.nx-theme-white) {') };
 
 function channel(hex: string, index: number): number {
   const value = parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
@@ -195,6 +201,18 @@ const MEASURED = [
   ':root[data-accent="olive"] .nx-theme-dark',
   ':root[data-accent="olive"][data-theme="light"]',
   ':root[data-accent="olive"] .nx-theme-light:not(.nx-theme-white)',
+  ':root[data-accent="gold"][data-theme="dark"]',
+  ':root[data-accent="gold"] .nx-theme-dark',
+  ':root[data-accent="gold"][data-theme="light"]',
+  ':root[data-accent="gold"] .nx-theme-light:not(.nx-theme-white)',
+  ':root[data-accent="ocean"][data-theme="dark"]',
+  ':root[data-accent="ocean"] .nx-theme-dark',
+  ':root[data-accent="ocean"][data-theme="light"]',
+  ':root[data-accent="ocean"] .nx-theme-light:not(.nx-theme-white)',
+  ':root[data-accent="rose"][data-theme="dark"]',
+  ':root[data-accent="rose"] .nx-theme-dark',
+  ':root[data-accent="rose"][data-theme="light"]',
+  ':root[data-accent="rose"] .nx-theme-light:not(.nx-theme-white)',
 ];
 
 /** The stylesheet with its comments taken out.
@@ -287,6 +305,12 @@ const PALETTES = [
   ["vivid light", VIVID_LIGHT],
   ["olive dark", OLIVE_DARK],
   ["olive light", OLIVE_LIGHT],
+  ["gold dark", GOLD_DARK],
+  ["gold light", GOLD_LIGHT],
+  ["ocean dark", OCEAN_DARK],
+  ["ocean light", OCEAN_LIGHT],
+  ["rose dark", ROSE_DARK],
+  ["rose light", ROSE_LIGHT],
 ] as const;
 
 describe.each(PALETTES)("%s theme", (_name, tokens) => {

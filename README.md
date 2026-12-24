@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/brand/banner.svg" width="880" alt="ResearchTex: write the paper, watch the page, make figures that print">
+
 <img src="docs/logo.svg" width="72" alt="">
 
 # ResearchTex
@@ -324,8 +326,8 @@ the look of its first page.
   ones the text never mentions marked.
 - **Limits in view.** A word limit on the abstract or a section, counted beside
   it in the outline, and the pages against the page limit under the source.
-- **A vivid colour setting.** Settings, How it looks, Colour: Vivid (indigo)
-  or Olive (green) tinted surfaces in both themes, with the same contrast
+- **A vivid colour setting.** Settings, How it looks, Colour: Vivid, Olive,
+  Gold, Ocean or Rose tinted surfaces in both themes, with the same contrast
   floor.
 - **Figures sized for a journal.** A figure script can draw at ACS, RSC,
   Nature, Elsevier, APS or IEEE widths, save PDF, PNG and SVG at 600 dpi from

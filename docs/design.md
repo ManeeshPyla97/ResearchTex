@@ -13150,9 +13150,10 @@ brightest thing on screen, which is the reason the classic palette is
 restrained and the reason vivid is a setting rather than the new default.
 The syntax families are not changed: `contrast.test.ts` holds them to
 lightness and hue rules that a tinted ground would have to be re-tuned
-against, and they read well on both. Olive does the same toward green, with the classic accents kept, because a
+against, and they read well on both. Olive, Gold, Ocean and Rose do the same toward green, amber, blue and pink,
+with the classic accents kept, because a
 lime hint sits within the 35 degrees of the green ok that the contrast test
-forbids. The eight new palette blocks are listed
+forbids. The twenty new palette blocks are listed
 in the contrast test's measured set, composed over the classic palette the way
 the browser composes them, so every ink and accent is held to 4.5:1 on all
 four surfaces. A block that moves an ink also redeclares `--line` and the
@@ -13164,7 +13165,7 @@ column and page widths of ACS, RSC, Nature, Elsevier, APS and IEEE, so that
 `save` takes `formats` and `dpi`, writing a vector and a raster copy from one
 drawing, 600 dpi by default; a name with an extension still means that one
 format, and a bare name is still a PDF. `palette`, `use_palette` and
-`panel_labels` give five named colour cycles, olive among them,, one of them the colour-blind
+`panel_labels` give seven named colour cycles, gold, rose and olive among them,, one of them the colour-blind
 safe default, and bold panel letters. The widths are what each publisher
 states and a publisher can change them, which the comment says. A project's
 existing `figure.py` is never overwritten, so the agent's tool text tells it
@@ -13178,3 +13179,8 @@ preview's foot now has Recompile, first in the row, always shown. It runs the
 same build as Rebuild in the drawer: it saves first, then builds the whole
 document in front. `onRecompile` is passed to the pane from `buildNow`, and a
 browser spec in `pdf-view.spec.ts` clicks it and waits for the compile request.
+
+The repository's picture is `docs/brand/banner.svg`, shown at the top of the
+README, and `docs/brand/social-preview.png`, the 1280 by 640 image GitHub
+shows when the repository is linked. GitHub has no call for setting the
+preview, so it is uploaded by hand under Settings, General, Social preview.
