@@ -5,7 +5,9 @@ import { EditorView } from "@codemirror/view";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { describe, expect, test, vi } from "vitest";
 
-import { freshState, languageFor } from "./editor-setup";
+import { tags } from "@lezer/highlight";
+
+import { freshState, languageFor, latexHighlight } from "./editor-setup";
 
 /** The names of the syntax nodes a buffer parses into, which for a stream
  *  language are its token types. */
@@ -77,5 +79,26 @@ describe("what a script's tokens are styled with", () => {
     // the console said "Unknown highlighting tag self" once per page.
     ruleFor("self", "class A:\n    def f(self):\n        return self\n");
     expect(warned).not.toHaveBeenCalledWith(expect.stringContaining("Unknown highlighting tag"));
+  });
+});
+
+describe("what a LaTeX command is styled with", () => {
+  test("a command reads the colour mode's command variable first, then the ink", () => {
+    // `\\textbf` is a tagName to the stex mode and `\\section` a keyword.
+    const css = latexHighlight.module?.getRules() ?? "";
+    for (const tag of [tags.tagName, tags.keyword]) {
+      const name = latexHighlight.style([tag]) ?? "";
+      const rule = css.split("}").find((one) => one.includes(`.${name}`)) ?? "";
+      expect(rule).toContain("var(--nx-syn-command, var(--nx-syn-keyword, var(--ink)))");
+    }
+  });
+
+  test("only the colour mode sets the command variable", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8");
+    const blocks = css.split("}").filter((block) => block.includes("--nx-syn-command:"));
+    expect(blocks.length).toBe(1);
+    expect(blocks[0]).toContain(".nx-syntax-colour .cm-editor");
   });
 });
