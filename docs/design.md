@@ -13244,6 +13244,15 @@ Berry, Nordic and a greyscale for a journal printed in black and white, and
 an `aip` preset at 3.37 and 6.69 inches, AIP Publishing's stated column and
 page widths, which is what J. Chem. Phys. prints at.
 
+The studio took at most six columns up, a limit carried over from the
+server side, and a stabilization scan has a column per state, often ten
+or twenty. It takes every column the writer ticks now, bounded only by
+the file's own `MAX_COLUMNS`. Past the palette's colours a line plot's
+cycle is `cycler(linestyle) * cycler(color)`, so the seventh state of a
+six-colour palette is the first colour dashed rather than the first colour
+again, and the sketch draws the same dashes (`sketchDash`). Points and bars
+keep the colour cycle alone.
+
 ## 137. Every command coloured in the colour mode
 
 In the colour mode the five families took their hues and every other
