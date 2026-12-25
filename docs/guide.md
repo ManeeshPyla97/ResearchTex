@@ -406,9 +406,12 @@ thinner than light type on a dark one, so a light page sets the text a step
 heavier on its own; the weight is a control of its own if that lands wrong.
 
 Colouring the commands is off by default, because the typeset page two panes
-away has to stay the loudest thing on screen. Turned on, it gives sectioning,
-environments, mathematics, citations and the preamble a hue each, which is
-what makes a long chapter skimmable for its shape rather than its words.
+away has to stay the loudest thing on screen. Turn it on in Settings, How it
+looks, Highlighting: Colour. It gives sectioning, environments, mathematics,
+citations and the preamble a hue each, which is what makes a long chapter
+skimmable for its shape rather than its words, and every other command,
+`\textbf`, `\emph` or a macro of your own, takes a quiet slate of its own,
+so that no command reads as a word of the prose, as in Overleaf.
 Highlighting has a second half, Emphasis: commands are set a step heavier
 than the prose unless you choose Plain, and a plain command takes a quiet
 slate instead so that `\textbf` never looks like the word after it. The

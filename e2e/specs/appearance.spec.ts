@@ -450,6 +450,12 @@ test("colour tells the families apart, and each one differs from the text", asyn
   // Three families, three colours: two that resolved to the same value
   // would make the setting decorative rather than useful.
   expect(seen.size).toBe(3);
+  // And a command in none of the families still stands out from the prose,
+  // as every command does in Overleaf, in a colour of its own.
+  const plain = tab.locator(".cm-line span", { hasText: /^\\textbf$/ }).first();
+  const command = await plain.evaluate(colourOf);
+  expect(command, "\\textbf reads as body text").not.toBe(ink);
+  expect(seen.has(command)).toBe(false);
 });
 
 test("the colours follow the page, not the frame", async ({ tab }) => {

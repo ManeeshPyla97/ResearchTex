@@ -111,11 +111,14 @@ const MARKDOWN = StreamLanguage.define(markdownMode);
  *
  *  The keyword colour is a variable with the ink as its fallback, so that
  *  the pane can hand a command a colour when the writer has turned the
- *  weight off: see `.nx-syntax-plain` in styles.css. */
-const latexHighlight = HighlightStyle.define([
+ *  weight off: see `.nx-syntax-plain` in styles.css.  `--nx-syn-command`
+ *  comes first and is set only in the colour mode, so there every command,
+ *  `\textbf` and a preamble's own macros too, is in a colour of its own as
+ *  in Overleaf, while the five families keep theirs over it. */
+export const latexHighlight = HighlightStyle.define([
   { tag: tags.comment, color: "var(--ink-3)", fontStyle: "italic" },
-  { tag: tags.keyword, color: "var(--nx-syn-keyword, var(--ink))", fontWeight: "var(--nx-weight-strong, 600)" },
-  { tag: tags.tagName, color: "var(--nx-syn-keyword, var(--ink))", fontWeight: "var(--nx-weight-strong, 600)" },
+  { tag: tags.keyword, color: "var(--nx-syn-command, var(--nx-syn-keyword, var(--ink)))", fontWeight: "var(--nx-weight-strong, 600)" },
+  { tag: tags.tagName, color: "var(--nx-syn-command, var(--nx-syn-keyword, var(--ink)))", fontWeight: "var(--nx-weight-strong, 600)" },
   { tag: tags.atom, color: "var(--ink-2)" },
   { tag: tags.string, color: "var(--ink-2)" },
   { tag: tags.bracket, color: "var(--ink-3)" },

@@ -13244,3 +13244,19 @@ Berry, Nordic and a greyscale for a journal printed in black and white, and
 an `aip` preset at 3.37 and 6.69 inches, AIP Publishing's stated column and
 page widths, which is what J. Chem. Phys. prints at.
 
+## 137. Every command coloured in the colour mode
+
+In the colour mode the five families took their hues and every other
+command, `\textbf`, `\emph`, a preamble's own macros, stayed in the ink
+and bold, so in a dark editor it read as a bold word of the prose. Asked
+for as Overleaf has it, the whole command in a colour of its own. The
+LaTeX HighlightStyle in `editor-setup.ts` now reads `--nx-syn-command`
+before the keyword variable and the ink, and `.nx-syntax-colour .cm-editor`
+alone sets it to `--syn-command`, the quiet slate the plain emphasis
+already gives a command, which `contrast.test.ts` holds apart from the ink
+and from the pen in every palette. The families colour the inner span
+through `*`, so they keep theirs over it; the subtle mode sets nothing and
+is unchanged. `editor-language.test.ts` pins both halves, and the colour
+spec in `appearance.spec.ts` reads `\textbf` against the prose and the
+three families.
+

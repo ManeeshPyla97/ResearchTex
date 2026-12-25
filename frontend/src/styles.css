@@ -1233,6 +1233,10 @@ input, textarea { font: inherit; color: inherit; background: transparent; }
    are undefined and every token falls back to its subtle colour.  The
    mapping is in the style's own comment. */
 .nx-syntax-colour .cm-editor {
+  /* Every LaTeX command outside the five families, \textbf, \emph and a
+     preamble's own macros, in the quiet command colour rather than the
+     ink, so in this mode no command reads as a word of the prose. */
+  --nx-syn-command: var(--syn-command);
   --nx-py-keyword: var(--syn-structure);
   --nx-py-name: var(--syn-env);
   --nx-py-string: var(--syn-cite);
