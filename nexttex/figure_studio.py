@@ -122,7 +122,6 @@ HEAD_ROWS = 5
 #: How many rows the studio's sketch is drawn from, beside the menus.
 SAMPLE_ROWS = 200
 MAX_COLUMNS = 200
-MAX_Y = 6
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
 LABEL_LIMIT = 80
 
@@ -141,7 +140,6 @@ def options() -> dict:
         "widths": list(WIDTHS),
         "formats": list(FORMATS),
         "dpis": list(DPIS),
-        "max_y": MAX_Y,
     }
 
 
@@ -185,8 +183,11 @@ def check(spec: dict, available: list[str]) -> dict:
     y = spec.get("y")
     if not isinstance(x, str) or x not in available:
         raise StudioError("choose a column for the horizontal axis")
-    if not isinstance(y, list) or not 1 <= len(y) <= MAX_Y:
-        raise StudioError(f"choose between 1 and {MAX_Y} columns to plot")
+    # As many as the writer picks: a stabilization scan has a column per
+    # state, and ten or twenty of them is ordinary. The file's own width,
+    # MAX_COLUMNS, is the only bound.
+    if not isinstance(y, list) or not y:
+        raise StudioError("choose at least one column to plot")
     if not all(isinstance(item, str) and item in available for item in y):
         raise StudioError("a column to plot is not in the file")
     y = list(dict.fromkeys(y))
@@ -229,6 +230,20 @@ def check(spec: dict, available: list[str]) -> dict:
     }
 
 
+#: The dashes a line takes once the palette's colours have each been used,
+#: so the seventh of twenty states in a six-colour palette is the first
+#: colour dashed rather than the first colour again.
+DASHES = ["-", "--", ":", "-."]
+
+
+def _cycle(colours: list[str], count: int, kind: str) -> list[str]:
+    """The line that sets the colour cycle, with dashes past the colours."""
+    cycle = f"plt.cycler(color={colours!r})"
+    if count > len(colours) and kind == "line":
+        cycle = f"plt.cycler(linestyle={DASHES!r}) * {cycle}"
+    return [f"plt.rcParams['axes.prop_cycle'] = {cycle}"]
+
+
 def script_name(name: str) -> str:
     """Where the script for a figure of this name lives, project-relative."""
     return f"scripts/studio_{name}.py"
@@ -266,7 +281,7 @@ def render(data: str, choice: dict) -> str:
         "    rows = list(csv.DictReader(handle, delimiter=DELIMITER))",
         "",
         f"# The {c['palette']} colours and the {c['font']} lettering.",
-        f"plt.rcParams['axes.prop_cycle'] = plt.cycler(color={PALETTES[c['palette']]!r})",
+        *_cycle(PALETTES[c["palette"]], len(c["y"]), c["kind"]),
         *([f"plt.rcParams.update({FONTS[c['font']]!r})"] if FONTS[c["font"]] else []),
         # The width is written out too, for the same reason as the colours:
         # a figure.py copied before a journal was added does not know it.

@@ -706,8 +706,10 @@ delete the file and the next plot writes the new one.
 **Or let the Figure studio write the script.** Open a `.csv`, `.tsv` or
 `.txt` file's menu in the Files drawer and choose *Make a figure…*, or press
 *Make a figure* under the Figures list in the Sections drawer. Choose the
-column across and up to six up, the journal and whether it spans a column or
-the page, the palette, the lettering, the formats and the resolution; the
+column across and as many up as you like, every state of a stabilization
+scan if you want them; once the palette's colours are used, the next lines
+are dashed, then dotted, so each stays its own. Then the journal and whether
+it spans a column or the page, the palette, the lettering, the formats and the resolution; the
 sketch beside the form redraws from the file's first rows at the size the
 figure prints at. *Make figure* saves `scripts/studio_<name>.py` and runs it,
 and the script's pane shows the real figure and the files it wrote into

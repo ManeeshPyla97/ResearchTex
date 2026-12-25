@@ -14,6 +14,7 @@ import {
   printedSize,
   SKETCH_FACE,
   SKETCH_INK,
+  sketchDash,
   sketchSeries,
   startingChoices,
   tickLabel,
@@ -244,9 +245,7 @@ export default function FigureStudio({ onMade }: { onMade: (path: string) => voi
                         />
                       </div>
                     </div>
-                    <p className="nx-sheet-label">
-                      Up, as many as {options.max_y}
-                    </p>
+                    <p className="nx-sheet-label">Up, as many as you like</p>
                     <div className="nx-studio-chips" data-testid="studio-y">
                       {columns.columns.filter((name) => name !== choice.x).map((name) => {
                         const on = choice.y.includes(name);
@@ -256,7 +255,6 @@ export default function FigureStudio({ onMade }: { onMade: (path: string) => voi
                           <ChipToggle
                             key={name}
                             pressed={on}
-                            disabled={!on && choice.y.length >= options.max_y}
                             data-testid="studio-y-column"
                             onChange={(pressed) =>
                               change({ y: pressed ? [...choice.y, name] : choice.y.filter((one) => one !== name) })
@@ -591,6 +589,7 @@ function Sketch({
                         fill="none"
                         stroke={colour(k)}
                         strokeWidth={1.2}
+                        strokeDasharray={sketchDash(k, palette.colours.length)}
                         strokeLinejoin="round"
                         points={one.points.map(([x, y]) => `${sx(x).toFixed(2)},${sy(y).toFixed(2)}`).join(" ")}
                       />
@@ -656,7 +655,7 @@ function Sketch({
                       ) : bar ? (
                         <rect x={-13} y={-3} width={8} height={6} fill={colour(k)} />
                       ) : (
-                        <path d="M-14 0 h10" stroke={colour(k)} strokeWidth={1.2} />
+                        <path d="M-14 0 h10" stroke={colour(k)} strokeWidth={1.2} strokeDasharray={sketchDash(k, palette.colours.length)} />
                       )}
                       <text x={-18} y={0} textAnchor="end" dominantBaseline="middle">{one.name}</text>
                     </g>

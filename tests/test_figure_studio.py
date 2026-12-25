@@ -55,7 +55,7 @@ def test_the_options_carry_every_choice_for_the_screen():
     assert options["fonts"] == list(studio.FONT_NAMES)
     assert options["dpis"] == list(studio.DPIS) and options["formats"] == list(studio.FORMATS)
     assert options["aspect"] == {"page": 0.45, "column": 0.62}
-    assert options["max_y"] == studio.MAX_Y
+    assert "max_y" not in options
 
 
 def test_the_studio_colours_and_fonts_are_the_helpers_own():
@@ -141,7 +141,7 @@ def test_every_bad_choice_is_named():
     assert studio.check(good, cols)["preset"] == "article"
     for bad, word in [
         ({**good, "x": "nope"}, "horizontal"),
-        ({**good, "y": []}, "between 1 and"),
+        ({**good, "y": []}, "at least one column"),
         ({**good, "y": ["nope"]}, "not in the file"),
         ({**good, "kind": "pie"}, "kind of plot"),
         ({**good, "preset": "bad"}, "journal"),
@@ -227,3 +227,44 @@ def test_the_width_is_written_out_so_an_older_helper_draws_a_new_journal():
     source = studio.render("data.csv", choice)
     assert "figure(6.69, aspect=0.45)" in source
     assert "preset=" not in source
+
+
+def test_every_column_chosen_is_plotted_however_many():
+    # A stabilization scan has a column per state, and ten or twenty states
+    # is ordinary; the studio capped them at six.
+    states = [f"State{k}" for k in range(1, 21)]
+    choice = studio.check({"x": "Alpha", "y": states}, ["Alpha", *states])
+    assert choice["y"] == states
+    source = studio.render("ras.tsv", choice)
+    assert repr(states) in source
+
+
+def test_past_the_palettes_colours_the_lines_change_dash_rather_than_repeat():
+    few = studio.check({"x": "t", "y": ["a", "b"], "palette": "ocean"}, ["t", "a", "b"])
+    assert "linestyle=" not in studio.render("d.csv", few)
+    states = [f"S{k}" for k in range(8)]
+    many = studio.check({"x": "t", "y": states, "palette": "ocean"}, ["t", *states])
+    assert "plt.cycler(linestyle=" in studio.render("d.csv", many)
+
+
+@needs_matplotlib
+def test_twelve_states_in_six_colours_draw_twelve_distinct_lines(tmp_path):
+    root = tmp_path / "paper"
+    root.mkdir()
+    states = [f"State{k}" for k in range(1, 13)]
+    rows = "\n".join(",".join([str(a)] + [str(a * k) for k in range(1, 13)]) for a in range(5))
+    (root / "ras.csv").write_text("Alpha," + ",".join(states) + "\n" + rows + "\n", encoding="utf-8")
+    plots.ensure_baseline(root)
+    choice = studio.check(
+        {"x": "Alpha", "y": states, "palette": "ocean", "formats": ["png"], "dpi": 150, "name": "many"},
+        ["Alpha", *states],
+    )
+    path = root / studio.script_name("many")
+    text = studio.render("ras.csv", choice).replace(
+        "print('Saved'",
+        "print(len(ax.lines), len({(l.get_color(), l.get_linestyle()) for l in ax.lines}))\nprint('Saved'",
+    )
+    path.write_text(text, encoding="utf-8")
+    result = asyncio.run(plots.run(root, tmp_path / "state", path))
+    assert result["ok"], result
+    assert result["out"].splitlines()[0].split() == ["12", "12"]
