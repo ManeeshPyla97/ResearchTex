@@ -4364,11 +4364,19 @@ async def script_figure(project_id: str, path: str, name: str):
 # ---------------------------------------------------------------------------
 # The Figure studio
 #
-# Two routes and no drawing: one lists a data file's columns for the form's
-# menus, the other turns the form into the text of a script. The browser saves
+# Three routes and no drawing: one gives the form its choices, one lists a
+# data file's columns for its menus, the third turns the form into the text
+# of a script. The browser saves
 # that text through the ordinary file route, so the script has a version and a
 # place in History, and runs it through the ordinary Run route above. Every
 # choice is checked in `figure_studio` before it reaches the script.
+
+
+@app.get("/api/projects/{project_id}/figures/studio/options")
+async def studio_options(project_id: str):
+    """The journals, palettes, lettering and formats the form offers."""
+    await session_ready(project_id)
+    return figure_studio.options()
 
 
 @app.get("/api/projects/{project_id}/figures/studio/columns")

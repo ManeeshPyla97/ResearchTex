@@ -439,6 +439,8 @@ export default function FileTree({
         void download(api.historyExportUrl(projectId, node.path), `${name}-history.zip`, "the history");
       } else if (action === "run") {
         onRunScript?.(node.path);
+      } else if (action === "studio") {
+        set({ studio: { data: node.path } });
       } else if (action === "plot") {
         // Pointing at a dataset, which is the whole interaction: naming a
         // file in prose is unreliable, and this is the same gesture the
@@ -1032,6 +1034,9 @@ export default function FileTree({
               // somebody wants a figure out of it, so this sits up here
               // with the other contents-of-the-file items rather than down
               // with the file operations every row has.
+              ...(!isDirectory && isData(node.name) && /\.(csv|tsv|txt)$/i.test(node.name)
+                ? [["studio", "Make a figure…"]]
+                : []),
               ...(!isDirectory && isData(node.name) && onAskAbout
                 ? [["plot", "Plot this…"]]
                 : []),

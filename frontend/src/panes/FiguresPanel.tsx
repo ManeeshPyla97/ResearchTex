@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api, { type FigureEntry } from "../api";
-import { useStore } from "../store";
+import { set, useStore } from "../store";
+import { Button } from "../ui/Button";
 import { Empty, Pressable } from "../ui/controls";
 
 /** Under this a picture is drawn at screen resolution, as the submission
@@ -43,11 +44,26 @@ export default function FiguresPanel({ onOpen }: { onOpen: (file: string, line: 
     };
   }, [projectId, document, key, builtAt, tree]);
 
+  // The studio is how a figure is made without writing the script, so it
+  // is offered where the figures are listed, in the drawer's own foot.
+  const foot = (
+    <div className="nx-drawer-foot">
+      <Button variant="ghost" size="sm" data-testid="figures-studio" onClick={() => set({ studio: { data: "" } })}>
+        Make a figure
+      </Button>
+    </div>
+  );
   if (entries === null) return null;
   if (!entries.length) {
-    return <Empty>No figures or tables in this document yet.</Empty>;
+    return (
+      <>
+        <Empty>No figures or tables in this document yet.</Empty>
+        {foot}
+      </>
+    );
   }
   return (
+    <>
     <div className="flex min-h-0 flex-1 flex-col overflow-auto px-2 py-1" data-testid="figures-list">
       {entries.map((entry) => {
         const name = entry.kind === "table" ? "Table" : "Figure";
@@ -78,5 +94,7 @@ export default function FiguresPanel({ onOpen }: { onOpen: (file: string, line: 
         );
       })}
     </div>
+    {foot}
+    </>
   );
 }

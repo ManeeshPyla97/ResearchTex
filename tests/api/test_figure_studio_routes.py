@@ -54,7 +54,7 @@ def test_the_script_comes_back_with_where_to_save_it(client, opened, project_dir
     assert answer.status_code == 200, answer.text
     body = answer.json()
     assert body["path"] == "scripts/studio_demo.py"
-    assert "preset='acs'" in body["text"]
+    assert "figure(3.25, aspect=0.62)" in body["text"]
     assert (project_dir / "scripts" / "figure.py").is_file()
 
 
@@ -74,3 +74,30 @@ def test_a_notes_file_is_not_data(client, opened, project_dir):
         f"/api/projects/{opened['id']}/figures/studio/columns", params={"path": "notes.md"},
     )
     assert answer.status_code == 400
+
+
+def test_the_script_carries_the_font_and_the_colours(client, opened, project_dir):
+    put_data(project_dir)
+    answer = client.post(
+        f"/api/projects/{opened['id']}/figures/studio/script",
+        json={"data": "data.csv", "choices": {**CHOICES, "palette": "ocean", "font": "pyla"}},
+    )
+    assert answer.status_code == 200, answer.text
+    text = answer.json()["text"]
+    assert "'#03396C'" in text and "'Times New Roman'" in text
+
+
+def test_the_columns_come_with_a_sample_for_the_sketch(client, opened, project_dir):
+    put_data(project_dir)
+    answer = client.get(
+        f"/api/projects/{opened['id']}/figures/studio/columns", params={"path": "data.csv"},
+    )
+    assert answer.json()["sample"] == [["0", "1.0"], ["1", "2.0"], ["2", "3.0"]]
+
+
+def test_the_options_for_the_screen_come_back(client, opened):
+    answer = client.get(f"/api/projects/{opened['id']}/figures/studio/options")
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    assert body["palettes"][0]["name"] == "ocean"
+    assert "pyla" in body["fonts"]

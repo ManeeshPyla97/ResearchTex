@@ -1,6 +1,6 @@
 /** R-041: the code on disk and the code that is running. */
 import { describe, expect, test } from "vitest";
-import { standingOf } from "./update-standing";
+import { gitReason, standingOf } from "./update-standing";
 
 describe("whether this install has been updated and not restarted", () => {
   test("two different commits means the running one is stale", () => {
@@ -26,5 +26,17 @@ describe("whether this install has been updated and not restarted", () => {
 
   test("no answer at all says nothing", () => {
     expect(standingOf(null)).toBe("");
+  });
+});
+
+describe("git's reason for not reaching the repository", () => {
+  test("the address it was reaching is taken off the front", () => {
+    expect(gitReason("fatal: unable to access 'https://github.com/ManeeshPyla97/ResearchTex/': Could not resolve host: github.com"))
+      .toBe("Could not resolve host: github.com");
+  });
+
+  test("any other reason is left as git said it", () => {
+    expect(gitReason("fatal: repository not found")).toBe("fatal: repository not found");
+    expect(gitReason("fatal: unable to access 'https://x/': ")).toBe("fatal: unable to access 'https://x/': ");
   });
 });

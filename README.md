@@ -328,8 +328,14 @@ the look of its first page.
   Gold, Ocean or Rose tinted surfaces in both themes, with the same contrast
   floor.
 - **Figures sized for a journal.** A figure script can draw at ACS, RSC,
-  Nature, Elsevier, APS or IEEE widths, save PDF, PNG and SVG at 600 dpi from
-  one drawing, and use a colourful palette with bold panel letters.
+  Nature, Elsevier, APS, IEEE or AIP widths, save PDF, PNG and SVG at 600 dpi
+  from one drawing, and use a colourful palette with bold panel letters.
+- **A Figure studio.** Open a data file's menu in the Files drawer and choose
+  Make a figure, or press Make a figure under the Figures list. Pick the
+  columns, a journal, a palette and the lettering, watch the sketch redraw,
+  and Make figure writes and runs the script for you. Ocean and Gold come
+  first, then the colours and Times New Roman lettering of your own papers,
+  then ten more palettes.
 - **Spelling in five languages**, and grammar in English, all on your machine.
   English spelling knows the words of science papers too, so "enthalpy" and
   "eigenvector" go unmarked.

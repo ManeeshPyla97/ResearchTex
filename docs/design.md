@@ -13192,3 +13192,55 @@ slash in a box. `scripts/make-icons.py` holds the numbers and writes the
 tile, the desktop icon and `docs/logo.svg`; `frontend/src/Logo.tsx`, the tab
 icon in `frontend/index.html` and `docs/brand/banner.svg` carry the same
 paths.
+
+## 136. The Figure studio's screen
+
+The studio's server side, two routes and no drawing, had no screen. It has
+one now: `frontend/src/panes/FigureStudio.tsx`, a sheet opened from three
+places, a data file's menu in the Files drawer (*Make a figure…*, above
+*Plot this…*), the Figures list's foot in the Sections drawer, and the
+palette's *Make a figure from a data file*. The store's `studio` holds the
+data file it opened on, and a change of project closes it.
+
+The form is on the left and a sketch on the right that stays in view while
+the form scrolls. The sketch is an SVG whose viewBox is the figure's printed
+width and height in points, so the lettering is the size the script sets
+and the proportions are the journal's; it is drawn on the paper white with
+the style sheet's axis greys, in either theme, as the typeset page is, and
+from `sample`, the first 200 rows the columns route now returns beside the
+five for the menus. It is a sketch and says so; *Make figure* asks the
+script route for the text, saves it through the ordinary file route with
+`create`, so it has a version in History, and runs it, which brings the
+script's pane forward with the real figure.
+
+A third route, `GET .../figures/studio/options`, gives the screen every
+choice: the journals' widths, the aspect per width, the palettes with their
+colours in the order the menu shows them, the lettering, the formats and the
+resolutions. The colours are written in `nexttex/figure_studio.py` and in
+`figure_helper.py` only, held equal by `test_figure_studio.py`, so the
+swatches, the sketch and the script cannot disagree. The script no longer
+calls `use_palette(name)` or pass `preset=name`: it sets the colour cycle and
+the lettering from the values and gives `figure()` the width in inches and
+the aspect, because a project's `figure.py` is never overwritten and one
+copied before Gold, Ocean or the AIP width existed refused their names.
+`panel_labels` is imported only when the panel letter is asked for, since
+the oldest helpers do not have it.
+
+The palettes are fourteen, more than a segmented control holds, so they
+take the chooser the style guide gives a long choice: the chosen one as a
+block with its swatches and *Change*, and *Change* turning the sheet's body
+into a list in place under three headings, *Your colours* (Ocean, Gold),
+*From your papers* and *More palettes*, with a field that narrows by name
+and note; Escape empties the field, then goes back. The two from the
+writer's papers were read off the figures of "Exploring electronic
+resonances in pyridine" (J. Chem. Phys. 161, 154306, 2024): its
+stabilization curves are matplotlib's ten colours in matplotlib's order,
+`pyla`, and its points and avoided crossings the primary blue, red and
+green, `pyla_marks`. Its lettering is Times New Roman for the numbers, the
+axis labels in bold and a little larger, and DejaVu Sans for the maths, which
+is `FONTS["pyla"]`; `paper` is the style sheet as it is, and `sans` is
+Helvetica or Arial. Five palettes were added beside them, Lagoon, Forest,
+Berry, Nordic and a greyscale for a journal printed in black and white, and
+an `aip` preset at 3.37 and 6.69 inches, AIP Publishing's stated column and
+page widths, which is what J. Chem. Phys. prints at.
+
