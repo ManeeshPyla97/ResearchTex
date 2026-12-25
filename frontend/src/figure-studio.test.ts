@@ -9,6 +9,7 @@ import {
   paletteGroups,
   paletteLabel,
   printedSize,
+  sketchDash,
   sketchSeries,
   startingChoices,
   ticks,
@@ -32,7 +33,6 @@ const OPTIONS: StudioOptions = {
   widths: ["column", "page"],
   formats: ["pdf", "png", "svg", "tiff"],
   dpis: [150, 300, 600, 1200],
-  max_y: 6,
 };
 
 describe("the palettes", () => {
@@ -121,5 +121,15 @@ describe("the sizes and the ticks", () => {
     expect(ticks(3, 3).length).toBeGreaterThan(1);
     expect(tickLabel(0.30000000000000004)).toBe("0.3");
     expect(tickLabel(250000)).toBe("2.5e+5");
+  });
+});
+
+describe("many states", () => {
+  test("past the palette's colours the lines are dashed, as the script draws them", () => {
+    expect(sketchDash(0, 6)).toBeUndefined();
+    expect(sketchDash(5, 6)).toBeUndefined();
+    expect(sketchDash(6, 6)).toBe("3.7 1.6");
+    expect(sketchDash(12, 6)).toBe("1 1.65");
+    expect(sketchDash(24, 6)).toBeUndefined();
   });
 });

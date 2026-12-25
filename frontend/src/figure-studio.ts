@@ -22,7 +22,6 @@ export type StudioOptions = {
   widths: string[];
   formats: string[];
   dpis: number[];
-  max_y: number;
 };
 
 export type StudioColumns = { columns: string[]; rows: string[][]; sample: string[][] };
@@ -255,6 +254,14 @@ export function tickLabel(value: number): string {
   const abs = Math.abs(value);
   if (abs >= 1e5 || abs < 1e-3) return value.toExponential(1);
   return String(Number(value.toPrecision(6)));
+}
+
+/** The dash a sketch line takes, as the script's cycle draws it: solid
+ *  for the palette's first pass, then dashed, dotted and dash-dotted, so
+ *  every state of a long scan is a line of its own. In points. */
+export function sketchDash(index: number, colours: number): string | undefined {
+  const pass = Math.floor(index / Math.max(colours, 1)) % 4;
+  return [undefined, "3.7 1.6", "1 1.65", "6.4 1.6 1 1.6"][pass];
 }
 
 export type SketchSeries = { name: string; points: [number, number][] };
