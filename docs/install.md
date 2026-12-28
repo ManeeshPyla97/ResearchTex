@@ -175,8 +175,8 @@ tail -f ~/.local/share/nexttex/server.log
 **Windows**, in PowerShell:
 
 ```powershell
-Start-ScheduledTask -TaskName ResearchTex
-Stop-ScheduledTask  -TaskName ResearchTex
+Start-ScheduledTask -TaskName nexttex
+Stop-ScheduledTask  -TaskName nexttex
 ```
 
 Registering that task wants administrator, so on an ordinary account
@@ -201,7 +201,7 @@ installer does, to move it over.
 If ResearchTex stops on its own, the task starts it again within five minutes,
 as a Linux or Mac service does straight away. `Stop-ScheduledTask` stops it
 for good until the next sign-in or the next five minutes, so to keep it
-stopped, disable the task: `Disable-ScheduledTask -TaskName ResearchTex`. An
+stopped, disable the task: `Disable-ScheduledTask -TaskName nexttex`. An
 install set up before 3.18.7 has a task that only starts at sign-in; run
 `scripts\register-task.ps1` once more to give it the second trigger. If
 the task was first made from an administrator PowerShell, Windows lets
@@ -343,10 +343,10 @@ rm -rf ~/apps/ResearchTex ~/.local/share/nexttex
 **Windows**, in PowerShell:
 
 ```powershell
-Stop-ScheduledTask -TaskName ResearchTex -ErrorAction SilentlyContinue
-Unregister-ScheduledTask -TaskName ResearchTex -Confirm:$false -ErrorAction SilentlyContinue
+Stop-ScheduledTask -TaskName nexttex -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName nexttex -Confirm:$false -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\ResearchTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-Remove-Item "$([Environment]::GetFolderPath('Startup'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+Remove-Item "$([Environment]::GetFolderPath('Startup'))\nexttex.lnk" -ErrorAction SilentlyContinue
 Remove-Item "$([Environment]::GetFolderPath('Desktop'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force "$HOME\apps\ResearchTex", "$HOME\.local\share\nexttex"
 ```

@@ -212,10 +212,10 @@ jobs:
         # passing it with `-Command` is the case that breaks, and one did
         # on 23 September 2026.
         run: |
-          Stop-ScheduledTask -TaskName ResearchTex -ErrorAction SilentlyContinue
-          Unregister-ScheduledTask -TaskName ResearchTex -Confirm:$false -ErrorAction SilentlyContinue
+          Stop-ScheduledTask -TaskName nexttex -ErrorAction SilentlyContinue
+          Unregister-ScheduledTask -TaskName nexttex -Confirm:$false -ErrorAction SilentlyContinue
           Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*apps\ResearchTex\server\run.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-          Remove-Item "$([Environment]::GetFolderPath('Startup'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
+          Remove-Item "$([Environment]::GetFolderPath('Startup'))\nexttex.lnk" -ErrorAction SilentlyContinue
           Remove-Item "$([Environment]::GetFolderPath('Desktop'))\ResearchTex.lnk" -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "$HOME\apps\ResearchTex", "$HOME\.local\share\nexttex"
 
@@ -307,7 +307,12 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
-          fetch-depth: 3
+          # Whole history.  The remote below is cloned from this checkout,
+          # and with `fetch-depth: 3` it had shallow roots: once the last
+          # commits on master were merges, the installed copy's `git pull`
+          # was refused ("shallow roots are not allowed to be updated") on
+          # Windows, and the page's `git fetch` saw nothing new on Linux.
+          fetch-depth: 0
 
       - name: A remote two commits behind
         shell: bash
