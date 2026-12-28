@@ -437,6 +437,18 @@ def test_the_commit_names_every_guest_as_a_co_author():
     assert "Co-authored-by: Lee <guest@researchtex.invalid>" in message
 
 
+def _host_repository(root) -> None:
+    """The host's own clone, with the identity it commits as. Set in the
+    repository rather than taken from the environment, because ResearchTex
+    runs git with an environment of its own (`gitrepo._environment`), and
+    a CI runner has no global identity."""
+    _git(root, "init", "-q")
+    _git(root, "config", "user.name", "Host")
+    _git(root, "config", "user.email", "host@example.invalid")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "start")
+
+
 def _git(root, *arguments):
     import subprocess
 
@@ -458,17 +470,11 @@ def _guest_types(guest, project_id, text):
 def test_the_host_commits_a_guest_s_work_once_they_pause(
     guest, opened, project_dir, monkeypatch,
 ):
-    _git(project_dir, "init", "-q")
-    _git(project_dir, "add", "-A")
-    _git(project_dir, "commit", "-q", "-m", "start")
+    _host_repository(project_dir)
     # The owner's own unfinished work in the host's copy, which is not the
     # guest's to commit.
     (project_dir / "owner-notes.tex").write_text("not Dana's")
     monkeypatch.setattr(server_main, "GUEST_COMMIT_QUIET", 0.1)
-    monkeypatch.setenv("GIT_AUTHOR_NAME", "Host")
-    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "host@example.invalid")
-    monkeypatch.setenv("GIT_COMMITTER_NAME", "Host")
-    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "host@example.invalid")
     server_main.SETTINGS.guest_commits = "commit"
 
     _guest_types(guest, opened["id"], "% committed for Dana\n")
@@ -487,9 +493,7 @@ def test_the_host_commits_a_guest_s_work_once_they_pause(
 
 
 def test_with_guest_commits_off_git_is_left_alone(guest, opened, project_dir, monkeypatch):
-    _git(project_dir, "init", "-q")
-    _git(project_dir, "add", "-A")
-    _git(project_dir, "commit", "-q", "-m", "start")
+    _host_repository(project_dir)
     monkeypatch.setattr(server_main, "GUEST_COMMIT_QUIET", 0.05)
     server_main.SETTINGS.guest_commits = "off"
 

@@ -1009,7 +1009,8 @@ The host can also record their work in git, under *Guest commits*: off,
 commit a minute after they stop typing with them as co-author, or commit and
 push.
 It commits in the host's own copy of the project, so give that copy its own
-clone and a deploy key for the one repository, and let only one machine push
+clone, a name and address for git to commit as, and a deploy key for the one
+repository, and let only one machine push
 to your main branch: if your laptop and the host both push to it, their
 histories split.
 
