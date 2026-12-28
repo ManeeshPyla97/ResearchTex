@@ -1080,7 +1080,15 @@ class PeerNetwork:
         self._loop = asyncio.get_running_loop()
         self._teach_history()
         self.transport = self._make_transport()
-        await self.transport.start(self._accept)
+        try:
+            await self.transport.start(self._accept)
+        except BaseException:
+            # Left in place, a transport that never started made every later
+            # `start` return at once and every invite answer "not
+            # reachable" until the server restarted. Taken back, the next
+            # try starts it again.
+            self.transport = None
+            raise
         self._begin_agreeing()
         self.expire_deleted()
         self.store.listeners.append(self._document_changed)

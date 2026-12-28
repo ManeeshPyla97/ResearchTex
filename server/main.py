@@ -2223,7 +2223,18 @@ async def make_invite(project_id: str):
     # invite carried nothing to dial.
     name = SETTINGS.display_name or "Unnamed"
     session.peers.begin_sharing(name)
-    await session.peers.start()
+    try:
+        await session.peers.start()
+    except Exception as error:
+        # Said rather than a 500 with a reference: the writer can do
+        # something about a networking library that will not start, and
+        # the next press tries again (`PeerNetwork.start`).
+        from server.collab.iroh_transport import said
+
+        raise HTTPException(
+            503, f"Sharing could not start on this install: "
+                 f"{said(error) or type(error).__name__}",
+        ) from error
     invite = session.peers.invite(name)
     if not _unwrap_invite(invite).get("address"):
         raise HTTPException(

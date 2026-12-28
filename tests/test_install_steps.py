@@ -841,3 +841,17 @@ def test_a_headless_machine_is_not_promised_a_shortcut(sandbox):
     installer.show_plan(console, plan)
     printed = " ".join(console.stream.getvalue().split())
     assert "shortcut" not in printed, printed
+
+
+def test_every_installer_takes_the_same_iroh():
+    """The installer, update.sh and update.ps1 hold iroh to one range, so a
+    fresh install and an updated one cannot land on two majors that may not
+    talk to each other, and an install that took iroh 2.0 is brought back."""
+    from nexttex.install.steps import IROH
+
+    root = Path(__file__).resolve().parent.parent
+    assert IROH == "iroh>=1.2,<2"
+    assert f"iroh_spec='{IROH}'" in (root / "scripts" / "update.sh").read_text()
+    powershell = (root / "scripts" / "update.ps1").read_text()
+    assert powershell.count(f"'--upgrade', '{IROH}'") == 2
+    assert "'--upgrade', 'iroh')" not in powershell

@@ -415,3 +415,30 @@ def test_leaving_an_unshared_project_is_harmless(client, opened, project_dir):
     answer = client.post(f"/api/projects/{opened['id']}/collab/leave", json={}).json()
     assert answer["deleted"] is False and answer["shared"] is False
     assert project_dir.is_dir()
+
+
+def test_a_network_that_failed_to_start_is_tried_again(client, opened, monkeypatch):
+    """iroh 2.0 renamed the call that binds it to the loop, and the first
+    invite on such an install failed with a 500. Every invite after it then
+    said "not reachable" until a restart, because the transport that never
+    started stayed in place. Now the failure is said, and the next press
+    starts it again."""
+    from server.collab import endpoint
+
+    original = endpoint.Attached.start
+    calls = {"n": 0}
+
+    async def fails_once(self, on_stream):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise AttributeError("module 'iroh.iroh_ffi' has no attribute 'uniffi_set_event_loop'")
+        return await original(self, on_stream)
+
+    monkeypatch.setattr(endpoint.Attached, "start", fails_once)
+    project_id = opened["id"]
+    first = client.post(f"/api/projects/{project_id}/collab/invite")
+    assert first.status_code == 503
+    assert "Sharing could not start" in first.json()["detail"]
+    second = client.post(f"/api/projects/{project_id}/collab/invite")
+    assert second.status_code == 200, second.text
+    assert second.json()["invite"]

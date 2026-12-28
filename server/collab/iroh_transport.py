@@ -21,7 +21,9 @@ use, and the accepting side has to hold the connection open -- letting it
 fall out of scope resets the stream under a reader that is still going.
 
 `uniffi_set_event_loop` binds the bindings to one asyncio loop and must be
-called from inside that loop.  ResearchTex has exactly one: `server/run.py`
+called from inside that loop.  iroh 2.0 renamed it
+`uniffi_set_default_event_loop`; `bind_loop` calls whichever the installed
+bindings have, though the installer holds iroh below 2.  ResearchTex has exactly one: `server/run.py`
 awaits `server.serve()` inside `asyncio.run()`, so `uvicorn.Server.run()` --
 the only thing that would install uvloop -- never runs.  Calling it at import
 time would bind whichever loop happened to be current, which under
@@ -262,7 +264,7 @@ class IrohTransport:
         import iroh
 
         # Inside the running loop, never at import time. See the note above.
-        iroh.iroh_ffi.uniffi_set_event_loop(asyncio.get_running_loop())
+        bind_loop(iroh.iroh_ffi, asyncio.get_running_loop())
 
         self._endpoint = await iroh.Endpoint.bind(iroh.EndpointOptions(
             preset=iroh.preset_n0(),
@@ -328,6 +330,19 @@ def said(error: BaseException) -> str:
         except Exception:
             pass
     return ""
+
+
+def bind_loop(bindings, loop) -> None:
+    """Bind iroh's bindings to `loop`, under either name the call has had:
+    `uniffi_set_event_loop` before iroh 2.0, `uniffi_set_default_event_loop`
+    from it. An install that took 2.0 called the old name and failed every
+    share with an AttributeError, reported only as "not reachable"."""
+    for name in ("uniffi_set_event_loop", "uniffi_set_default_event_loop"):
+        call = getattr(bindings, name, None)
+        if callable(call):
+            call(loop)
+            return
+    raise RuntimeError("this iroh offers no way to bind it to the event loop")
 
 
 def iroh_ticket(endpoint):
