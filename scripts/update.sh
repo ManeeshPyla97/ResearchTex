@@ -197,13 +197,16 @@ main() {
   # iroh is not in requirements.txt -- it publishes no source distribution,
   # so naming it there would fail the whole update on a platform it has no
   # wheel for. Tried on its own, and allowed to fail: an install that cannot
-  # have it keeps everything except sharing a project.
+  # have it keeps everything except sharing a project. Held below 2, the
+  # version ResearchTex is written against, as IROH in
+  # nexttex/install/steps.py says; an install that took 2.0 is brought back.
+  iroh_spec='iroh>=1.2,<2'
   if [ -x .uv/uv ]; then
-    VIRTUAL_ENV="$PWD/.venv" .uv/uv pip install --quiet --upgrade iroh >/dev/null 2>&1 || true
+    VIRTUAL_ENV="$PWD/.venv" .uv/uv pip install --quiet --upgrade "$iroh_spec" >/dev/null 2>&1 || true
   elif command -v uv >/dev/null 2>&1; then
-    VIRTUAL_ENV="$PWD/.venv" uv pip install --quiet --upgrade iroh >/dev/null 2>&1 || true
+    VIRTUAL_ENV="$PWD/.venv" uv pip install --quiet --upgrade "$iroh_spec" >/dev/null 2>&1 || true
   else
-    .venv/bin/python -m pip install --quiet --upgrade iroh >/dev/null 2>&1 || true
+    .venv/bin/python -m pip install --quiet --upgrade "$iroh_spec" >/dev/null 2>&1 || true
   fi
   # resvg draws an SVG figure for a Word download. It has a source
   # distribution that needs Rust, so it is fetched as a wheel only, and a

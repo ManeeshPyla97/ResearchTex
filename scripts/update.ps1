@@ -342,14 +342,14 @@ try {
     # iroh publishes no source distribution, so a platform it has no wheel
     # for must not fail the whole update: an install that cannot have it
     # keeps everything except sharing a project.
-    Run uv @('pip', 'install', '--quiet', '--upgrade', 'iroh') -Optional | Out-Null
+    Run uv @('pip', 'install', '--quiet', '--upgrade', 'iroh>=1.2,<2') -Optional | Out-Null
     # resvg draws an SVG figure for a Word download; a wheel only, since
     # its source distribution needs Rust.
     Run uv @('pip', 'install', '--quiet', '--upgrade', '--only-binary', ':all:', 'resvg-py') -Optional | Out-Null
   } else {
     $python = '.venv\Scripts\python.exe'
     Run $python @('-m', 'pip', 'install', '--quiet', '--upgrade', '-r', 'requirements.txt') | Out-Null
-    Run $python @('-m', 'pip', 'install', '--quiet', '--upgrade', 'iroh') -Optional | Out-Null
+    Run $python @('-m', 'pip', 'install', '--quiet', '--upgrade', 'iroh>=1.2,<2') -Optional | Out-Null
     Run $python @('-m', 'pip', 'install', '--quiet', '--upgrade', '--only-binary=:all:', 'resvg-py') -Optional | Out-Null
   }
   Note 'up to date'

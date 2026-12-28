@@ -237,6 +237,16 @@ def install_optional(console: Console, root: Path, platform: str, uv: str,
     return console.run(label, argv, cwd=root, env=env)
 
 
+#: The iroh ResearchTex is written against. Held below 2: iroh 2.0 (21
+#: December 2026) renamed the call that binds its bindings to a loop, and an
+#: install that took it unpinned could not share a project, every invite
+#: answering "not reachable". Two installs on two major versions may not
+#: speak to each other either, so every install takes the same one.
+#: `scripts/update.sh` and `scripts/update.ps1` name the same range, and
+#: tests/test_install_steps.py holds the three together.
+IROH = "iroh>=1.2,<2"
+
+
 def install_iroh(console: Console, root: Path, platform: str, uv: str) -> Result:
     """Sharing a project needs iroh, which publishes wheels for Linux, Windows
     and Apple-silicon Macs and no source distribution at all.
@@ -244,7 +254,7 @@ def install_iroh(console: Console, root: Path, platform: str, uv: str) -> Result
     Allowed to fail: everything else in ResearchTex works without it, and the
     share card says so rather than offering a button that cannot work.
     """
-    return install_optional(console, root, platform, uv, "iroh",
+    return install_optional(console, root, platform, uv, IROH,
                             "Installing iroh, for sharing a project")
 
 
