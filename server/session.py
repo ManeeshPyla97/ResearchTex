@@ -400,10 +400,10 @@ class ProjectSession:
         #: Told the name `nexttex.toml` now gives the project, each time the
         #: file is read again; `server/main.py` keeps the registry's copy.
         self.on_renamed: Callable[[str], object] | None = None
-        #: Told a browser guest's name whenever a version of theirs is
-        #: recorded, so the host can commit their work to git once they
+        #: Told a browser guest's name and the file whenever a version of
+        #: theirs is recorded, so the host can commit their work to git once they
         #: pause (`_guest_wrote` in server/main.py). None leaves git alone.
-        self.on_guest_version: Callable[[str], object] | None = None
+        self.on_guest_version: Callable[[str, str], object] | None = None
         self.context = ProjectContext(project.state_dir)
         self.transcript = Transcript(project.state_dir / "transcript.jsonl")
         self.history = History(project.state_dir / "history")
@@ -2235,7 +2235,7 @@ class ProjectSession:
                 peer=self._peer_id(), who=guest,
             )
             if self.on_guest_version is not None:
-                self.on_guest_version(guest)
+                self.on_guest_version(guest, relative)
             return
         self.history.record(
             relative, text, by=by, why=why, op=op, source=source,

@@ -1227,19 +1227,41 @@ def _guest_of(connection) -> dict | None:
     found, so a browser holding both is the owner. `last_seen` is written
     at the same coarse rate as a session's, for the same reason.
     """
-    if not SETTINGS.guest_links_enabled:
+    if not (SETTINGS.guest_links_enabled and SETTINGS.host):
         return None
     token = connection.cookies.get(guests.COOKIE, "")
     record = guests.find_guest(SETTINGS.guests, SETTINGS.guest_links, token)
-    if record is not None and auth.touch(record):
+    if record is None or not _guest_builds_safe(record["project"]):
+        return None
+    if auth.touch(record):
         _save_settings()
     return record
 
 
 def _guest_still_valid(guest: dict) -> bool:
-    return SETTINGS.guest_links_enabled and guests.still_valid(
-        SETTINGS.guests, SETTINGS.guest_links, guest,
+    return (
+        SETTINGS.guest_links_enabled and SETTINGS.host
+        and guests.still_valid(SETTINGS.guests, SETTINGS.guest_links, guest)
+        and _guest_builds_safe(guest["project"])
     )
+
+
+_UNSAFE_BUILDS = (
+    "Guest links are refused while this project builds with shell escape or "
+    "this install runs a project's latexmkrc: either lets what a guest types "
+    "run commands on the host."
+)
+
+
+def _guest_builds_safe(project_id: str) -> bool:
+    """Whether a build of this project runs nothing a guest could write.
+
+    Every guest keystroke can start a build. With `-shell-escape` allowed
+    for the project, `\\write18` in a guest's paragraph is a command on the
+    host, and with `latexmk_rc` on, a `latexmkrc` is Perl. So a project
+    built either way admits no guest, and a guest already in is put out at
+    their next request or keystroke."""
+    return not SETTINGS.latexmk_rc and project_id not in SETTINGS.shell_escape_allowed
 
 
 def _request_guest(request: Request) -> dict | None:
@@ -1251,6 +1273,32 @@ def _request_guest(request: Request) -> dict | None:
 #: Every live connection a guest holds, by guest id, so that revoking a
 #: link closes its sockets now rather than at their next reconnection.
 GUEST_SOCKETS: dict[str, set] = {}
+
+
+#: How often open guest sockets are checked against their link's expiry,
+#: so a guest reading quietly is put out too, not only one who types.
+GUEST_SWEEP_SECONDS = 30.0
+_GUEST_SWEEP: dict[str, asyncio.Task] = {}
+
+
+def _watch_guest_sockets() -> None:
+    """Start the sweep, once, while any guest socket is open."""
+    running = _GUEST_SWEEP.get("task")
+    if running is not None and not running.done():
+        return
+    _GUEST_SWEEP["task"] = spawn(_sweep_guest_sockets(), "closing ended guests' sockets")
+
+
+async def _sweep_guest_sockets() -> None:
+    while GUEST_SOCKETS:
+        await asyncio.sleep(GUEST_SWEEP_SECONDS)
+        live = {g.get("id"): g for g in SETTINGS.guests}
+        ended = {
+            guest_id for guest_id in list(GUEST_SOCKETS)
+            if guest_id not in live or not _guest_still_valid(live[guest_id])
+        }
+        if ended:
+            await _close_guest_sockets(ended)
 
 
 async def _close_guest_sockets(guest_ids: set[str]) -> None:
@@ -1539,7 +1587,11 @@ async def authenticate(request: Request, call_next):
         # only shape that stays true as routes are added; see guests.py.
         guest = _guest_of(request)
         if guest is not None:
-            if not guests.allowed(request.method, request.url.path, guest["project"]):
+            if not guests.allowed(request.method, request.url.path, guest["project"]) or not all(
+                guests.path_allowed(value)
+                for name, value in request.query_params.multi_items()
+                if name in guests.PATH_PARAMS
+            ):
                 return JSONResponse(
                     {"error": "A guest cannot do that here."}, status_code=403,
                 )
@@ -1978,9 +2030,22 @@ async def set_host(on: bool = Body(..., embed=True)):
     if on and not collab_transport.available():
         raise HTTPException(501, "Not available on this platform.")
     SETTINGS.host = on
+    if not on and (SETTINGS.guest_links_enabled or SETTINGS.guests):
+        # A guest link belongs on a host only; an install that stops being
+        # one ends every link and guest, as turning links off does.
+        await _end_guest_links()
     _save_settings()
     await _serve_host(on)
     return await _host_state()
+
+
+async def _end_guest_links() -> None:
+    """Turn guest links off: every link and guest goes, sockets closed."""
+    gone = {g.get("id") for g in SETTINGS.guests}
+    SETTINGS.guest_links_enabled = False
+    SETTINGS.guest_links = []
+    SETTINGS.guests = []
+    await _close_guest_sockets({g for g in gone if g})
 
 
 #: What the host may do with a guest's work in git; see `_guest_commit`.
@@ -2006,10 +2071,7 @@ async def set_host_guests(
             )
         SETTINGS.guest_links_enabled = enabled
         if not enabled:
-            gone = {g.get("id") for g in SETTINGS.guests}
-            SETTINGS.guest_links = []
-            SETTINGS.guests = []
-            await _close_guest_sockets({g for g in gone if g})
+            await _end_guest_links()
     if commits is not None:
         if commits not in GUEST_COMMITS:
             raise HTTPException(400, "That is not one of off, commit or push.")
@@ -2017,7 +2079,7 @@ async def set_host_guests(
     if address is not None:
         clean = address.strip().rstrip("/")
         if clean and not re.fullmatch(r"https?://[^\s/?#]+(?:/[^\s?#]*)?", clean):
-            raise HTTPException(400, "Give the address as https://name.example.")
+            raise HTTPException(400, "Give the whole address, starting with https://.")
         SETTINGS.guest_base_url = clean
     _save_settings()
     return await _host_state()
@@ -2887,12 +2949,28 @@ async def sync_socket(websocket: WebSocket, project_id: str, doc_id: str):
     if guest is None:
         await session.sync.serve(websocket, doc_id)
         return
+    # A guest writes into files' text and nothing else. The manifest names,
+    # adds, renames and removes files, so a guest reads it and cannot
+    # change it; a text document is theirs to edit only for a file whose
+    # path a guest may reach at all.
+    writable = doc_id.startswith("text/")
+    if writable:
+        record = session.collab.files.get(doc_id[len("text/"):]) or {}
+        if not guests.path_allowed(str(record.get("path") or "")):
+            await websocket.close(code=1008)
+            return
     held = GUEST_SOCKETS.setdefault(guest["id"], set())
     held.add(websocket)
+    _watch_guest_sockets()
     try:
-        await session.sync.serve(websocket, doc_id, author=guest["name"])
+        await session.sync.serve(
+            websocket, doc_id, author=guest["name"], read_only=not writable,
+            still_allowed=lambda: _guest_still_valid(guest),
+        )
     finally:
         held.discard(websocket)
+        if not held and GUEST_SOCKETS.get(guest["id"]) is held:
+            GUEST_SOCKETS.pop(guest["id"], None)
 
 
 # ---------------------------------------------------------------------------
@@ -3114,7 +3192,10 @@ async def guest_join(
     clean = guests.clean_name(name)
     if not clean:
         raise HTTPException(400, "Type the name you would like others to see.")
-    auth.note_success(_client_address(request))
+    if not _guest_builds_safe(link["project"]):
+        raise HTTPException(409, _UNSAFE_BUILDS)
+    # No `note_success` here: that clears the password route's limiter
+    # for the address, and a link is not the password.
     secret, record = guests.new_guest(
         link, clean, auth.label_for(request.headers.get("user-agent", "")),
     )
@@ -3192,6 +3273,8 @@ async def guest_link_create(
         )
     if REGISTRY.path_for(project_id) is None:
         raise HTTPException(404, "No such project.")
+    if not _guest_builds_safe(project_id):
+        raise HTTPException(409, _UNSAFE_BUILDS)
     secret, record = guests.new_link(project_id, days, label)
     SETTINGS.guest_links = guests.prune_links([*SETTINGS.guest_links, record])
     _save_settings()
@@ -3203,11 +3286,11 @@ async def guest_link_create(
 @app.delete("/api/projects/{project_id}/guest-links/{link_id}")
 async def guest_link_revoke(project_id: str, link_id: str):
     """End a link and every guest who came in by it, sockets included."""
+    if not any(l.get("id") == link_id and l.get("project") == project_id
+               for l in SETTINGS.guest_links):
+        raise HTTPException(404, "No such link to this project.")
     gone = {g.get("id") for g in SETTINGS.guests if g.get("link") == link_id}
-    SETTINGS.guest_links = [
-        l for l in SETTINGS.guest_links
-        if not (l.get("id") == link_id and l.get("project") == project_id)
-    ]
+    SETTINGS.guest_links = [l for l in SETTINGS.guest_links if l.get("id") != link_id]
     SETTINGS.guests = guests.prune_guests(SETTINGS.guests, SETTINGS.guest_links)
     _save_settings()
     await _close_guest_sockets({g for g in gone if g})
@@ -3250,14 +3333,19 @@ async def _fetch_missing_blob(session, sha: str, seconds: float = 6.0) -> None:
 GUEST_COMMIT_QUIET = 60.0
 #: Per project: the guests who wrote since the last commit, and the timer.
 GUEST_WRITERS: dict[str, set[str]] = {}
+#: Per project: the files guests changed since the last commit, which are
+#: all a guest commit takes, so the owner's own work in the host's copy is
+#: never committed under a guest's name.
+GUEST_PATHS: dict[str, set[str]] = {}
 GUEST_COMMIT_TIMERS: dict[str, asyncio.TimerHandle] = {}
 
 
-def _guest_wrote(project_id: str, session: ProjectSession, name: str) -> None:
+def _guest_wrote(project_id: str, session: ProjectSession, name: str, path: str) -> None:
     """A guest's version was recorded: commit once they have paused."""
     if SETTINGS.guest_commits not in ("commit", "push"):
         return
     GUEST_WRITERS.setdefault(project_id, set()).add(name)
+    GUEST_PATHS.setdefault(project_id, set()).add(path)
     previous = GUEST_COMMIT_TIMERS.pop(project_id, None)
     if previous is not None:
         previous.cancel()
@@ -3292,9 +3380,10 @@ async def _guest_commit(project_id: str, session: ProjectSession) -> None:
     host a clone of its own with a deploy key for the one repository."""
     GUEST_COMMIT_TIMERS.pop(project_id, None)
     names = GUEST_WRITERS.pop(project_id, set())
+    paths = sorted(GUEST_PATHS.pop(project_id, set()))
     mode = SETTINGS.guest_commits
     root = session.project.root
-    if not names or mode not in ("commit", "push") or not (root / ".git").exists():
+    if not names or not paths or mode not in ("commit", "push") or not (root / ".git").exists():
         return
     try:
         # What was typed in the last quarter second, on disk first.
@@ -3302,7 +3391,7 @@ async def _guest_commit(project_id: str, session: ProjectSession) -> None:
     except Exception:
         pass
     try:
-        await asyncio.to_thread(gitrepo.commit, root, guest_commit_message(names))
+        await asyncio.to_thread(gitrepo.commit_paths, root, guest_commit_message(names), paths)
         if mode == "push":
             await asyncio.to_thread(gitrepo.push, root)
     except gitrepo.GitError as error:
@@ -3341,7 +3430,7 @@ def _open_session(project: Project, quiet: bool = False) -> ProjectSession:
 
     session.on_root_lost = lost
     session.on_renamed = lambda name: REGISTRY.rename(project.root, name)
-    session.on_guest_version = lambda name: _guest_wrote(project.id, session, name)
+    session.on_guest_version = lambda name, path: _guest_wrote(project.id, session, name, path)
     # A project that has been shared picks its peers back up when it opens.
     # Nothing is contacted for a project that has not been.
     if session.peers.share.shared:
@@ -5199,11 +5288,16 @@ async def history_blob(
 
 @app.post("/api/projects/{project_id}/history/restore")
 async def restore_version(
-    project_id: str, path: str = Body(...), sha: str = Body(...)
+    request: Request, project_id: str, path: str = Body(...), sha: str = Body(...)
 ):
     """Put an old version back, as a new version. Nothing is overwritten."""
     session = await session_ready(project_id)
     target, path = _safe_rel(session, path)
+    guest = _request_guest(request)
+    if guest is not None and (not guests.path_allowed(path) or not target.is_file()):
+        # A guest restores what a file said, never a file that is gone:
+        # bringing one back is making a file, which a guest does not do.
+        raise HTTPException(403, "A guest cannot do that here.")
     # Bytes rather than text, so restoring a figure gives back the figure.
     text = session.history.bytes_of(path, sha)
     if text is None:
@@ -5216,7 +5310,7 @@ async def restore_version(
     session.mark_written(target)
     session.record_version(
         target, text, by="you", why="restored an earlier version",
-        op="restore", previous=previous,
+        op="restore", previous=previous, guest=guest["name"] if guest else "",
     )
     # Into the document too. Without this the restore was silently undone:
     # the file held the old text, the shared document still held the new
@@ -9245,6 +9339,11 @@ async def events(project_id: str, request: Request):
             while True:
                 if await request.is_disconnected():
                     return
+                if guest is not None and not _guest_still_valid(guest):
+                    # Asked on every keepalive too, so a link that ends
+                    # while nothing is happening ends the stream within
+                    # fifteen seconds.
+                    return
                 event = await _next_or_stop(queue, 15)
                 if event is STOPPED:
                     # The server is stopping; the tab reconnects to the
@@ -9263,10 +9362,9 @@ async def events(project_id: str, request: Request):
                     # writes to, which looks alive and is not.
                     return
                 if guest is not None:
-                    # A revoked link ends the stream at the next event,
-                    # and the agent's conversation, scripts and library
-                    # are the owner's, so a guest is sent only what the
-                    # editor needs (`guests.EVENTS`).
+                    # The agent's conversation, scripts and library are
+                    # the owner's, so a guest is sent only what the editor
+                    # needs (`guests.EVENTS`).
                     if not _guest_still_valid(guest):
                         return
                     if event.get("type") not in guests.EVENTS:

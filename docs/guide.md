@@ -998,7 +998,9 @@ editor you use: you see their cursor and their typing within a second, the
 page builds for them, and they can comment, suggest words, and open History,
 where what they wrote is under the name they typed. They cannot reach any
 other project, the agent, settings, scripts, git or the trash, and they
-cannot make, rename, upload or delete files. A link lasts thirty days unless
+cannot make, rename, upload or delete files. A project you build with shell
+escape admits no guest, because what they type could then run commands on
+the host. A link lasts thirty days unless
 you choose otherwise. The *People* drawer lists each link and who has opened
 it, and *Revoke* ends the link and puts everybody who came in by it out at
 once.

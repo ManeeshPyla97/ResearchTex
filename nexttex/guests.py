@@ -201,7 +201,7 @@ _PROJECT_ROUTES: dict[str, tuple[str, ...]] = {
         r"headings", r"symbols", r"words", r"references",
         r"synctex/forward", r"synctex/inverse", r"comments",
         r"history", r"history/blob", r"history/timeline", r"history/size",
-        r"dictionary", r"grammar-ignored", r"first-page", r"figures",
+        r"dictionary", r"grammar-ignored", r"first-page", r"figures", r"search",
     ),
     "POST": (
         r"open", r"compile", r"previews", r"flush",
@@ -240,6 +240,24 @@ def allowed(method: str, path: str, project_id: str) -> bool:
         rest = found.group(2).rstrip("/")
         return any(re.fullmatch(p, rest) for p in _PROJECT_ROUTES.get(method, ()))
     return any(re.fullmatch(p, path.rstrip("/")) for p in _OTHER_ROUTES.get(method, ()))
+
+
+#: The query parameters that name a file in the project. A guest's request
+#: carrying one is let through only when `path_allowed` says so.
+PATH_PARAMS = frozenset({"path", "file", "source", "document"})
+
+
+def path_allowed(relative: str) -> bool:
+    """Whether a guest may name this file at all.
+
+    The routes keep every path inside the project, and inside the project
+    is not the same as the paper: `.nexttex/` holds the agent's
+    conversation and context, and `.git/config` can hold a remote's
+    credentials. A guest is kept out of every folder or file whose name
+    starts with a dot.
+    """
+    parts = [part for part in relative.replace("\\", "/").split("/") if part not in ("", ".")]
+    return not any(part.startswith(".") for part in parts)
 
 
 def socket_allowed(path: str, project_id: str) -> bool:

@@ -94,6 +94,14 @@ def test_a_guest_is_refused_the_install():
         assert not guests.allowed(method, path, PROJECT), path
 
 
+def test_a_guest_names_no_dot_folder():
+    assert guests.path_allowed("main.tex")
+    assert guests.path_allowed("chapters/two.tex")
+    for refused in (".nexttex/transcript.jsonl", ".git/config", "a/.hidden/b.tex",
+                    ".latexmkrc", "chapters\\..\\.git\\config"):
+        assert not guests.path_allowed(refused), refused
+
+
 def test_the_interface_itself_is_readable():
     assert guests.allowed("GET", "/", PROJECT)
     assert guests.allowed("GET", "/assets/index.js", PROJECT)

@@ -35,7 +35,7 @@ GUEST_MAY = {
         "tree", "file", "documents", "events", "pdf", "log", "lint", "headings",
         "symbols", "words", "references", "synctex/forward", "synctex/inverse",
         "comments", "history", "history/blob", "history/timeline", "history/size",
-        "dictionary", "grammar-ignored", "first-page", "figures",
+        "dictionary", "grammar-ignored", "first-page", "figures", "search",
     )},
     *{("POST", f"/api/projects/{{project_id}}/{rest}") for rest in (
         "open", "compile", "previews", "flush", "comments",
@@ -264,6 +264,73 @@ def test_an_expired_link_lets_nobody_in(client, opened):
     assert answer.status_code == 404
 
 
+def test_a_guest_reads_no_dot_folder(guest, opened, project_dir):
+    (project_dir / ".nexttex").mkdir(exist_ok=True)
+    (project_dir / ".nexttex" / "transcript.jsonl").write_text("the owner's agent")
+    for path in (".nexttex/transcript.jsonl", ".git/config", "figures/../.nexttex/x"):
+        answer = guest.get(f"/api/projects/{opened['id']}/file", params={"path": path})
+        assert answer.status_code == 403, path
+    assert guest.get(f"/api/projects/{opened['id']}/file",
+                     params={"path": "main.tex"}).status_code == 200
+
+
+def test_a_guest_searches_the_project(guest, opened):
+    answer = guest.get(f"/api/projects/{opened['id']}/search", params={"q": "document"})
+    assert answer.status_code == 200, answer.text
+
+
+@pytest.mark.parametrize("unsafe", ["shell_escape", "latexmk_rc"])
+def test_a_project_whose_build_runs_commands_admits_no_guest(client, guest, opened, unsafe):
+    settings = server_main.SETTINGS
+    before = (list(settings.shell_escape_allowed), settings.latexmk_rc)
+    try:
+        if unsafe == "shell_escape":
+            settings.shell_escape_allowed = [*settings.shell_escape_allowed, opened["id"]]
+        else:
+            settings.latexmk_rc = True
+        # The guest already in is put out, and no new link is made.
+        assert guest.get(f"/api/projects/{opened['id']}/tree").status_code == 401
+        answer = client.post(f"/api/projects/{opened['id']}/guest-links", json={})
+        assert answer.status_code == 409
+    finally:
+        settings.shell_escape_allowed, settings.latexmk_rc = before
+
+
+def test_turning_host_mode_off_ends_every_guest(client, guest, opened):
+    client.post("/api/host", json={"on": False})
+    assert server_main.SETTINGS.guest_links_enabled is False
+    assert guest.get(f"/api/projects/{opened['id']}/tree").status_code == 401
+
+
+def test_revoking_another_project_s_link_changes_nothing(client, guest, opened):
+    answer = client.delete(f"/api/projects/not-this-one/guest-links/{guest.link_id}")
+    assert answer.status_code == 404
+    assert guest.get(f"/api/projects/{opened['id']}/tree").status_code == 200
+
+
+def test_a_guest_restores_a_version_as_their_own(client, guest, opened, project_dir):
+    session = server_main.SESSIONS[opened["id"]]
+    _guest_types(guest, opened["id"], "% before Dana's restore\n")
+    _wait_for(lambda: (project_dir / "main.tex").read_text().startswith("% before"))
+    oldest = session.history.versions("main.tex")[0]
+    answer = guest.post(f"/api/projects/{opened['id']}/history/restore",
+                        json={"path": "main.tex", "sha": oldest.sha})
+    assert answer.status_code == 200, answer.text
+    newest = session.history.versions("main.tex")[-1]
+    assert (newest.op, newest.by, newest.who) == ("restore", "guest", "Dana")
+
+
+def test_a_guest_cannot_bring_back_a_deleted_file(client, guest, opened, project_dir):
+    session = server_main.SESSIONS[opened["id"]]
+    (project_dir / "notes.tex").write_text("kept")
+    session.record_version(project_dir / "notes.tex", "kept")
+    sha = session.history.versions("notes.tex")[-1].sha
+    (project_dir / "notes.tex").unlink()
+    answer = guest.post(f"/api/projects/{opened['id']}/history/restore",
+                        json={"path": "notes.tex", "sha": sha})
+    assert answer.status_code == 403
+
+
 def test_revoking_the_link_ends_its_guest(client, guest, opened):
     answer = client.delete(f"/api/projects/{opened['id']}/guest-links/{guest.link_id}")
     assert answer.status_code == 200
@@ -289,6 +356,44 @@ def test_the_owner_sees_who_came_in(client, guest, opened):
 
 
 # --- the document socket ------------------------------------------------------
+
+
+def _wait_for(check, seconds: float = 10.0) -> None:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return
+        time.sleep(0.05)
+    raise AssertionError("waited and it did not happen")
+
+
+def test_a_guest_cannot_change_the_manifest(guest, opened):
+    from pycrdt import Map
+
+    session = server_main.SESSIONS[opened["id"]]
+    before = sorted(session.collab.files)
+    with guest.websocket_connect(f"/api/projects/{opened['id']}/sync/manifest") as socket:
+        peer = Peer(socket)
+        peer.pump()
+        files = peer.doc.get("files", type=Map)
+        assert len(files) > 0
+        for key in list(files.keys()):
+            del files[key]
+        peer.pump()
+    assert sorted(session.collab.files) == before
+
+
+def test_an_expired_guest_is_put_out_at_the_next_keystroke(guest, opened, project_dir):
+    project_id = opened["id"]
+    file_id = file_id_of(project_id, "main.tex")
+    with guest.websocket_connect(f"/api/projects/{project_id}/sync/text/{file_id}") as socket:
+        peer = Peer(socket)
+        peer.pump()
+        server_main.SETTINGS.guest_links[0]["expires"] = time.time() - 1
+        peer.open_text().insert(0, "% after the link ended\n")
+        peer.pump()
+    time.sleep(0.5)
+    assert "% after the link ended" not in (project_dir / "main.tex").read_text()
 
 
 def test_a_guest_types_and_the_version_is_theirs(guest, opened, project_dir):
@@ -356,6 +461,9 @@ def test_the_host_commits_a_guest_s_work_once_they_pause(
     _git(project_dir, "init", "-q")
     _git(project_dir, "add", "-A")
     _git(project_dir, "commit", "-q", "-m", "start")
+    # The owner's own unfinished work in the host's copy, which is not the
+    # guest's to commit.
+    (project_dir / "owner-notes.tex").write_text("not Dana's")
     monkeypatch.setattr(server_main, "GUEST_COMMIT_QUIET", 0.1)
     monkeypatch.setenv("GIT_AUTHOR_NAME", "Host")
     monkeypatch.setenv("GIT_AUTHOR_EMAIL", "host@example.invalid")
@@ -374,6 +482,8 @@ def test_the_host_commits_a_guest_s_work_once_they_pause(
         time.sleep(0.1)
     assert message.startswith("Edits by Dana in a browser")
     assert "Co-authored-by: Dana <guest@researchtex.invalid>" in message
+    committed = _git(project_dir, "show", "--name-only", "--format=", "HEAD").split()
+    assert committed == ["main.tex"]
 
 
 def test_with_guest_commits_off_git_is_left_alone(guest, opened, project_dir, monkeypatch):
@@ -391,3 +501,16 @@ def test_with_guest_commits_off_git_is_left_alone(guest, opened, project_dir, mo
         time.sleep(0.05)
     time.sleep(0.3)
     assert _git(project_dir, "log", "-1", "--format=%s").strip() == "start"
+
+
+def test_a_quiet_guest_is_put_out_when_the_link_ends(guest, opened, monkeypatch):
+    """Not only at the next keystroke: a guest reading is put out too."""
+    monkeypatch.setattr(server_main, "GUEST_SWEEP_SECONDS", 0.05)
+    project_id = opened["id"]
+    file_id = file_id_of(project_id, "main.tex")
+    link_guest = server_main.SETTINGS.guests[0]
+    with guest.websocket_connect(f"/api/projects/{project_id}/sync/text/{file_id}") as socket:
+        Peer(socket).pump()
+        assert link_guest["id"] in server_main.GUEST_SOCKETS
+        server_main.SETTINGS.guest_links[0]["expires"] = time.time() - 1
+        _wait_for(lambda: link_guest["id"] not in server_main.GUEST_SOCKETS, 5)
