@@ -24,6 +24,12 @@ test("a guest opens a link, gives a name and edits the one project", async ({
   const field = tab.getByTestId("guest-link-text");
   await expect(field).toHaveValue(/\/guest\//);
   const url = await field.inputValue();
+  // Made at 127.0.0.1, so the drawer says it opens only here, and the
+  // email draft waits for an address.
+  await expect(tab.getByTestId("guest-link-only-here")).toBeVisible();
+  await expect(tab.getByTestId("guest-link-email-open")).toBeDisabled();
+  await tab.getByTestId("guest-link-email-to").fill("dana@uni.example");
+  await expect(tab.getByTestId("guest-link-email-open")).toBeEnabled();
 
   const context = await browser.newContext();
   try {

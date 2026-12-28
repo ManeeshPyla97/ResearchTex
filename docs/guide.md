@@ -991,7 +991,12 @@ link. On the host, turn on *Guest links* in *Settings*, *This install*,
 can read whatever the machine running it can read, and a host should hold
 nothing but the papers it keeps. Then open the shared project on the host,
 and in the *People* drawer press *Invite by browser link*. The address is
-shown once; copy it and send it the way you would send a password.
+shown once; copy it and send it the way you would send a password, or type
+their email address under it and press *Email it*, which opens a draft in
+your own mail app with the link written in. ResearchTex sends no mail itself,
+and nothing goes until you press Send there. A link made on an install you
+reach at `localhost` opens only on that computer, and the drawer says so:
+set the host's public address under *Address for links* first.
 
 Whoever opens it types their name and is in that one project, in the same
 editor you use: you see their cursor and their typing within a second, the
@@ -1019,7 +1024,9 @@ There are no accounts, no server in the middle, and nothing to sign up
 for. Two ResearchTex installs find each other and talk directly, encrypted end
 to end, over a connection made to the other side's key rather than to an
 address. An invite is single-use and expires, and it is a credential, so
-send it the way you would send a password.
+send it the way you would send a password. *Email it*, under the invite in
+the *People* drawer, opens a draft in your own mail app addressed to the
+person you type, with the invite and where to paste it already written.
 
 ### Nobody owns it, and anyone can leave
 
