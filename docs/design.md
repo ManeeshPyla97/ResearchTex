@@ -13175,10 +13175,17 @@ to read the file for `PRESETS` before it calls these.
 
 Rebuild lived in the Build drawer and on Mod-S, which a writer coming from
 Overleaf does not find, since there the button sits over the page. The
-preview's foot now has Recompile, first in the row, always shown. It runs the
-same build as Rebuild in the drawer: it saves first, then builds the whole
-document in front. `onRecompile` is passed to the pane from `buildNow`, and a
-browser spec in `pdf-view.spec.ts` clicks it and waits for the compile request.
+preview's foot now has Recompile, first in the row. It runs the same build
+as Rebuild in the drawer: it saves first, then builds the whole document in
+front. The foot drops what it cannot hold, and Recompile goes second, after
+the fit pair and before Download and View, at a 514 px foot (654 px while
+Back is showing). It is the one control there with a second home, and at
+the default 1600 px window the foot is about 445 px, which holds Download
+and View but not them and Recompile as well; keeping it in the row there
+clipped the strip or hid both, and the specs that press them failed.
+`onRecompile` is passed to the pane from `buildNow`, and a browser spec in
+`pdf-view.spec.ts` widens the window, clicks it and waits for the compile
+request.
 
 The repository's picture is `docs/brand/banner.svg`, shown at the top of the
 README, and `docs/brand/social-preview.png`, the 1280 by 640 image GitHub

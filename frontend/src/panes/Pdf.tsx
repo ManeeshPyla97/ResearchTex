@@ -2556,11 +2556,18 @@ export default function Pdf({
       >
         {/* What the strip drops as the pane narrows, in the order it drops
             them, each at the width the row measures with it: the fit pair
-            first (566), then Download (440), then View (372), then this
-            layout pair (340), leaving the pager and the zoom, which a page
-            always needs. While Back is showing, after a followed link, each
-            of those drops about 140 px sooner, the width Back takes, and
-            Back itself goes under 390. Measured on 29 October 2026 at every
+            first (636), then Recompile (514), then Download (440), then View
+            (372), then this layout pair (340), leaving the pager and the
+            zoom, which a page always needs. While Back is showing, after a
+            followed link, each of those drops about 140 px sooner, the width
+            Back takes, and Back itself goes under 390. Recompile takes 74 px,
+            so the fit pair and Recompile's own point are measured with it in
+            the row and the points under it are the ones measured without it.
+            It goes before Download and View because it is the one control
+            here with a second home: Rebuild in the Build drawer and Mod-S do
+            the same build, and at the default 1600 px window the foot is
+            about 445 px, which holds Download and View but not them and
+            Recompile as well. Measured on 29 October 2026 at every
             width from 300 to 760: with 16 px between controls the points
             were a few pixels short and the strip clipped at 400, 470 and
             600, so the gap is 12, which keeps Download in a default window. View is kept past Download because the Download
@@ -2580,7 +2587,7 @@ export default function Pdf({
           />
         </span>
         {onRecompile ? (
-          <span className="shrink-0">
+          <span className={`hidden shrink-0 ${backTo !== null ? "@[654px]:inline-flex" : "@[514px]:inline-flex"}`}>
             <Button
               size="inline"
               data-testid="pdf-recompile"
@@ -2667,7 +2674,7 @@ export default function Pdf({
             +
           </Pressable>
         </span>
-        <span className={`hidden shrink-0 ${backTo !== null ? "@[706px]:inline-flex" : "@[566px]:inline-flex"}`}>
+        <span className={`hidden shrink-0 ${backTo !== null ? "@[776px]:inline-flex" : "@[636px]:inline-flex"}`}>
           <Segmented
             size="sm"
             label="How the page fits the pane"
