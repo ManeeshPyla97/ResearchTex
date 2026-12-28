@@ -206,6 +206,11 @@ const BAR_ITEMS: { id: DrawerId; title: string; Icon: () => ReactNode }[] = [
   { id: "trash", title: "Deleted", Icon: () => <TrashIcon size={18} /> },
 ];
 const DRAWER_DEFAULT: DrawerId = "files";
+/** The drawers a browser guest has: what the server lets a guest reach
+ *  (`nexttex/guests.py`). The rest would only answer with a refusal. */
+const GUEST_DRAWERS: ReadonlySet<DrawerId> = new Set<DrawerId>([
+  "files", "sections", "search", "history", "comments", "build",
+]);
 /** How long the pointer rests on a bar button before its drawer peeks:
  *  long enough that a sweep down the bar to Settings opens nothing, and
  *  short, since the writer asked for peeking to feel fast. */
@@ -282,6 +287,11 @@ export default function App() {
   // whole editor with it.
   const agentProvider = useStore((s) => s.agent)?.provider;
   const noAgent = agentProvider === "none";
+  const guest = useStore((s) => s.guest);
+  const barItems = useMemo(
+    () => (guest ? BAR_ITEMS.filter((item) => GUEST_DRAWERS.has(item.id)) : BAR_ITEMS),
+    [guest],
+  );
   // Read here too, and for the same reason: the drawer opens taller
   // when the build left an explanation to sit above the list.
   const [widths, setWidths] = useState<Widths>(DEFAULTS);
@@ -757,10 +767,26 @@ export default function App() {
         try {
           // One round trip for both: who the agent is, and which install
           // this is.  The second only matters when a machine carries two.
-          const [status, self] = await Promise.all([
-            api.agentStatus(),
+          // And whether this browser is a guest from a guest link, which
+          // the server refuses the other two; asked beside them, so the
+          // owner's window waits for no extra round trip.
+          const refusedToGuest = (problem: any) => {
+            if (problem?.status === 403) return null;
+            throw problem;
+          };
+          const [status, self, visitor] = await Promise.all([
+            api.agentStatus().catch(refusedToGuest),
             api.instance().catch(() => null),
+            api.guestSelf().catch(() => ({ guest: null })),
           ]);
+          if (visitor.guest) {
+            // A guest's window is the one project, with no agent column,
+            // no projects screen and none of the owner's drawers.
+            set({ guest: visitor.guest, agent: { provider: "none", ready: true } });
+            await openProjectRef.current?.(visitor.guest.project);
+            return;
+          }
+          if (!status) throw new Error("The server did not say which agent it uses.");
           set({ agent: status, instance: self?.instance ?? "" });
           // Which optional tools the machine has, once: the download
           // menu's export rows and the submission panel read it.  Not in
@@ -844,6 +870,8 @@ export default function App() {
 
   /** Go back to the list, and stop reopening this project on a reload. */
   const leaveProject = useCallback(() => {
+    // A guest has one project and no list to go back to.
+    if (get().guest) return;
     try {
       forget(LAST_PROJECT);
     } catch {
@@ -2938,7 +2966,7 @@ export default function App() {
           className="nx-name-row nx-band flex h-9 w-full shrink-0 items-center"
           data-testid="title-bar"
           onContextMenu={(event) => {
-            if (titleName !== null || !claimsRightClick(event)) return;
+            if (guest || titleName !== null || !claimsRightClick(event)) return;
             event.preventDefault();
             setTitleMenu(atPointer(event, titleBar.current, 200));
           }}
@@ -3026,7 +3054,7 @@ export default function App() {
         data-testid="activity-bar"
         className="relative z-[31] flex w-11 shrink-0 flex-col items-center gap-0.5 bg-surround pt-2"
       >
-        {BAR_ITEMS.map(({ id, title, Icon }) => (
+        {barItems.map(({ id, title, Icon }) => (
           <IconButton
             key={id}
             label={title}
@@ -3063,12 +3091,14 @@ export default function App() {
           </IconButton>
         ))}
         <div className="mb-2 mt-auto">
-          <Settings
-            inProject
-            onTutorial={openTutorial}
-            onChangeAgent={changeAgent}
-            openNonce={settingsNonce}
-          />
+          {guest ? null : (
+            <Settings
+              inProject
+              onTutorial={openTutorial}
+              onChangeAgent={changeAgent}
+              openNonce={settingsNonce}
+            />
+          )}
         </div>
       </nav>
       {drawerOn ? (
@@ -3101,14 +3131,35 @@ export default function App() {
               className="nx-foot t-meta flex h-7 shrink-0 items-center px-3 text-ink-2"
               data-testid="drawer-foot"
             >
-              <Pressable
-                className="flex items-center gap-1.5 hover:text-ink"
-                data-testid="report-problem"
-                onClick={() => setReporting(true)}
-              >
-                <ReportIcon size={13} />
-                Report a problem
-              </Pressable>
+              {guest ? (
+                /* A guest's report would be about the owner's install, and
+                   the server keeps that to the owner; this says who they
+                   are here instead, and is the way out. */
+                <>
+                  <span className="min-w-0 truncate" data-testid="guest-name">
+                    Editing as {guest.name}
+                  </span>
+                  <span className="flex-1" />
+                  <Pressable
+                    className="hover:text-ink"
+                    data-testid="guest-leave"
+                    onClick={() => {
+                      void api.guestLeave().finally(() => window.location.replace("/"));
+                    }}
+                  >
+                    Leave
+                  </Pressable>
+                </>
+              ) : (
+                <Pressable
+                  className="flex items-center gap-1.5 hover:text-ink"
+                  data-testid="report-problem"
+                  onClick={() => setReporting(true)}
+                >
+                  <ReportIcon size={13} />
+                  Report a problem
+                </Pressable>
+              )}
             </div>
           </div>
           {drawerOver || !drawerShown ? null : (

@@ -53,6 +53,18 @@ describe("who wrote a version", () => {
   });
 });
 
+describe("a browser guest", () => {
+  test("is named as they named themselves, on the host and on a laptop", () => {
+    expect(who(version({ by: "guest", who: "Dana" }), ME)).toBe("Dana");
+    expect(who(version({ by: "guest", who: "Dana", peer: THEM }), ME)).toBe("Dana");
+    expect(who(version({ by: "guest", who: "Dana", peer: ME }), ME)).toBe("Dana");
+  });
+
+  test("with no name is still not you", () => {
+    expect(who(version({ by: "guest" }), ME)).toBe("A guest");
+  });
+});
+
 describe("a change made on disk", () => {
   test("is the disk's, not the writer's", () => {
     expect(who(version({ by: "outside" }), ME)).toBe("On disk");

@@ -531,12 +531,15 @@ export default function Editor({
         // Together, because they do not need each other.  Asking for the
         // name after the module had landed put a whole HTTP round trip
         // between opening a file and opening its socket, on every project.
+        // A browser guest is named by the link it came in on, and the
+        // install's own name and share are not theirs to ask for.
+        const guest = get().guest;
         const [module, who] = await Promise.all([
           shared,
-          api.auth().catch(() => null),
+          guest ? Promise.resolve(null) : api.auth().catch(() => null),
         ]);
         remoteMarker.current = module.remoteMarker;
-        const name = who?.displayName?.trim() || "Someone";
+        const name = guest?.name || who?.displayName?.trim() || "Someone";
         // Which install this is, so the history panel can say "you" about a
         // version rather than printing your own name back at you.
         // The whole answer, not only `me`. The array of members and
@@ -549,7 +552,7 @@ export default function Editor({
         // the drawer's header went on offering an invite to an install
         // that had been removed (a flake of the 24 September runs).
         const asked = get().shareVersion;
-        api.collab(projectId)
+        if (!guest) api.collab(projectId)
           .then((collabState) => {
             set({ peerId: collabState.me });
             if (get().shareVersion !== asked) return;

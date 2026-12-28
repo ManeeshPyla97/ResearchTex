@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
-import api, { type HostState, type PairedInstall } from "../api";
+import api, { type GuestCommits, type HostState, type PairedInstall } from "../api";
 import { Button } from "../ui/Button";
-import { Field, Row, Switch, useLabelId } from "../ui/controls";
+import { Field, Row, Segmented, Switch, useLabelId } from "../ui/controls";
 import { HostIcon, PeopleIcon } from "../ui/icons";
 
 /** The always-on host, in "This install", as the direction page's "The
@@ -130,6 +130,8 @@ export default function HostSettings() {
             </div>
           ) : null}
 
+          <GuestLinkSettings state={state} busy={busy} run={run} />
+
           <div className="nx-settings-row" data-testid="host-kept">
             <div className="nx-settings-text">
               <span>Kept projects</span>
@@ -229,5 +231,89 @@ function Paired({ install, icon, onRemove }: {
     >
       {install.name || "Unnamed"}
     </Row>
+  );
+}
+
+const GUEST_COMMITS: { value: GuestCommits; label: string }[] = [
+  { value: "off", label: "Off" },
+  { value: "commit", label: "Commit" },
+  { value: "push", label: "Commit and push" },
+];
+
+/** Browser guest links on this host: the switch, what the host does with a
+ *  guest's work in git, and the address links are written with. Only on a
+ *  host, which the server enforces too: a .tex file can read whatever the
+ *  machine running it can, so a guest belongs on a machine that holds
+ *  nothing but shared papers. */
+function GuestLinkSettings({ state, busy, run }: {
+  state: HostState;
+  busy: boolean;
+  run: (act: () => Promise<HostState>, failed: string) => Promise<boolean>;
+}) {
+  const switchId = useLabelId();
+  const guests = state.guests ?? { enabled: false, commits: "off" as GuestCommits, address: "" };
+  const [address, setAddress] = useState(guests.address);
+  useEffect(() => setAddress(guests.address), [guests.address]);
+  return (
+    <>
+      <div className="nx-settings-row" data-testid="host-guests-row">
+        <div className="nx-settings-text">
+          <span id={switchId}>Guest links</span>
+          <small>
+            Lets somebody edit one project here from a browser, with a name and
+            no install. Links are made in a project's People drawer.
+          </small>
+        </div>
+        <Switch
+          checked={guests.enabled}
+          aria-labelledby={switchId}
+          data-testid="host-guests-switch"
+          disabled={busy}
+          onChange={(on) => void run(() => api.setHostGuests({ enabled: on }), "Could not change guest links.")}
+        />
+      </div>
+      {guests.enabled ? (
+        <>
+          <div className="nx-settings-row" data-stack="" data-testid="host-guest-commits-row">
+            <div className="nx-settings-text">
+              <span>Guest commits</span>
+              <small>
+                A minute after a guest stops typing, commit their work with them as
+                co-author, in this host's own copy. Let only one machine push to your
+                main branch.
+              </small>
+            </div>
+            <Segmented
+              label="Guest commits"
+              testid="host-guest-commits"
+              value={guests.commits}
+              options={GUEST_COMMITS}
+              onChange={(commits) => void run(() => api.setHostGuests({ commits }), "Could not change guest commits.")}
+            />
+          </div>
+          <div className="nx-settings-row" data-stack="" data-testid="host-guest-address-row">
+            <div className="nx-settings-text">
+              <span>Address for links</span>
+              <small>This host's public address, such as https://paper.example.org. Empty uses the address you reached it by.</small>
+            </div>
+            <Field
+              value={address}
+              placeholder="https://"
+              aria-label="This host's public address"
+              data-testid="host-guest-address"
+              frameClassName="w-full"
+              onChange={(event) => setAddress(event.currentTarget.value)}
+              onBlur={() => {
+                if (address.trim() === guests.address) return;
+                void run(() => api.setHostGuests({ address: address.trim() }), "Could not keep that address.");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") (event.target as HTMLInputElement).blur();
+              }}
+            />
+          </div>
+        </>
+      ) : null}
+    </>
   );
 }

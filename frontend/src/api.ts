@@ -243,8 +243,9 @@ export type Version = {
   sha: string;
   bytes: number;
   /** The role: the person, or their agent. Now relative to `peer`. */
-  /** "outside" is a change made to the file on disk, not in ResearchTex. */
-  by: "you" | "claude" | "outside";
+  /** "outside" is a change made to the file on disk, not in ResearchTex;
+   *  "guest" is a browser guest on a host, named in `who`. */
+  by: "you" | "claude" | "outside" | "guest";
   why: string;
   op: "edit" | "create" | "delete" | "restore" | "undo" | "replace" | "import";
   label: string | null;
@@ -602,7 +603,27 @@ export type HostState = {
   boot: "yes" | "no" | "";
   /** What asking to start at boot came to. */
   said?: string;
+  /** Browser guest links on this host: whether they work, what the host
+   *  does with a guest's work in git, and the address links use. */
+  guests?: { enabled: boolean; commits: GuestCommits; address: string };
 };
+
+/** What the host does with a browser guest's work in git. */
+export type GuestCommits = "off" | "commit" | "push";
+
+/** A browser guest: somebody who opened a guest link and gave a name. */
+export type GuestSelf = { name: string; project: string; projectName: string };
+
+/** One of a project's guest links, as the People drawer lists it. */
+export type GuestLink = {
+  id: string;
+  created: number;
+  expires: number;
+  label: string;
+  guests: { name: string; lastSeen: number }[];
+};
+
+export type GuestLinks = { enabled: boolean; links: GuestLink[] };
 
 /** One file the other end has offered, before any of it is written. */
 export type OfferedFile = {
@@ -900,6 +921,23 @@ const api = {
     request<{ ok: true }>("/collab/join/discard", json({ token })),
   host: () => request<HostState>("/host"),
   setHost: (on: boolean) => request<HostState>("/host", json({ on })),
+  setHostGuests: (change: { enabled?: boolean; commits?: GuestCommits; address?: string }) =>
+    request<HostState>("/host/guests", json(change)),
+
+  /** Who this browser is: a guest's name and project, or null for the
+   *  owner. Asked first, so a guest's window opens straight into its
+   *  project. */
+  guestSelf: () => request<{ guest: GuestSelf | null }>("/guest"),
+  guestLeave: () => request<{ ok: true }>("/guest", { method: "DELETE" }),
+  guestLinks: (id: string) => request<GuestLinks>(`/projects/${id}/guest-links`),
+  makeGuestLink: (id: string, days: number, label = "") =>
+    request<GuestLinks & { url: string; id: string }>(
+      `/projects/${id}/guest-links`, json({ days, label }),
+    ),
+  revokeGuestLink: (id: string, linkId: string) =>
+    request<GuestLinks>(
+      `/projects/${id}/guest-links/${encodeURIComponent(linkId)}`, { method: "DELETE" },
+    ),
   newHostCode: () => request<HostState>("/host/code", json({})),
   hostStartsAtBoot: () => request<HostState>("/host/boot", json({})),
   unpairWriter: (peer: string) => request<HostState>(`/host/paired/${peer}`, { method: "DELETE" }),
@@ -1058,6 +1096,11 @@ const api = {
     ),
   restoreVersion: (id: string, path: string, sha: string) =>
     request<{ ok: boolean }>(`/projects/${id}/history/restore`, json({ path, sha })),
+  /** Name every file's newest version at once: a label across the project. */
+  labelProject: (id: string, label: string) =>
+    request<{ ok: boolean; named: number; kept: number }>(
+      `/projects/${id}/history/label-project`, json({ label }),
+    ),
   labelVersion: (id: string, path: string, sha: string, label: string) =>
     request<{ ok: boolean }>(
       `/projects/${id}/history/label`,

@@ -86,6 +86,21 @@ class Settings:
     # One record per signed-in browser: a sha256 of its session token, when
     # it was minted, when it was last used, and a name for the row.
     sessions: list = field(default_factory=list)
+    # Browser guest links, each bound to one project, and the guests who
+    # opened one and gave a name. Hashes only, as for `sessions`; see
+    # nexttex/guests.py. Off unless `guest_links_enabled`, because a guest
+    # link belongs on an always-on host and never on a writer's laptop: a
+    # .tex file can read whatever the server's user can read.
+    guest_links_enabled: bool = False
+    guest_links: list = field(default_factory=list)
+    guests: list = field(default_factory=list)
+    # What the host does with a guest's work in git: "off", "commit" a
+    # minute after a guest stops typing, with the guest as co-author, or
+    # "push" as well. One machine should push a branch, so this is off.
+    guest_commits: str = "off"
+    # The address a guest link is written with, such as the host's public
+    # https name. Empty is whatever address the owner reached it by.
+    guest_base_url: str = ""
     # What collaborators see beside this peer's cursor and versions.  Asked
     # for on the same screen as the password, because that is the one moment
     # a person is already telling ResearchTex who they are.
