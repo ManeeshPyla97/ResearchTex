@@ -30,6 +30,9 @@ export function who(version: Version, me: string): string {
   if (version.by === "outside") {
     return mine ? "On disk" : `On ${version.who || `${version.peer!.slice(0, 6)}…`}'s disk`;
   }
+  // A browser guest on a host, by the name they typed when they opened
+  // the link: recorded by the host's install, written by them.
+  if (version.by === "guest") return version.who || "A guest";
   // The agent that made it, which a version records since 29 October
   // 2026; one recorded before that was Claude's, the only agent there was.
   const agent = version.agent || "Claude";
@@ -116,6 +119,10 @@ export default function History({
   const [fileKnown, setFileKnown] = useState(false);
   const [timelineKnown, setTimelineKnown] = useState(false);
   const [held, setHeld] = useState("");
+  /** A label for the whole project being typed, null while none is, and
+   *  what the last one came to. */
+  const [projectLabel, setProjectLabel] = useState<string | null>(null);
+  const [labelSaid, setLabelSaid] = useState("");
   /** Which folded row, by its stamp, is showing the files it holds. */
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const binary = Boolean(activePath) && !isText(activePath!);
@@ -361,6 +368,35 @@ export default function History({
           </span>
         ) : null}
       </div>
+
+      {scope === "project" && projectId ? (
+        <ProjectLabel
+          value={projectLabel}
+          said={labelSaid}
+          onStart={() => {
+            setLabelSaid("");
+            setProjectLabel("");
+          }}
+          onChange={setProjectLabel}
+          onCancel={() => setProjectLabel(null)}
+          onSave={async () => {
+            const label = (projectLabel ?? "").trim();
+            setProjectLabel(null);
+            if (!label) return;
+            try {
+              const answer = await api.labelProject(projectId, label);
+              setLabelSaid(
+                answer.named === 1
+                  ? `Named the newest version of 1 file "${label}".`
+                  : `Named the newest version of ${answer.named} files "${label}".`,
+              );
+              setGrown(Date.now());
+            } catch (problem: any) {
+              setLabelSaid(`The label was not kept: ${problem?.message ?? "the server did not answer"}.`);
+            }
+          }}
+        />
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-auto px-2">
         {rows.length === 0 && (scope === "file" ? failed : timelineFailed) ? (
@@ -928,3 +964,48 @@ function dayOf(at: number): string {
 // answer: two formatters would round the same number two ways.
 const size = sizeOf;
 
+/** A label across the whole project, such as "Sent to advisor": one point
+ *  on the timeline every file's newest version shares, as Overleaf's labels
+ *  are, so Changes as PDF has something to start from. */
+function ProjectLabel({ value, said, onStart, onChange, onCancel, onSave }: {
+  value: string | null;
+  said: string;
+  onStart: () => void;
+  onChange: (value: string) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
+  return (
+    <div className="shrink-0 px-2 pb-1" data-testid="project-label">
+      {value === null ? (
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" data-testid="project-label-start" onClick={onStart}>
+            Name this point
+          </Button>
+          {said ? <span className="t-meta min-w-0 truncate text-ink-3" data-testid="project-label-said">{said}</span> : null}
+        </div>
+      ) : (
+        <Input
+          autoFocus
+          value={value}
+          maxLength={80}
+          placeholder="Sent to advisor"
+          aria-label="A name for this point in the whole project"
+          data-testid="project-label-input"
+          onChange={(event) => onChange(event.currentTarget.value)}
+          onBlur={onCancel}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onSave();
+            }
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              onCancel();
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}

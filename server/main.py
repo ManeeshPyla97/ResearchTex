@@ -3244,6 +3244,71 @@ async def _fetch_missing_blob(session, sha: str, seconds: float = 6.0) -> None:
             return
 
 
+#: How long after a browser guest's last version the host commits their
+#: work, when `guest_commits` asks it to. A pause rather than every save:
+#: one commit per stretch of writing, not one per autosave.
+GUEST_COMMIT_QUIET = 60.0
+#: Per project: the guests who wrote since the last commit, and the timer.
+GUEST_WRITERS: dict[str, set[str]] = {}
+GUEST_COMMIT_TIMERS: dict[str, asyncio.TimerHandle] = {}
+
+
+def _guest_wrote(project_id: str, session: ProjectSession, name: str) -> None:
+    """A guest's version was recorded: commit once they have paused."""
+    if SETTINGS.guest_commits not in ("commit", "push"):
+        return
+    GUEST_WRITERS.setdefault(project_id, set()).add(name)
+    previous = GUEST_COMMIT_TIMERS.pop(project_id, None)
+    if previous is not None:
+        previous.cancel()
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    GUEST_COMMIT_TIMERS[project_id] = loop.call_later(
+        GUEST_COMMIT_QUIET,
+        lambda: spawn(_guest_commit(project_id, session), "committing a guest's work"),
+    )
+
+
+def guest_commit_message(names: set[str]) -> str:
+    """"Edits by Dana in a browser", and a Co-authored-by trailer for each
+    guest so that GitHub credits them. A guest has no address, so each
+    trailer carries a placeholder under `.invalid`, which can never be
+    somebody's real one."""
+    ordered = sorted(names, key=str.casefold)
+    who = ordered[0] if len(ordered) == 1 else ", ".join(ordered[:-1]) + " and " + ordered[-1]
+    trailers = "\n".join(
+        f"Co-authored-by: {name} <guest@researchtex.invalid>" for name in ordered
+    )
+    return f"Edits by {who} in a browser\n\n{trailers}\n"
+
+
+async def _guest_commit(project_id: str, session: ProjectSession) -> None:
+    """Commit, and push if asked, the host's copy after guests have paused.
+
+    In the host's own clone: sharing never copies `.git`, so a project
+    with no repository here is left alone, and the guide says to give the
+    host a clone of its own with a deploy key for the one repository."""
+    GUEST_COMMIT_TIMERS.pop(project_id, None)
+    names = GUEST_WRITERS.pop(project_id, set())
+    mode = SETTINGS.guest_commits
+    root = session.project.root
+    if not names or mode not in ("commit", "push") or not (root / ".git").exists():
+        return
+    try:
+        # What was typed in the last quarter second, on disk first.
+        session.collab.flush()
+    except Exception:
+        pass
+    try:
+        await asyncio.to_thread(gitrepo.commit, root, guest_commit_message(names))
+        if mode == "push":
+            await asyncio.to_thread(gitrepo.push, root)
+    except gitrepo.GitError as error:
+        diag.event("guest-commit", said=str(error))
+
+
 def _open_session(project: Project, quiet: bool = False) -> ProjectSession:
     """Build a session for a project and put it in service."""
     try:
@@ -3276,6 +3341,7 @@ def _open_session(project: Project, quiet: bool = False) -> ProjectSession:
 
     session.on_root_lost = lost
     session.on_renamed = lambda name: REGISTRY.rename(project.root, name)
+    session.on_guest_version = lambda name: _guest_wrote(project.id, session, name)
     # A project that has been shared picks its peers back up when it opens.
     # Nothing is contacted for a project that has not been.
     if session.peers.share.shared:
@@ -5184,6 +5250,22 @@ async def label_version(
     if not session.history.set_label(path, sha, label.strip() or None):
         raise HTTPException(404, "no such version")
     return {"ok": True}
+
+
+@app.post("/api/projects/{project_id}/history/label-project")
+async def label_project(project_id: str, label: str = Body(..., embed=True)):
+    """Name the newest version of every file in the project at once, as
+    Overleaf's labels are: one point on the whole timeline to come back to
+    and to make Changes as PDF from."""
+    clean = " ".join(label.split())[:80]
+    if not clean:
+        raise HTTPException(400, "A label needs a name.")
+    session = await session_ready(project_id)
+    root = session.project.root
+    named, kept = await asyncio.to_thread(
+        session.history.label_newest, clean, lambda path: (root / path).is_file(),
+    )
+    return {"ok": True, "named": named, "kept": kept}
 
 
 @app.get("/api/projects/{project_id}/history/timeline")

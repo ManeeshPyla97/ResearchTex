@@ -110,3 +110,35 @@ def test_versions_by_two_guests_are_never_one(tmp_path):
     history.record("main.tex", "three", by="guest", who="Lee")
     versions = history.versions("main.tex")
     assert [(v.who, v.by) for v in versions] == [("Dana", "guest"), ("Lee", "guest")]
+
+
+# --- a label across the project ----------------------------------------------
+
+
+def test_a_project_label_names_every_file_s_newest_version(tmp_path):
+    history = History(tmp_path / "history")
+    history.record("main.tex", "one")
+    history.record("main.tex", "two", op="edit", source="x")
+    history.record("refs.bib", "@book{a}")
+    history.record("chapter.tex", "old")
+    history.set_label("chapter.tex", history.versions("chapter.tex")[-1].sha, "Draft")
+    history.record("gone.tex", "here")
+    history.record("gone.tex", "", op="delete")
+
+    named, kept = history.label_newest("Sent to advisor")
+
+    assert (named, kept) == (2, 1)
+    assert history.versions("main.tex")[-1].label == "Sent to advisor"
+    assert history.versions("refs.bib")[-1].label == "Sent to advisor"
+    # An existing name is not overwritten, and a deletion is not named.
+    assert history.versions("chapter.tex")[-1].label == "Draft"
+    assert history.versions("gone.tex")[-1].label is None
+
+
+def test_a_project_label_passes_over_files_no_longer_there(tmp_path):
+    history = History(tmp_path / "history")
+    history.record("main.tex", "one")
+    history.record("moved.tex", "two")
+    named, _ = history.label_newest("Sent", keep=lambda path: path == "main.tex")
+    assert named == 1
+    assert history.versions("moved.tex")[-1].label is None

@@ -13311,7 +13311,19 @@ the version is `by` "guest" with the name typed, and History never folds two
 people's bursts into one. Restore stays open to a guest: it is an edit like
 any other, recorded and undoable.
 
+History gained one of the three things Overleaf's has that it did not: a
+label across the project, Name this point in the Whole project view, which
+names every file's newest version at once. A file whose newest version
+already has a name keeps it rather than being overwritten.
+
+The host can commit a guest's work, off by default. It commits a minute
+after they stop typing rather than per build, since a build follows every
+pause and a commit per build is the noise the GitHub-synced design would
+have had; the guest is a `Co-authored-by` under a `.invalid` address, as a
+guest has none.
+
 What was left for later: a link made from the laptop rather than on the host
-itself, author colour in the text and a project-wide range in History, and a
-rate limit keyed on something better than the address behind a proxy.
+itself, author colour in the text and a project-wide range of changes in
+History, and a rate limit keyed on something better than the address behind
+a proxy.
 

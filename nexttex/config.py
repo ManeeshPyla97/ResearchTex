@@ -94,9 +94,9 @@ class Settings:
     guest_links_enabled: bool = False
     guest_links: list = field(default_factory=list)
     guests: list = field(default_factory=list)
-    # What the host does with a guest's work in git: "off", "commit" after
-    # each of a guest's builds with the guest as co-author, or "push" as
-    # well. One machine should push a branch, so this is off by default.
+    # What the host does with a guest's work in git: "off", "commit" a
+    # minute after a guest stops typing, with the guest as co-author, or
+    # "push" as well. One machine should push a branch, so this is off.
     guest_commits: str = "off"
     # The address a guest link is written with, such as the host's public
     # https name. Empty is whatever address the owner reached it by.

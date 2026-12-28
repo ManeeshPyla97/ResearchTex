@@ -41,7 +41,7 @@ GUEST_MAY = {
         "open", "compile", "previews", "flush", "comments",
         "comments/{thread_id}/reply", "comments/{thread_id}/resolve",
         "comments/{thread_id}/accept", "history/changes", "history/restore",
-        "history/label",
+        "history/label", "history/label-project",
     )},
 }
 
@@ -320,3 +320,74 @@ def test_a_revoked_guest_cannot_open_a_socket(client, guest, opened):
     with pytest.raises(Exception):
         with guest.websocket_connect(f"/api/projects/{project_id}/sync/text/{file_id}") as socket:
             socket.receive_bytes()
+
+
+# --- git -------------------------------------------------------------------
+
+
+def test_the_commit_names_every_guest_as_a_co_author():
+    message = server_main.guest_commit_message({"Lee", "dana"})
+    assert message.splitlines()[0] == "Edits by dana and Lee in a browser"
+    assert "Co-authored-by: dana <guest@researchtex.invalid>" in message
+    assert "Co-authored-by: Lee <guest@researchtex.invalid>" in message
+
+
+def _git(root, *arguments):
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-c", "user.name=Host", "-c", "user.email=host@example.invalid", *arguments],
+        cwd=root, capture_output=True, text=True, check=True,
+    ).stdout
+
+
+def _guest_types(guest, project_id, text):
+    file_id = file_id_of(project_id, "main.tex")
+    with guest.websocket_connect(f"/api/projects/{project_id}/sync/text/{file_id}") as socket:
+        peer = Peer(socket)
+        peer.pump()
+        peer.open_text().insert(0, text)
+        peer.pump()
+
+
+def test_the_host_commits_a_guest_s_work_once_they_pause(
+    guest, opened, project_dir, monkeypatch,
+):
+    _git(project_dir, "init", "-q")
+    _git(project_dir, "add", "-A")
+    _git(project_dir, "commit", "-q", "-m", "start")
+    monkeypatch.setattr(server_main, "GUEST_COMMIT_QUIET", 0.1)
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "Host")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "host@example.invalid")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "Host")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "host@example.invalid")
+    server_main.SETTINGS.guest_commits = "commit"
+
+    _guest_types(guest, opened["id"], "% committed for Dana\n")
+
+    deadline = time.monotonic() + 10
+    message = ""
+    while time.monotonic() < deadline:
+        message = _git(project_dir, "log", "-1", "--format=%B")
+        if "Dana" in message:
+            break
+        time.sleep(0.1)
+    assert message.startswith("Edits by Dana in a browser")
+    assert "Co-authored-by: Dana <guest@researchtex.invalid>" in message
+
+
+def test_with_guest_commits_off_git_is_left_alone(guest, opened, project_dir, monkeypatch):
+    _git(project_dir, "init", "-q")
+    _git(project_dir, "add", "-A")
+    _git(project_dir, "commit", "-q", "-m", "start")
+    monkeypatch.setattr(server_main, "GUEST_COMMIT_QUIET", 0.05)
+    server_main.SETTINGS.guest_commits = "off"
+
+    _guest_types(guest, opened["id"], "% not committed\n")
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        if (project_dir / "main.tex").read_text().startswith("% not committed"):
+            break
+        time.sleep(0.05)
+    time.sleep(0.3)
+    assert _git(project_dir, "log", "-1", "--format=%s").strip() == "start"

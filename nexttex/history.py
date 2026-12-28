@@ -1013,6 +1013,35 @@ class History:
                 self._write_log(relative_path, versions)
             return found
 
+    def label_newest(
+        self, label: str, keep: Callable[[str], bool] = lambda path: True,
+    ) -> tuple[int, int]:
+        """Name every file's newest version at once: a label across the
+        project, such as "Sent to advisor", set from one place instead of
+        file by file. Answers how many were named and how many were left
+        because their newest version already has a name, which this does
+        not overwrite. A file whose newest version deleted it, or that
+        `keep` says is no longer there, is passed over.
+        """
+        named = kept = 0
+        paths = self._paths()
+        for log in sorted(self.log_dir.glob("*.jsonl")):
+            key = log.stem
+            path = (paths.get(key) or {}).get("path", "")
+            if not path or not keep(path):
+                continue
+            with self._lock:
+                versions = self.versions_of(key)
+                if not versions or versions[-1].op == "delete":
+                    continue
+                if versions[-1].label:
+                    kept += 1
+                    continue
+                versions[-1].label = label
+                self._write_log_of(key, versions)
+                named += 1
+        return named, kept
+
     # -- retention ---------------------------------------------------------
     @staticmethod
     def _bucket(version: Version, now: float) -> tuple:

@@ -207,6 +207,7 @@ _PROJECT_ROUTES: dict[str, tuple[str, ...]] = {
         r"open", r"compile", r"previews", r"flush",
         r"comments", r"comments/[A-Za-z0-9_-]+/(?:reply|resolve|accept)",
         r"history/changes", r"history/restore", r"history/label",
+        r"history/label-project",
     ),
 }
 

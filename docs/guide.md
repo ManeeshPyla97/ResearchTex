@@ -383,7 +383,9 @@ are told so by name, and installing it once fixes it.
 The History drawer gives the same PDF without a commit: every version's
 menu has *Changes as PDF*, the project as it stood at that moment against
 the one now, and a version you named, "submitted v1" say, offers it under
-the pointer.
+the pointer. To name a point in the whole project rather than one file,
+open *Whole project* in the drawer and press *Name this point*: every
+file's newest version takes the name, except one you had already named.
 
 A project with no repository is offered one, *Keep versions here*, with a
 first commit and a `.gitignore` that already knows about `build/` and
@@ -1002,7 +1004,8 @@ it, and *Revoke* ends the link and puts everybody who came in by it out at
 once.
 
 The host can also record their work in git, under *Guest commits*: off,
-commit after each of their builds with them as co-author, or commit and push.
+commit a minute after they stop typing with them as co-author, or commit and
+push.
 It commits in the host's own copy of the project, so give that copy its own
 clone and a deploy key for the one repository, and let only one machine push
 to your main branch: if your laptop and the host both push to it, their

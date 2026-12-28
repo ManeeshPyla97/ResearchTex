@@ -40,7 +40,7 @@
     {
       "name": "settings and the front door",
       "sources": ["frontend/src/panes/Settings*.tsx", "frontend/src/panes/AccessCard.tsx", "frontend/src/panes/PasswordNudge.tsx", "frontend/src/appearance.ts", "frontend/src/signin.ts", "frontend/src/panes/ReportSheet.tsx", "frontend/src/panes/UpdateFooter.tsx", "frontend/src/server-version.ts", "frontend/src/panes/update-standing.ts", "frontend/src/panes/tutorial/**", "frontend/src/panes/CommandPalette.tsx", "frontend/src/palette-*.ts", "nexttex/auth.py", "nexttex/guests.py", "nexttex/config.py", "nexttex/updates.py", "nexttex/report.py"],
-      "specs": ["settings", "settings-heading", "reference-lookups", "appearance", "password", "sign-in", "report", "update", "server-version", "tutorial", "palette", "engine", "first-run"]
+      "specs": ["guest-link", "settings", "settings-heading", "reference-lookups", "appearance", "password", "sign-in", "report", "update", "server-version", "tutorial", "palette", "engine", "first-run"]
     },
     {
       "name": "the kit and the stylesheet",
@@ -65,7 +65,7 @@
     {
       "name": "collaboration",
       "sources": ["server/collab/**", "frontend/src/collab.ts", "frontend/src/panes/Collaborators.tsx", "frontend/src/panes/peer-standing.ts", "frontend/src/panes/HostSettings.tsx"],
-      "specs": ["share-panel", "share-from-list", "two-tabs", "comments", "moved-project", "merge-conflict", "host", "reopened-tab"]
+      "specs": ["share-panel", "share-from-list", "two-tabs", "comments", "moved-project", "merge-conflict", "host", "reopened-tab", "guest-link"]
     }
   ]
 }
