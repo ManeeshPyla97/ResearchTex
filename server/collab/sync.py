@@ -209,8 +209,13 @@ class SyncHub:
 
     # --- one connection ---------------------------------------------------
 
-    async def serve(self, websocket: Any, doc_id: str) -> None:
-        """Run one browser's connection until it goes away."""
+    async def serve(self, websocket: Any, doc_id: str, author: str = "") -> None:
+        """Run one browser's connection until it goes away.
+
+        `author` is a browser guest's name, empty for the owner's own
+        windows. What the connection types is noted under it, so the
+        version it makes is the guest's and not this install's.
+        """
         if self.closed:
             await websocket.close(code=1001)
             return
@@ -249,11 +254,13 @@ class SyncHub:
                     break
                 if message[0] == YMessageType.SYNC:
                     self.applying = connection
+                    self.store.typing_as = author
                     began = time.monotonic()
                     try:
                         reply = handle_sync_message(message[1:], doc)
                     finally:
                         self.applying = None
+                        self.store.typing_as = ""
                     took = time.monotonic() - began
                     if took > diag.SLOW_MESSAGE:
                         diag.event("sync-slow", ms=round(took * 1000), bytes=len(message))

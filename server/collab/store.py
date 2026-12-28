@@ -411,6 +411,12 @@ class CollabStore:
         #: Files whose pending changes include at least one made here.  Only
         #: those get a version written when they are projected; see `_write`.
         self._authored: set[str] = set()
+        #: A browser guest's name while one of their keystrokes is being
+        #: applied, set by the sync hub around the message; "" for the
+        #: owner's own windows. Read by the observer, which notes the last
+        #: guest to change each file so its version is recorded as theirs.
+        self.typing_as: str = ""
+        self._authored_by: dict[str, str] = {}
         #: What each file was called here, last time this machine looked.
         #: The manifest is the authority on a file's name, and following it
         #: means noticing when it has moved out from under what is on disk.
@@ -1093,6 +1099,13 @@ class CollabStore:
                 # A flag rather than the transaction's origin, because
                 # pycrdt's event does not carry one.
                 self._authored.add(file_id)
+                # The last hand in the burst names the version. Two people
+                # typing into one file inside one autosave is rare, and a
+                # changed author cuts a new version at the next save.
+                if self.typing_as:
+                    self._authored_by[file_id] = self.typing_as
+                else:
+                    self._authored_by.pop(file_id, None)
             self._dirty.add(file_id)
             self._schedule()
 
@@ -2658,6 +2671,7 @@ class CollabStore:
         # them or waits to be told about somebody else's.
         authored = file_id in self._authored
         self._authored.discard(file_id)
+        guest = self._authored_by.pop(file_id, "")
         record = self.files.get(file_id)
         if record is not None and self.not_shared(str(record.get("path") or "")):
             # A record a member on an older ResearchTex sent for a path this
@@ -2705,7 +2719,9 @@ class CollabStore:
                 # page stops following a collaborator's typing, which is
                 # most of the point of any of this.
                 session.mark_written(path)
-                if authored:
+                if authored and guest:
+                    session.record_version(path, content, previous=previous, guest=guest)
+                elif authored:
                     session.record_version(path, content, previous=previous)
                 else:
                     # Not ours to record.  Every install projects the merged

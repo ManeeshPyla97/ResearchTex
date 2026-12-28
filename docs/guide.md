@@ -32,6 +32,7 @@ a **Tutorial** button at its foot, and the projects screen's app bar has an
   - [You can see where they are](#you-can-see-where-they-are)
   - [You can leave a note on the text](#you-can-leave-a-note-on-the-text)
   - [An always-on host](#an-always-on-host)
+  - [Inviting somebody by a browser link](#inviting-somebody-by-a-browser-link)
   - [A collaborator is a public key](#a-collaborator-is-a-public-key)
   - [Nobody owns it, and anyone can leave](#nobody-owns-it-and-anyone-can-leave)
   - [Losing your folder is not losing your place](#losing-your-folder-is-not-losing-your-place)
@@ -979,6 +980,34 @@ offer *Start at boot*, which asks `loginctl` for it, or tells you the one
 `-AtStartup` from an administrator's PowerShell. A Mac only starts
 ResearchTex once somebody logs in.
 
+### Inviting somebody by a browser link
+
+Some readers should not have to install anything: an advisor who wants to
+correct a paragraph, not to run a program. An always-on host can give them a
+link. On the host, turn on *Guest links* in *Settings*, *This install*,
+*Always-on host*; it cannot be turned on anywhere else, because a `.tex` file
+can read whatever the machine running it can read, and a host should hold
+nothing but the papers it keeps. Then open the shared project on the host,
+and in the *People* drawer press *Invite by browser link*. The address is
+shown once; copy it and send it the way you would send a password.
+
+Whoever opens it types their name and is in that one project, in the same
+editor you use: you see their cursor and their typing within a second, the
+page builds for them, and they can comment, suggest words, and open History,
+where what they wrote is under the name they typed. They cannot reach any
+other project, the agent, settings, scripts, git or the trash, and they
+cannot make, rename, upload or delete files. A link lasts thirty days unless
+you choose otherwise. The *People* drawer lists each link and who has opened
+it, and *Revoke* ends the link and puts everybody who came in by it out at
+once.
+
+The host can also record their work in git, under *Guest commits*: off,
+commit after each of their builds with them as co-author, or commit and push.
+It commits in the host's own copy of the project, so give that copy its own
+clone and a deploy key for the one repository, and let only one machine push
+to your main branch: if your laptop and the host both push to it, their
+histories split.
+
 ### A collaborator is a public key
 
 There are no accounts, no server in the middle, and nothing to sign up
@@ -1043,15 +1072,19 @@ shared, the chat is not.
 
 ## What it is not
 
-**Collaborative between installs, not in a browser.** Everyone who works on a
-shared project runs their own ResearchTex and holds the whole thing: the files,
-their history, their own git repository. There are no accounts and no guest
-links, and a collaborator is a public key, so there is nobody to sign up with
-and nothing in the middle to go down. Comments, and suggested words a
-co-author accepts with one press, are described above. What there is not:
-tracked changes, or any notion of who is allowed to do what.
-Everybody in a shared project can do everything, including inviting somebody
-else, disconnecting somebody else, and leaving.
+**Collaborative between installs, with one door for a browser.** Everyone who
+works on a shared project runs their own ResearchTex and holds the whole thing:
+the files, their history, their own git repository. There are no accounts, and
+a collaborator is a public key, so there is nobody to sign up with and nothing
+in the middle to go down. The one exception is a guest link on an always-on
+host, for a reader who should not have to install anything: they open the
+link, type their name, and edit that one project in their browser, with no
+agent, no settings and no other project (see "Inviting somebody by a browser
+link" above). Comments, and suggested words a co-author accepts with one
+press, are described above. What there is not: tracked changes. Everybody who
+runs an install in a shared project can do everything, including inviting
+somebody else, disconnecting somebody else, and leaving; a browser guest is
+the only person who cannot.
 
 **Not a git client**, and not a general-purpose editor.
 

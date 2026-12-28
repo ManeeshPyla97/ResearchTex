@@ -120,7 +120,8 @@ class Version:
     at: float
     sha: str
     bytes: int
-    by: str            # "you", "claude", or "outside" for a change made on disk
+    by: str            # "you", "claude", "outside" for a change made on disk,
+    #                    or "guest" for a browser guest named in `who`
     why: str = ""
     op: str = "edit"   # edit | create | delete | restore | undo | redo | orphan
     label: str | None = None
@@ -851,6 +852,10 @@ class History:
                 # the history too -- the same bug `source` was added for,
                 # one machine further out.
                 and previous.peer == peer
+                # And never across people. Two browser guests on one host
+                # are both "guest" from the same install, and the owner's
+                # name moves with a rename; a version is one person's.
+                and previous.who == who
                 # Two browser windows are both "you", and merging them meant
                 # the one that saved second replaced the other's version --
                 # so the paragraph it overwrote was gone from the history as

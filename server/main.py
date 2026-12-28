@@ -46,8 +46,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from nexttex import (
-    arrive, attachments, auth, auxlabels, claude_auth, dictionaries, equation, gitrepo, headings,
-    plots, rename, report, submit, synctex, texpkg,
+    arrive, attachments, auth, auxlabels, claude_auth, dictionaries, equation, gitrepo, guests,
+    headings, plots, rename, report, submit, synctex, texpkg,
 )
 from nexttex.version import VERSION
 from nexttex.pdf_memo import PdfMemo
@@ -1139,7 +1139,10 @@ app = FastAPI(title="ResearchTex", lifespan=lifespan, docs_url=None, redoc_url=N
 
 # Reachable without credentials, because they are how you get credentials, or
 # because they are needed to draw the page that asks for them.
-OPEN_PATHS = ("/assets/", "/favicon", "/api/login")
+OPEN_PATHS = ("/assets/", "/favicon", "/api/login",
+              # A guest link's page and the name it posts; the link itself
+              # is the credential, checked by the route.
+              "/guest/", "/api/guest/join")
 #: KaTeX for published pages; readable from any origin, see `authenticate`.
 KATEX_PATH = "/assets/katex/"
 #: Where a published page posts its storage, from the sandbox that makes
@@ -1217,6 +1220,48 @@ def _issue_session(response, request: Request) -> None:
     )
 
 
+def _guest_of(connection) -> dict | None:
+    """The browser guest this request or socket carries, if any.
+
+    Asked only after the owner's credentials have been looked for and not
+    found, so a browser holding both is the owner. `last_seen` is written
+    at the same coarse rate as a session's, for the same reason.
+    """
+    if not SETTINGS.guest_links_enabled:
+        return None
+    token = connection.cookies.get(guests.COOKIE, "")
+    record = guests.find_guest(SETTINGS.guests, SETTINGS.guest_links, token)
+    if record is not None and auth.touch(record):
+        _save_settings()
+    return record
+
+
+def _guest_still_valid(guest: dict) -> bool:
+    return SETTINGS.guest_links_enabled and guests.still_valid(
+        SETTINGS.guests, SETTINGS.guest_links, guest,
+    )
+
+
+def _request_guest(request: Request) -> dict | None:
+    """The guest `authenticate` let this request in as, or None for the
+    owner. Read by the few routes that answer a guest differently."""
+    return getattr(request.state, "guest", None)
+
+
+#: Every live connection a guest holds, by guest id, so that revoking a
+#: link closes its sockets now rather than at their next reconnection.
+GUEST_SOCKETS: dict[str, set] = {}
+
+
+async def _close_guest_sockets(guest_ids: set[str]) -> None:
+    for guest_id in guest_ids:
+        for websocket in list(GUEST_SOCKETS.pop(guest_id, ())):
+            try:
+                await websocket.close(code=4403)
+            except Exception:
+                pass
+
+
 def authorise_socket(websocket) -> bool:
     """Whether a WebSocket may proceed.
 
@@ -1232,6 +1277,18 @@ def authorise_socket(websocket) -> bool:
     what a script or a test client sends, and which cannot be forged by a
     page.
     """
+    if not _socket_same_origin(websocket):
+        return False
+
+    supplied = (
+        websocket.cookies.get(COOKIE)
+        or websocket.query_params.get("token")
+        or ""
+    )
+    return bool(_authorise(supplied))
+
+
+def _socket_same_origin(websocket) -> bool:
     origin = websocket.headers.get("origin")
     if origin:
         host = websocket.headers.get("host", "")
@@ -1240,13 +1297,19 @@ def authorise_socket(websocket) -> bool:
                 return False
         except ValueError:
             return False
+    return True
 
-    supplied = (
-        websocket.cookies.get(COOKIE)
-        or websocket.query_params.get("token")
-        or ""
-    )
-    return bool(_authorise(supplied))
+
+def socket_guest(websocket) -> dict | None:
+    """The guest a document socket belongs to, when it is not the owner's
+    and the guest may reach this socket's project. The same origin rule
+    as `authorise_socket`, which is asked first."""
+    if not _socket_same_origin(websocket):
+        return None
+    guest = _guest_of(websocket)
+    if guest is None or not guests.socket_allowed(websocket.url.path, guest["project"]):
+        return None
+    return guest
 
 
 # Requests that change something and were made by a page rather than by a
@@ -1344,7 +1407,7 @@ def _inline_hashes() -> str:
     import base64
     import re as _re
 
-    sources: list[str] = [_sign_in_page()]
+    sources: list[str] = [_sign_in_page(), _guest_page(True)]
     index = FRONTEND / "index.html"
     if index.is_file():
         try:
@@ -1471,6 +1534,17 @@ async def authenticate(request: Request, call_next):
     supplied = _supplied_token(request)
     kind = _authorise(supplied)
     if not kind:
+        # A browser guest: let in to one project's short list of routes,
+        # and refused everything else, whatever it is. Default-deny is the
+        # only shape that stays true as routes are added; see guests.py.
+        guest = _guest_of(request)
+        if guest is not None:
+            if not guests.allowed(request.method, request.url.path, guest["project"]):
+                return JSONResponse(
+                    {"error": "A guest cannot do that here."}, status_code=403,
+                )
+            request.state.guest = guest
+            return await call_next(request)
         # The same limiter the password route has. A token is 32 bytes of
         # `secrets` and is not guessable in any useful sense, so this is
         # not the wall that stops an attack; it is what stops the port
@@ -1620,6 +1694,37 @@ def _sign_in_page() -> str:
         {recovery}
         <p class=aside>You can set a password once you are in.</p>
         """
+    return _front_door("Sign in to reach your projects.", body, _SIGN_IN_SCRIPT)
+
+
+#: The sign-in page's one script. A constant rather than part of the page's
+#: f-string, so its hash, which the content policy names, cannot depend on
+#: anything the page is built from.
+_SIGN_IN_SCRIPT = """  var f = document.getElementById('f');
+  if (f) f.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var e = document.getElementById('e'), b = f.querySelector('button');
+    e.hidden = true; b.disabled = true; b.textContent = 'Signing in\u2026';
+    try {
+      var r = await fetch('/api/login', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: document.getElementById('p').value })
+      });
+      if (r.ok) { location.replace(location.pathname + location.search); return; }
+      var d = await r.json().catch(function () { return {}; });
+      e.textContent = d.error || 'That is not the password.';
+    } catch (err) {
+      e.textContent = 'Could not reach the server.';
+    }
+    e.hidden = false; b.disabled = false; b.textContent = 'Sign in';
+    document.getElementById('p').select();
+  });
+"""
+
+
+def _front_door(lead: str, body: str, script: str) -> str:
+    """The server-rendered page every unauthenticated visitor sees: the
+    sign-in page, and the page a guest link opens. See `_sign_in_page`."""
     return f"""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1">
 <title>ResearchTex</title>
@@ -1690,30 +1795,11 @@ def _sign_in_page() -> str:
     </svg>
     <h1>ResearchTex</h1>
   </div>
-  <p class=lead>Sign in to reach your projects.</p>
+  <p class=lead>{lead}</p>
   {body}
 </main>
 <script>
-  var f = document.getElementById('f');
-  if (f) f.addEventListener('submit', async function (ev) {{
-    ev.preventDefault();
-    var e = document.getElementById('e'), b = f.querySelector('button');
-    e.hidden = true; b.disabled = true; b.textContent = 'Signing in\u2026';
-    try {{
-      var r = await fetch('/api/login', {{
-        method: 'POST', headers: {{ 'content-type': 'application/json' }},
-        body: JSON.stringify({{ password: document.getElementById('p').value }})
-      }});
-      if (r.ok) {{ location.replace(location.pathname + location.search); return; }}
-      var d = await r.json().catch(function () {{ return {{}}; }});
-      e.textContent = d.error || 'That is not the password.';
-    }} catch (err) {{
-      e.textContent = 'Could not reach the server.';
-    }}
-    e.hidden = false; b.disabled = false; b.textContent = 'Sign in';
-    document.getElementById('p').select();
-  }});
-</script>
+{script}</script>
 </html>
 """
 
@@ -1860,6 +1946,11 @@ async def _host_state() -> dict:
         "hosts": [{"peer": h.get("peer", ""), "name": h.get("name", ""),
                    "connected": h.get("peer", "") in linked} for h in SETTINGS.hosts],
         "boot": _boot_state() if SETTINGS.host else "",
+        "guests": {
+            "enabled": SETTINGS.guest_links_enabled,
+            "commits": SETTINGS.guest_commits,
+            "address": SETTINGS.guest_base_url,
+        },
     }
 
 
@@ -1889,6 +1980,46 @@ async def set_host(on: bool = Body(..., embed=True)):
     SETTINGS.host = on
     _save_settings()
     await _serve_host(on)
+    return await _host_state()
+
+
+#: What the host may do with a guest's work in git; see `_guest_commit`.
+GUEST_COMMITS = ("off", "commit", "push")
+
+
+@app.post("/api/host/guests")
+async def set_host_guests(
+    enabled: Optional[bool] = Body(None, embed=True),
+    commits: Optional[str] = Body(None, embed=True),
+    address: Optional[str] = Body(None, embed=True),
+):
+    """Guest links on this host: whether they work, what the host does with
+    a guest's work in git, and the address links are written with.
+
+    Turning them on needs host mode, because a guest link on a writer's own
+    laptop puts every file that laptop's user can read one crafted .tex
+    away from the guest. Turning them off ends every link and guest."""
+    if enabled is not None:
+        if enabled and not SETTINGS.host:
+            raise HTTPException(
+                409, "Guest links work only on an always-on host. Turn host mode on first.",
+            )
+        SETTINGS.guest_links_enabled = enabled
+        if not enabled:
+            gone = {g.get("id") for g in SETTINGS.guests}
+            SETTINGS.guest_links = []
+            SETTINGS.guests = []
+            await _close_guest_sockets({g for g in gone if g})
+    if commits is not None:
+        if commits not in GUEST_COMMITS:
+            raise HTTPException(400, "That is not one of off, commit or push.")
+        SETTINGS.guest_commits = commits
+    if address is not None:
+        clean = address.strip().rstrip("/")
+        if clean and not re.fullmatch(r"https?://[^\s/?#]+(?:/[^\s?#]*)?", clean):
+            raise HTTPException(400, "Give the address as https://name.example.")
+        SETTINGS.guest_base_url = clean
+    _save_settings()
     return await _host_state()
 
 
@@ -2733,9 +2864,14 @@ async def sync_socket(websocket: WebSocket, project_id: str, doc_id: str):
     and for the same reason: neither a WebSocket nor an EventSource can send
     an Authorization header from the page.
     """
+    guest = None
     if not authorise_socket(websocket):
-        await websocket.close(code=1008)
-        return
+        # A browser guest may hold sockets on its own project's documents
+        # and no other, and what it types is recorded under its name.
+        guest = socket_guest(websocket)
+        if guest is None:
+            await websocket.close(code=1008)
+            return
 
     # The wait below is what the HTTP middleware does for every other
     # route and cannot do for this one. Without it a socket arriving while
@@ -2748,7 +2884,15 @@ async def sync_socket(websocket: WebSocket, project_id: str, doc_id: str):
         await websocket.close(code=1003)
         return
 
-    await session.sync.serve(websocket, doc_id)
+    if guest is None:
+        await session.sync.serve(websocket, doc_id)
+        return
+    held = GUEST_SOCKETS.setdefault(guest["id"], set())
+    held.add(websocket)
+    try:
+        await session.sync.serve(websocket, doc_id, author=guest["name"])
+    finally:
+        held.discard(websocket)
 
 
 # ---------------------------------------------------------------------------
@@ -2886,6 +3030,188 @@ async def set_display_name(display_name: str = Body("", embed=True)):
     SETTINGS.display_name = display_name.strip()[:60]
     _save_settings()
     return {"ok": True, "displayName": SETTINGS.display_name}
+
+
+# ---------------------------------------------------------------------------
+# Browser guests: one project, from a link, with no install (nexttex/guests.py)
+
+#: The guest page's one script, a constant for the same reason as the
+#: sign-in page's. The link's token is read from the address, never written
+#: into the page, so the page and its hash are the same for every link.
+_GUEST_SCRIPT = """  var f = document.getElementById('f');
+  if (f) f.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var e = document.getElementById('e'), b = f.querySelector('button');
+    var token = location.pathname.split('/guest/')[1] || '';
+    e.hidden = true; b.disabled = true; b.textContent = 'Opening\\u2026';
+    try {
+      var r = await fetch('/api/guest/join', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: token, name: document.getElementById('n').value })
+      });
+      if (r.ok) { location.replace('/'); return; }
+      var d = await r.json().catch(function () { return {}; });
+      e.textContent = d.error || 'That link did not open.';
+    } catch (err) {
+      e.textContent = 'Could not reach the server.';
+    }
+    e.hidden = false; b.disabled = false; b.textContent = 'Open the paper';
+  });
+"""
+
+
+def _guest_page(live: bool) -> str:
+    """What a guest link opens: a name, and then the paper."""
+    if not live:
+        return _front_door(
+            "This link no longer opens anything.",
+            "<p>It has expired or was revoked. Ask whoever sent it for a new one.</p>",
+            _GUEST_SCRIPT,
+        )
+    body = """
+        <form id=f autocomplete=on>
+          <label for=n>Your name</label>
+          <input id=n name=name autocomplete=name maxlength=60 autofocus required>
+          <p id=e role=alert hidden></p>
+          <button type=submit>Open the paper</button>
+        </form>
+        <p class=aside>Your name is shown beside your cursor and on the
+        versions you write. Nothing to install, and no account.</p>
+    """
+    return _front_door("You have been invited to edit a paper.", body, _GUEST_SCRIPT)
+
+
+async def _refuse_slowly(request: Request) -> None:
+    """The limiter the password route has, for a link that is not one."""
+    address = _client_address(request)
+    auth.note_failure(address)
+    delay = auth.failure_delay(address)
+    if delay:
+        await asyncio.sleep(delay)
+
+
+@app.get("/guest/{token}")
+async def guest_link_page(token: str, request: Request):
+    live = SETTINGS.guest_links_enabled and guests.find_link(SETTINGS.guest_links, token) is not None
+    if not live:
+        await _refuse_slowly(request)
+    return HTMLResponse(_guest_page(live), status_code=200 if live else 404,
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+@app.post("/api/guest/join")
+async def guest_join(
+    request: Request,
+    token: str = Body("", embed=True),
+    name: str = Body("", embed=True),
+):
+    """Exchange a link and a name for a guest session on that link's project."""
+    link = (guests.find_link(SETTINGS.guest_links, token)
+            if SETTINGS.guest_links_enabled else None)
+    if link is None:
+        await _refuse_slowly(request)
+        raise HTTPException(404, "This link has expired or was revoked.")
+    clean = guests.clean_name(name)
+    if not clean:
+        raise HTTPException(400, "Type the name you would like others to see.")
+    auth.note_success(_client_address(request))
+    secret, record = guests.new_guest(
+        link, clean, auth.label_for(request.headers.get("user-agent", "")),
+    )
+    SETTINGS.guest_links = guests.prune_links(SETTINGS.guest_links)
+    SETTINGS.guests = guests.prune_guests([*SETTINGS.guests, record], SETTINGS.guest_links)
+    _save_settings()
+    response = JSONResponse({"ok": True, "project": link["project"], "name": clean})
+    response.set_cookie(
+        guests.COOKIE, secret,
+        httponly=True, samesite="lax",
+        secure=request.url.scheme == "https",
+        max_age=max(60, int(float(link["expires"]) - time.time())),
+    )
+    return response
+
+
+@app.get("/api/guest")
+async def guest_self(request: Request):
+    """Who this browser is: a guest's name and project, or None for the
+    owner. The interface asks first, and a guest's window opens straight
+    into its one project with the owner's tools left out."""
+    guest = _request_guest(request)
+    if guest is None:
+        return {"guest": None}
+    name = ""
+    path = REGISTRY.path_for(guest["project"])
+    if path is not None:
+        listed = await asyncio.to_thread(REGISTRY.list)
+        entry = next((p for p in listed if p.get("id") == guest["project"]), None)
+        name = (entry or {}).get("name", "") or Path(path).name
+    return {"guest": {"name": guest["name"], "project": guest["project"], "projectName": name}}
+
+
+@app.delete("/api/guest")
+async def guest_sign_out(request: Request):
+    """A guest leaving: their session goes, the link stays."""
+    guest = _request_guest(request)
+    if guest is not None:
+        SETTINGS.guests = [g for g in SETTINGS.guests if g is not guest]
+        _save_settings()
+        await _close_guest_sockets({guest["id"]})
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(guests.COOKIE)
+    return response
+
+
+def _guest_links_payload(project_id: str) -> dict:
+    return {
+        "enabled": SETTINGS.guest_links_enabled,
+        "links": guests.describe_links(SETTINGS.guest_links, SETTINGS.guests, project_id),
+    }
+
+
+@app.get("/api/projects/{project_id}/guest-links")
+async def guest_links_list(project_id: str):
+    """This project's live guest links, and who has opened each."""
+    if REGISTRY.path_for(project_id) is None:
+        raise HTTPException(404, "No such project.")
+    return _guest_links_payload(project_id)
+
+
+@app.post("/api/projects/{project_id}/guest-links")
+async def guest_link_create(
+    project_id: str,
+    request: Request,
+    days: float = Body(guests.DEFAULT_DAYS, embed=True),
+    label: str = Body("", embed=True),
+):
+    """A new link to this one project. Its address is answered once and
+    never again: only its fingerprint is kept."""
+    if not SETTINGS.guest_links_enabled:
+        raise HTTPException(
+            409, "Guest links are off on this install. They belong on an always-on "
+                 "host; turn them on in its settings.",
+        )
+    if REGISTRY.path_for(project_id) is None:
+        raise HTTPException(404, "No such project.")
+    secret, record = guests.new_link(project_id, days, label)
+    SETTINGS.guest_links = guests.prune_links([*SETTINGS.guest_links, record])
+    _save_settings()
+    base = (SETTINGS.guest_base_url or str(request.base_url)).rstrip("/")
+    return {"url": f"{base}/guest/{secret}", "id": record["id"],
+            **_guest_links_payload(project_id)}
+
+
+@app.delete("/api/projects/{project_id}/guest-links/{link_id}")
+async def guest_link_revoke(project_id: str, link_id: str):
+    """End a link and every guest who came in by it, sockets included."""
+    gone = {g.get("id") for g in SETTINGS.guests if g.get("link") == link_id}
+    SETTINGS.guest_links = [
+        l for l in SETTINGS.guest_links
+        if not (l.get("id") == link_id and l.get("project") == project_id)
+    ]
+    SETTINGS.guests = guests.prune_guests(SETTINGS.guests, SETTINGS.guest_links)
+    _save_settings()
+    await _close_guest_sockets({g for g in gone if g})
+    return _guest_links_payload(project_id)
 
 
 # ---------------------------------------------------------------------------
@@ -3572,7 +3898,7 @@ async def relocate_project(project_id: str, path: str = Body(..., embed=True)):
 
 
 @app.post("/api/projects/{project_id}/open")
-async def open_project(project_id: str):
+async def open_project(project_id: str, request: Request):
     """Open a project in a window, and hand back everything it needs.
 
     Other routes open a session on demand; this one is what the *user*
@@ -3617,11 +3943,17 @@ async def open_project(project_id: str):
             **session.documents_payload(),
         }
 
-    return {
+    answer = {
         **session.project.as_dict(),
         "shellEscape": session.shell_escape_state(),
         **await asyncio.to_thread(gather),
     }
+    if _request_guest(request) is not None:
+        # Where the folder is on the host, the agent's conversation and its
+        # context documents are the owner's. A guest's window opens with
+        # an empty Claude column and no path to show.
+        answer.update(root="", transcript=[], context=[], agentBusy=False)
+    return answer
 
 
 @app.get("/api/projects/{project_id}/tree")
@@ -8788,6 +9120,7 @@ async def claude_logout():
 @app.get("/api/projects/{project_id}/events")
 async def events(project_id: str, request: Request):
     session = await session_ready(project_id)
+    guest = _request_guest(request)
 
     async def stream():
         import json as _json
@@ -8822,7 +9155,8 @@ async def events(project_id: str, request: Request):
             # And scripts, for the same reason as builds: a run's
             # `script_done` that went out while this stream was away left
             # the tab saying Running (Q-034).
-            yield f"data: {_json.dumps(session.scripts.snapshot())}\n\n"
+            if guest is None:
+                yield f"data: {_json.dumps(session.scripts.snapshot())}\n\n"
             peers = session.peers_snapshot()
             if peers:
                 yield f"data: {_json.dumps(peers)}\n\n"
@@ -8846,6 +9180,15 @@ async def events(project_id: str, request: Request):
                     # alternative is keepalives on a queue nothing
                     # writes to, which looks alive and is not.
                     return
+                if guest is not None:
+                    # A revoked link ends the stream at the next event,
+                    # and the agent's conversation, scripts and library
+                    # are the owner's, so a guest is sent only what the
+                    # editor needs (`guests.EVENTS`).
+                    if not _guest_still_valid(guest):
+                        return
+                    if event.get("type") not in guests.EVENTS:
+                        continue
                 yield f"data: {_json.dumps(event)}\n\n"
         finally:
             session.events.unsubscribe(queue)

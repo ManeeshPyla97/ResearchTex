@@ -2196,12 +2196,18 @@ class ProjectSession:
         op: str = "edit",
         previous: str | bytes | None = None,
         source: str = "",
+        guest: str = "",
     ) -> None:
         """Note a file's contents, before the next thing changes them.
 
         `previous` seeds the file's history the first time ResearchTex sees it:
         without it, the state a chapter was in before this app ever touched
         it would be the one state nobody could get back to.
+
+        `guest` is a browser guest's name: the version is theirs, `by`
+        "guest" with their name as `who`, still stamped with this install's
+        peer id because this install is the one that recorded it and the
+        one its sequence belongs to.
         """
         try:
             relative = self.project.relative(path)
@@ -2219,6 +2225,12 @@ class ProjectSession:
         # it knows whose it was.  Empty for a project that has never been
         # shared, which is what every record written before any of this says
         # and what keeps an unshared project's log exactly as it was.
+        if guest:
+            self.history.record(
+                relative, text, by="guest", why=why, op=op, source=source,
+                peer=self._peer_id(), who=guest,
+            )
+            return
         self.history.record(
             relative, text, by=by, why=why, op=op, source=source,
             peer=self._peer_id(), who=self._peer_name(),
