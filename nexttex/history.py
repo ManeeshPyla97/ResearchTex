@@ -120,7 +120,8 @@ class Version:
     at: float
     sha: str
     bytes: int
-    by: str            # "you", "claude", or "outside" for a change made on disk
+    by: str            # "you", "claude", "outside" for a change made on disk,
+    #                    or "guest" for a browser guest named in `who`
     why: str = ""
     op: str = "edit"   # edit | create | delete | restore | undo | redo | orphan
     label: str | None = None
@@ -851,6 +852,10 @@ class History:
                 # the history too -- the same bug `source` was added for,
                 # one machine further out.
                 and previous.peer == peer
+                # And never across people. Two browser guests on one host
+                # are both "guest" from the same install, and the owner's
+                # name moves with a rename; a version is one person's.
+                and previous.who == who
                 # Two browser windows are both "you", and merging them meant
                 # the one that saved second replaced the other's version --
                 # so the paragraph it overwrote was gone from the history as
@@ -1007,6 +1012,35 @@ class History:
             if found:
                 self._write_log(relative_path, versions)
             return found
+
+    def label_newest(
+        self, label: str, keep: Callable[[str], bool] = lambda path: True,
+    ) -> tuple[int, int]:
+        """Name every file's newest version at once: a label across the
+        project, such as "Sent to advisor", set from one place instead of
+        file by file. Answers how many were named and how many were left
+        because their newest version already has a name, which this does
+        not overwrite. A file whose newest version deleted it, or that
+        `keep` says is no longer there, is passed over.
+        """
+        named = kept = 0
+        paths = self._paths()
+        for log in sorted(self.log_dir.glob("*.jsonl")):
+            key = log.stem
+            path = (paths.get(key) or {}).get("path", "")
+            if not path or not keep(path):
+                continue
+            with self._lock:
+                versions = self.versions_of(key)
+                if not versions or versions[-1].op == "delete":
+                    continue
+                if versions[-1].label:
+                    kept += 1
+                    continue
+                versions[-1].label = label
+                self._write_log_of(key, versions)
+                named += 1
+        return named, kept
 
     # -- retention ---------------------------------------------------------
     @staticmethod

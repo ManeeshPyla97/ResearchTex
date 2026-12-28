@@ -44,6 +44,7 @@ from typing import Any, Callable
 from pycrdt import (
     Awareness,
     YMessageType,
+    YSyncMessageType,
     create_awareness_message,
     create_sync_message,
     create_update_message,
@@ -209,8 +210,23 @@ class SyncHub:
 
     # --- one connection ---------------------------------------------------
 
-    async def serve(self, websocket: Any, doc_id: str) -> None:
-        """Run one browser's connection until it goes away."""
+    async def serve(
+        self, websocket: Any, doc_id: str, author: str = "",
+        read_only: bool = False,
+        still_allowed: Callable[[], bool] | None = None,
+    ) -> None:
+        """Run one browser's connection until it goes away.
+
+        `author` is a browser guest's name, empty for the owner's own
+        windows. What the connection types is noted under it, so the
+        version it makes is the guest's and not this install's.
+
+        `read_only` answers the browser's request for the document and
+        drops every change it sends: a guest reads the manifest, which
+        names and removes files, and does not write it. `still_allowed`
+        is asked at every message, so a guest whose link has expired or
+        been revoked is put out at their next keystroke.
+        """
         if self.closed:
             await websocket.close(code=1001)
             return
@@ -247,13 +263,22 @@ class SyncHub:
                     # would persist nothing and project nothing -- the
                     # keystroke would simply not exist.
                     break
+                if still_allowed is not None and not still_allowed():
+                    break
+                if message[0] == YMessageType.SYNC and read_only and (
+                    len(message) < 2 or message[1] != YSyncMessageType.SYNC_STEP1
+                ):
+                    # A change from a reader: not applied, not passed on.
+                    continue
                 if message[0] == YMessageType.SYNC:
                     self.applying = connection
+                    self.store.typing_as = author
                     began = time.monotonic()
                     try:
                         reply = handle_sync_message(message[1:], doc)
                     finally:
                         self.applying = None
+                        self.store.typing_as = ""
                     took = time.monotonic() - began
                     if took > diag.SLOW_MESSAGE:
                         diag.event("sync-slow", ms=round(took * 1000), bytes=len(message))

@@ -246,6 +246,10 @@ test("a turned page still finds the source, and the source still finds it", asyn
 
 
 test("a Recompile button in the preview's foot builds the document", async ({ tab }) => {
+  // Recompile drops before Download and View, at a 514 px foot, and the
+  // default 1600 px window leaves the foot about 445 px; a wider window is
+  // a wider preview.
+  await tab.setViewportSize({ width: 2000, height: 1000 });
   const button = tab.getByTestId("pdf-recompile");
   await expect(button).toBeVisible();
   const build = tab.waitForRequest((request) => request.url().endsWith("/compile") && request.method() === "POST");

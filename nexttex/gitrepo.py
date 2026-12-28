@@ -322,6 +322,25 @@ def commit(root: Path, message: str) -> str:
         raise
 
 
+def commit_paths(root: Path, message: str, paths: list[str]) -> str:
+    """Commit these files and nothing else, whatever else is staged or
+    changed: a host committing a browser guest's work must not take the
+    owner's own unfinished edits with it under the guest's name."""
+    if not message.strip():
+        raise GitError("a commit needs a message")
+    if not paths:
+        raise GitError("nothing has changed since the last commit")
+    if _merging(root):
+        raise GitError("a merge is in progress; finish it in a terminal first")
+    _run(root, "add", "--", *paths)
+    try:
+        return _run(root, "commit", "-m", message, "--only", "--", *paths)
+    except GitError as error:
+        if "nothing to commit" in str(error) or "no changes added" in str(error):
+            raise GitError("nothing has changed since the last commit")
+        raise
+
+
 def push(root: Path) -> str:
     branch = _run(root, "rev-parse", "--abbrev-ref", "HEAD").strip()
     try:

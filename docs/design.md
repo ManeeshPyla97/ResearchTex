@@ -13175,10 +13175,17 @@ to read the file for `PRESETS` before it calls these.
 
 Rebuild lived in the Build drawer and on Mod-S, which a writer coming from
 Overleaf does not find, since there the button sits over the page. The
-preview's foot now has Recompile, first in the row, always shown. It runs the
-same build as Rebuild in the drawer: it saves first, then builds the whole
-document in front. `onRecompile` is passed to the pane from `buildNow`, and a
-browser spec in `pdf-view.spec.ts` clicks it and waits for the compile request.
+preview's foot now has Recompile, first in the row. It runs the same build
+as Rebuild in the drawer: it saves first, then builds the whole document in
+front. The foot drops what it cannot hold, and Recompile goes second, after
+the fit pair and before Download and View, at a 514 px foot (654 px while
+Back is showing). It is the one control there with a second home, and at
+the default 1600 px window the foot is about 445 px, which holds Download
+and View but not them and Recompile as well; keeping it in the row there
+clipped the strip or hid both, and the specs that press them failed.
+`onRecompile` is passed to the pane from `buildNow`, and a browser spec in
+`pdf-view.spec.ts` widens the window, clicks it and waits for the compile
+request.
 
 The repository's picture is `docs/brand/banner.svg`, shown at the top of the
 README, and `docs/brand/social-preview.png`, the 1280 by 640 image GitHub
@@ -13268,4 +13275,62 @@ through `*`, so they keep theirs over it; the subtle mode sets nothing and
 is unchanged. `editor-language.test.ts` pins both halves, and the colour
 spec in `appearance.spec.ts` reads `\textbf` against the prose and the
 three families.
+
+## 138. A guest in a browser
+
+Collaboration was between installs on purpose, and "What it is not" said so:
+no accounts, no guest links, nothing in the middle. It still is, for anyone
+who writes in ResearchTex. What changed is a reader the rule left out, an
+advisor asked to correct a chapter, for whom installing a program to do it is
+the reason it does not happen. The question was whether to give them a
+second, smaller editor that syncs through GitHub on each build, or a door
+into the one that exists.
+
+The door won, for three reasons. A server with TeX has to run somewhere for
+a browser to see a page either way, so a GitHub-synced editor avoided no
+hosting. It would have been a second editor to keep, with a merge-and-retry
+loop, a conflict every time two people touched one paragraph between builds,
+and a commit per build. And the always-on host already is a server that
+holds a shared project and keeps it in step with everybody's laptop: a
+browser on it is one more tab on documents that already merge character by
+character.
+
+So a guest is a third credential beside the instance token and a session,
+in a cookie of its own (`nexttex/guests.py`, and the gate in
+`docs/architecture.md`). Everything about it is narrower than an owner's.
+It reaches one project; it reaches a short list of that project's routes,
+and every other route refuses it, including any route added after this was
+written; its event stream carries only what the editor needs; and its
+window opens straight into the project with the agent, settings, git and
+the projects screen left out. It is ResearchTex's first notion of who may do
+what, and it is kept to one person in one place rather than grown into
+roles: an install in a shared project can still do everything.
+
+The rule that made guest links safe to build is that they only run on a
+host. ResearchTex's own security notes say a `.tex` can read any file the
+server's user can read, so `POST /api/host/guests` refuses to turn links on
+outside host mode, and the guide says why.
+
+Names on versions needed real work. The name on a cursor and on a version
+belonged to the install, so a guest's edits on the host would have read as
+the host's. The sync hub now tells the store whose keystroke it is applying,
+the version is `by` "guest" with the name typed, and History never folds two
+people's bursts into one. Restore stays open to a guest: it is an edit like
+any other, recorded and undoable.
+
+History gained one of the three things Overleaf's has that it did not: a
+label across the project, Name this point in the Whole project view, which
+names every file's newest version at once. A file whose newest version
+already has a name keeps it rather than being overwritten.
+
+The host can commit a guest's work, off by default. It commits a minute
+after they stop typing rather than per build, since a build follows every
+pause and a commit per build is the noise the GitHub-synced design would
+have had; the guest is a `Co-authored-by` under a `.invalid` address, as a
+guest has none.
+
+What was left for later: a link made from the laptop rather than on the host
+itself, author colour in the text and a project-wide range of changes in
+History, and a rate limit keyed on something better than the address behind
+a proxy.
 

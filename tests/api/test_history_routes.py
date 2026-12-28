@@ -463,3 +463,15 @@ def test_restoring_a_text_file_puts_it_in_the_shared_document(client, opened, pr
     # the deletion back over the restored file.
     _settle(client, project_id)
     assert (project_dir / "main.tex").read_text(encoding="utf-8") == "Kept.\n\nThe paragraph.\n"
+
+
+def test_a_label_can_name_the_whole_project_at_once(client, opened):
+    save(client, opened["id"], "the text as it went to the advisor")
+    answer = client.post(f"/api/projects/{opened['id']}/history/label-project",
+                         json={"label": "  Sent   to advisor "})
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["named"] >= 1
+    labels = [v["label"] for v in versions(client, opened["id"])]
+    assert labels[0] == "Sent to advisor"
+    assert client.post(f"/api/projects/{opened['id']}/history/label-project",
+                       json={"label": " "}).status_code == 400

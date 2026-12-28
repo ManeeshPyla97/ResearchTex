@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import api, { type GuestLinks } from "../api";
 import { useStore } from "../store";
 import { Button } from "../ui/Button";
-import { Empty, Switch, useLabelId } from "../ui/controls";
+import { Empty, Field, Switch, useLabelId } from "../ui/controls";
 import { HostIcon } from "../ui/icons";
 import {
   InviteField, LeaveConfirm, RemoveConfirm, ShareWords, useSharing,
@@ -155,6 +156,8 @@ export default function PeoplePanel({ inviteNonce, onLeft }: {
         <p className="nx-note text-error" data-testid="share-error">{error}</p>
       ) : null}
 
+      {projectId ? <GuestLinksSection projectId={projectId} /> : null}
+
       <span className="flex-1" />
 
       {leaving ? <div className="px-2"><LeaveConfirm sharing={sharing} /></div> : null}
@@ -228,6 +231,134 @@ function KeepOnHost({ name, only, keeping, busy, onChange }: {
         <small>{name || "The host"} keeps this project in step while you are away.</small>
       </div>
       <Switch checked={keeping} disabled={busy} aria-labelledby={id} onChange={onChange} data-testid="keep-on-host-switch" />
+    </div>
+  );
+}
+
+/** How a link's end reads on its row: "ends Jan 27". */
+function endsOn(seconds: number): string {
+  return new Date(seconds * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Browser guest links to this project, on an always-on host that has them
+ *  turned on: make one, copy its address once, see who came in by each,
+ *  and revoke. Nothing at all where guest links are off, which is every
+ *  install that is not a host. */
+export function GuestLinksSection({ projectId }: { projectId: string }) {
+  const [links, setLinks] = useState<GuestLinks | null>(null);
+  const [made, setMade] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const collaborators = useStore((s) => s.collaborators);
+
+  useEffect(() => {
+    let live = true;
+    setLinks(null);
+    setMade("");
+    api.guestLinks(projectId).then((got) => { if (live) setLinks(got); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [projectId]);
+
+  if (!links?.enabled) return null;
+
+  const make = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const answer = await api.makeGuestLink(projectId, 30);
+      setMade(answer.url);
+      setLinks({ enabled: answer.enabled, links: answer.links });
+    } catch (caught: any) {
+      setError(caught?.message || "Could not make a link.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (linkId: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      setLinks(await api.revokeGuestLink(projectId, linkId));
+      setMade("");
+    } catch (caught: any) {
+      setError(caught?.message || "Could not revoke that link.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(made);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setError("Could not copy. Select the address and copy it by hand.");
+    }
+  };
+
+  return (
+    <div data-testid="guest-links">
+      <div className="nx-drawer-label">Guests in a browser</div>
+      {made ? (
+        <>
+          <div className="px-2">
+            <Field
+              readOnly
+              value={made}
+              data-testid="guest-link-text"
+              aria-label="The guest link to send"
+              frameClassName="w-full"
+              className="nx-field-mono"
+              onFocus={(event) => event.currentTarget.select()}
+              trailing={
+                <Button size="inline" className="shrink-0" data-testid="guest-link-copy" onClick={copy}>
+                  {copied ? "Copied" : "Copy"}
+                </Button>
+              }
+            />
+          </div>
+          <p className="nx-note">
+            Shown once. Whoever opens it edits this project under the name they
+            type, for thirty days. Send it the way you would send a password.
+          </p>
+        </>
+      ) : null}
+      {links.links.length ? (
+        <ul className="nx-people" data-testid="guest-link-list">
+          {links.links.map((link) => {
+            const names = link.guests.map((guest) => guest.name);
+            return (
+              <li key={link.id} className="nx-person" style={{ color: "var(--ink-3)" }} data-testid="guest-link-row">
+                <span className="nx-person-name">
+                  {names.length ? names.join(", ") : "Not opened yet"}
+                </span>
+                <span className="nx-person-what">
+                  {names.some((name) => collaborators.some((person) => person.name === name))
+                    ? "here now"
+                    : `ends ${endsOn(link.expires)}`}
+                </span>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  className="nx-person-remove !text-error"
+                  data-testid="guest-link-revoke"
+                  disabled={busy}
+                  onClick={() => void revoke(link.id)}
+                >
+                  Revoke
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      <div className="px-2 pt-1">
+        <Button variant="ghost" size="sm" data-testid="guest-link-make" disabled={busy} onClick={make}>
+          {busy ? "Making…" : "Invite by browser link"}
+        </Button>
+      </div>
+      {error ? <p className="nx-note text-error" data-testid="guest-link-error">{error}</p> : null}
     </div>
   );
 }

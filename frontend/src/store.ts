@@ -23,6 +23,7 @@ import api, {
   type Engine,
   type ShellEscape,
   type Member,
+  type GuestSelf,
   type ContextDocument,
   type Diagnostic,
   type ScriptLive,
@@ -457,6 +458,10 @@ export type State = {
   /** This install's peer id, so a version can tell whose it is. Empty until
    *  a project has been shared, which is when it starts mattering. */
   peerId: string;
+  /** Set when this browser is a guest from a guest link: its name and its
+   *  one project. The window then opens straight into that project and
+   *  leaves out everything the server would refuse a guest. */
+  guest: GuestSelf | null;
   /** Whether the last attempt to read this panel's data failed, as opposed
    *  to succeeding and finding nothing. Storing a failure as an empty list
    *  is how "I could not ask" becomes "there is nothing", which for the
@@ -559,6 +564,7 @@ const state: State = {
   connection: "connecting",
   outdated: false,
   peerId: "",
+  guest: null,
   historyFailed: false,
   historyChanged: null,
   trashFailed: false,
