@@ -4,6 +4,8 @@ import { useStore } from "../store";
 import { Button } from "../ui/Button";
 import { Empty, Field, Switch, useLabelId } from "../ui/controls";
 import { HostIcon } from "../ui/icons";
+import { onlyHere } from "../mail-invite";
+import EmailInvite from "./EmailInvite";
 import {
   InviteField, LeaveConfirm, RemoveConfirm, ShareWords, useSharing,
 } from "./SharePanel";
@@ -147,6 +149,7 @@ export default function PeoplePanel({ inviteNonce, onLeft }: {
               <div className="nx-drawer-label">An invite for one person, usable once</div>
               <div className="px-2"><InviteField sharing={sharing} /></div>
               <p className="nx-note">Expires in a week. Send it the way you would send a password.</p>
+              <EmailInvite kind="install" invite={invite} testid="invite-email" />
             </>
           ) : null}
         </>
@@ -322,6 +325,14 @@ export function GuestLinksSection({ projectId }: { projectId: string }) {
             Shown once. Whoever opens it edits this project under the name they
             type, for thirty days. Send it the way you would send a password.
           </p>
+          {onlyHere(made) ? (
+            <p className="nx-note text-error" data-testid="guest-link-only-here">
+              This address opens only on this computer. A guest elsewhere can
+              use a link once this host has a public address: set it under
+              Settings, This install, Address for links, then make a new link.
+            </p>
+          ) : null}
+          <EmailInvite kind="guest" invite={made} testid="guest-link-email" />
         </>
       ) : null}
       {links.links.length ? (

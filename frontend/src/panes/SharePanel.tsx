@@ -3,6 +3,7 @@ import api, { type CollabState, type Member } from "../api";
 import { Sheet } from "../ui/Sheet";
 import { Button } from "../ui/Button";
 import { Field, Heading, Input } from "../ui/controls";
+import EmailInvite from "./EmailInvite";
 
 /** Sharing a project with somebody else's ResearchTex.
  *
@@ -368,6 +369,7 @@ export default function SharePanel({ projectId, name, onClose, onLeft }: {
             <>
               <div className="nx-sheet-label">An invite for one person, usable once</div>
               <InviteField sharing={sharing} />
+              <EmailInvite kind="install" invite={invite} testid="sheet-invite-email" project={name} />
             </>
           ) : null}
 
