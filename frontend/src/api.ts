@@ -605,7 +605,18 @@ export type HostState = {
   said?: string;
   /** Browser guest links on this host: whether they work, what the host
    *  does with a guest's work in git, and the address links use. */
-  guests?: { enabled: boolean; commits: GuestCommits; address: string };
+  guests?: { enabled: boolean; commits: GuestCommits; address: string; public?: GuestPublic };
+};
+
+/** The public address guest links are served at, through Tailscale Funnel.
+ *  `available` is whether this server can offer it at all; `enableLink` is
+ *  Tailscale's own page for allowing Funnel, when it asked for that. */
+export type GuestPublic = {
+  on: boolean;
+  address: string;
+  message: string;
+  enableLink: string;
+  available: boolean;
 };
 
 /** What the host does with a browser guest's work in git. */
@@ -923,6 +934,7 @@ const api = {
   setHost: (on: boolean) => request<HostState>("/host", json({ on })),
   setHostGuests: (change: { enabled?: boolean; commits?: GuestCommits; address?: string }) =>
     request<HostState>("/host/guests", json(change)),
+  setHostPublic: (on: boolean) => request<HostState>("/host/public", json({ on })),
 
   /** Who this browser is: a guest's name and project, or null for the
    *  owner. Asked first, so a guest's window opens straight into its

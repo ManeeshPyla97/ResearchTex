@@ -46,7 +46,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from nexttex import (
-    arrive, attachments, auth, auxlabels, claude_auth, dictionaries, equation, gitrepo, guests,
+    arrive, attachments, auth, auxlabels, claude_auth, dictionaries, equation, funnel, gitrepo, guests,
     headings, plots, rename, report, submit, synctex, texpkg,
 )
 from nexttex.version import VERSION
@@ -255,6 +255,7 @@ async def _start_background() -> None:
     _BACKGROUND.append(asyncio.create_task(_rejoin_shared_projects()))
     _BACKGROUND.append(asyncio.create_task(_warm_the_agent()))
     _BACKGROUND.append(asyncio.create_task(_settle_an_update()))
+    _BACKGROUND.append(asyncio.create_task(_public_again()))
 
 
 async def _stop_background() -> None:
@@ -1152,7 +1153,49 @@ PAGE_STATE_PATH = re.compile(r"^/api/projects/[A-Za-z0-9_-]+/pages/[a-z0-9-]+/st
 
 
 def _client_address(request: Request) -> str:
+    # Everything through the guest door arrives from tailscaled on
+    # loopback, so the socket's address would put the whole internet in
+    # the owner's own bucket: one stranger guessing at links would slow
+    # the owner's password on localhost. The door is a bucket of its own.
+    if _on_guest_door(request):
+        return "guest-door"
     return request.client.host if request.client else "unknown"
+
+
+#: The guest door: a loopback listener that `server/run.py` opens beside
+#: the owner's, on a port of the system's choosing, and the only port a
+#: public address (Tailscale Funnel; see nexttex/funnel.py) is pointed at.
+#: It answers a guest link's page, the join and a guest's own short list
+#: of routes. The owner's token, cookie and password are not credentials
+#: there, so an address anybody on the internet can open reaches no more
+#: than a guest link already reaches. 0 is no door, as under the tests
+#: and any server not started by run.py.
+GUEST_DOOR = {"port": 0}
+
+#: Paths the door answers with no credential: the static app and a guest
+#: link's own page and join. Not `/api/login`: the owner signs in on
+#: loopback or the tailnet, never through the door.
+DOOR_OPEN_PATHS = ("/assets/", "/favicon", "/guest/", "/api/guest/join")
+
+
+def _on_guest_door(connection) -> bool:
+    """Whether this request or socket came in through the guest door,
+    told by the listening socket it arrived on, not by any header."""
+    port = GUEST_DOOR["port"]
+    server = connection.scope.get("server") if hasattr(connection, "scope") else None
+    return bool(port) and bool(server) and len(server) > 1 and server[1] == port
+
+
+_DOOR_REFUSAL = "This address is only for guests with a link."
+
+
+def _door_page() -> str:
+    return (
+        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+        "<title>ResearchTex</title><body style='font:16px system-ui;margin:3em auto;"
+        "max-width:32em;padding:0 1em'><h1 style='font-size:1.3em'>ResearchTex</h1>"
+        f"<p>{_DOOR_REFUSAL} Open the link you were sent.</p></body>"
+    )
 
 
 def _supplied_token(request: Request) -> str:
@@ -1326,6 +1369,9 @@ def authorise_socket(websocket) -> bool:
     page.
     """
     if not _socket_same_origin(websocket):
+        return False
+    # The owner's credentials are not credentials at the guest door.
+    if _on_guest_door(websocket):
         return False
 
     supplied = (
@@ -1551,6 +1597,8 @@ async def wait_for_closing(request: Request, call_next):
 
 @app.middleware("http")
 async def authenticate(request: Request, call_next):
+    if _on_guest_door(request):
+        return await _through_the_door(request, call_next)
     # KaTeX is loaded by the agent's published pages, whose sandbox makes
     # every load cross-site, and the check below refused them all, a 403
     # the browser then blocked as an opaque response: the maths stayed
@@ -1628,6 +1676,41 @@ async def authenticate(request: Request, call_next):
         if wants_page or request.query_params.get("token"):
             _issue_session(response, request)
     return response
+
+
+async def _through_the_door(request: Request, call_next):
+    """`authenticate` for the guest door: a guest or nobody.
+
+    Whatever the request carries for the owner is not looked at, so a
+    stolen cookie or token is no use here, and the password route is not
+    served at all; a guest goes through the same allowlist as anywhere."""
+    if not _same_origin_request(request):
+        return JSONResponse(
+            {"error": "This request came from another page, so it was refused."},
+            status_code=403,
+        )
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_BODY_BYTES:
+        return JSONResponse(
+            {"error": "That request is larger than this install accepts at once."},
+            status_code=413,
+        )
+    path = request.url.path
+    if path.startswith(DOOR_OPEN_PATHS):
+        return await call_next(request)
+    guest = _guest_of(request)
+    if guest is not None:
+        if not guests.allowed(request.method, path, guest["project"]) or not all(
+            guests.path_allowed(value)
+            for name, value in request.query_params.multi_items()
+            if name in guests.PATH_PARAMS
+        ):
+            return JSONResponse({"error": "A guest cannot do that here."}, status_code=403)
+        request.state.guest = guest
+        return await call_next(request)
+    if path.startswith("/api/"):
+        return JSONResponse({"error": _DOOR_REFUSAL}, status_code=404)
+    return HTMLResponse(_door_page(), status_code=404)
 
 
 # Declared after `authenticate`, which is what puts it outside it: Starlette
@@ -2002,6 +2085,7 @@ async def _host_state() -> dict:
             "enabled": SETTINGS.guest_links_enabled,
             "commits": SETTINGS.guest_commits,
             "address": SETTINGS.guest_base_url,
+            "public": _public_state(),
         },
     }
 
@@ -2040,7 +2124,10 @@ async def set_host(on: bool = Body(..., embed=True)):
 
 
 async def _end_guest_links() -> None:
-    """Turn guest links off: every link and guest goes, sockets closed."""
+    """Turn guest links off: every link and guest goes, sockets closed,
+    and the public address with them."""
+    if SETTINGS.public_link:
+        await _public_off()
     gone = {g.get("id") for g in SETTINGS.guests}
     SETTINGS.guest_links_enabled = False
     SETTINGS.guest_links = []
@@ -2081,6 +2168,87 @@ async def set_host_guests(
         if clean and not re.fullmatch(r"https?://[^\s/?#]+(?:/[^\s?#]*)?", clean):
             raise HTTPException(400, "Give the whole address, starting with https://.")
         SETTINGS.guest_base_url = clean
+    _save_settings()
+    return await _host_state()
+
+
+# ---------------------------------------------------------------------------
+# A public address for guest links, through Tailscale Funnel
+
+#: What the public address is now and what last went wrong, which the
+#: settings show. Not saved: the address is asked of tailscale each start.
+PUBLIC: dict = {"address": "", "message": "", "enableLink": ""}
+
+
+def _public_address() -> str:
+    """The public https address guest links are written with, when it is on."""
+    return PUBLIC["address"] if SETTINGS.public_link else ""
+
+
+def _public_state() -> dict:
+    return {
+        "on": SETTINGS.public_link,
+        "address": _public_address(),
+        "message": PUBLIC["message"],
+        "enableLink": PUBLIC["enableLink"],
+        # Whether this server has a guest door to point Funnel at and a
+        # tailscale command to do it with; the switch is not shown without.
+        "available": bool(GUEST_DOOR["port"]) and funnel.command(SETTINGS.tailscale_socket) is not None,
+    }
+
+
+async def _public_on() -> funnel.Result:
+    base = funnel.command(SETTINGS.tailscale_socket)
+    if base is None:
+        return funnel.Result(False, message="Tailscale is not installed on this machine.")
+    result = await asyncio.to_thread(
+        funnel.turn_on, base, GUEST_DOOR["port"], SETTINGS.public_door_port)
+    if result.ok and SETTINGS.public_door_port != GUEST_DOOR["port"]:
+        SETTINGS.public_door_port = GUEST_DOOR["port"]
+        _save_settings()
+    PUBLIC.update(address=result.address if result.ok else "",
+                  message=result.message, enableLink=result.enable_link)
+    return result
+
+
+async def _public_off() -> None:
+    SETTINGS.public_link = False
+    PUBLIC.update(address="", message="", enableLink="")
+    base = funnel.command(SETTINGS.tailscale_socket)
+    if base is not None:
+        result = await asyncio.to_thread(funnel.turn_off, base)
+        if not result.ok:
+            PUBLIC["message"] = result.message
+
+
+async def _public_again() -> None:
+    """At start-up: point Funnel at this run's guest door, whose port is
+    new each start, or say why it could not be."""
+    if SETTINGS.public_link and GUEST_DOOR["port"]:
+        result = await _public_on()
+        if not result.ok:
+            log.warning("public address not restored: %s", result.message)
+
+
+@app.post("/api/host/public")
+async def set_host_public(on: bool = Body(..., embed=True)):
+    """Turn the public address on or off.
+
+    On needs guest links on, which need host mode: the address is for
+    guests and reaches nothing else. It is the person's switch to press;
+    nothing turns it on by itself, and turning guest links or host mode off
+    turns it off."""
+    if on:
+        if not (SETTINGS.host and SETTINGS.guest_links_enabled):
+            raise HTTPException(409, "Turn on host mode and guest links first.")
+        if not GUEST_DOOR["port"]:
+            raise HTTPException(503, "This server was started without a guest door. Restart ResearchTex.")
+        if funnel.command(SETTINGS.tailscale_socket) is None:
+            raise HTTPException(501, "Tailscale is not installed on this machine.")
+        result = await _public_on()
+        SETTINGS.public_link = result.ok
+    else:
+        await _public_off()
     _save_settings()
     return await _host_state()
 
@@ -3289,7 +3457,7 @@ async def guest_link_create(
     secret, record = guests.new_link(project_id, days, label)
     SETTINGS.guest_links = guests.prune_links([*SETTINGS.guest_links, record])
     _save_settings()
-    base = (SETTINGS.guest_base_url or str(request.base_url)).rstrip("/")
+    base = (_public_address() or SETTINGS.guest_base_url or str(request.base_url)).rstrip("/")
     return {"url": f"{base}/guest/{secret}", "id": record["id"],
             **_guest_links_payload(project_id)}
 

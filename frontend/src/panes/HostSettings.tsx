@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import api, { type GuestCommits, type HostState, type PairedInstall } from "../api";
+import api, { type GuestCommits, type GuestPublic, type HostState, type PairedInstall } from "../api";
+import { isTailscalePage } from "../public-address";
 import { Button } from "../ui/Button";
 import { Field, Row, Segmented, Switch, useLabelId } from "../ui/controls";
 import { HostIcon, PeopleIcon } from "../ui/icons";
@@ -291,6 +292,8 @@ function GuestLinkSettings({ state, busy, run }: {
               onChange={(commits) => void run(() => api.setHostGuests({ commits }), "Could not change guest commits.")}
             />
           </div>
+          {guests.public?.available ? <PublicAddress pub={guests.public} busy={busy} run={run} /> : null}
+          {guests.public?.on ? null : (
           <div className="nx-settings-row" data-stack="" data-testid="host-guest-address-row">
             <div className="nx-settings-text">
               <span>Address for links</span>
@@ -312,7 +315,59 @@ function GuestLinkSettings({ state, busy, run }: {
               }}
             />
           </div>
+          )}
         </>
+      ) : null}
+    </>
+  );
+}
+
+/** The switch for a public https address, through Tailscale Funnel, and
+ *  what it says about who reaches this machine once it is on. */
+function PublicAddress({ pub, busy, run }: {
+  pub: GuestPublic;
+  busy: boolean;
+  run: (act: () => Promise<HostState>, failed: string) => Promise<boolean>;
+}) {
+  const switchId = useLabelId();
+  return (
+    <>
+      <div className="nx-settings-row" data-testid="host-public-row">
+        <div className="nx-settings-text">
+          <span id={switchId}>Public address</span>
+          <small>
+            Serves guest links at an https address anyone can open, through
+            Tailscale Funnel, with no port opened. Only guest links work there;
+            your own sign-in does not. This machine has to stay on. Anyone with a
+            link can make a build read files this machine's account can read, so
+            keep it to a machine or account that holds only shared papers.
+          </small>
+        </div>
+        <Switch
+          checked={pub.on}
+          aria-labelledby={switchId}
+          data-testid="host-public-switch"
+          disabled={busy}
+          onChange={(on) => void run(() => api.setHostPublic(on), "Could not change the public address.")}
+        />
+      </div>
+      {pub.on && pub.address ? (
+        <p className="nx-note" data-testid="host-public-address">
+          Guest links now start with <span className="font-mono">{pub.address}</span>.
+        </p>
+      ) : null}
+      {pub.message ? (
+        <p className="nx-note text-error" data-testid="host-public-message">
+          {pub.message}
+          {isTailscalePage(pub.enableLink) ? (
+            <>
+              {" "}
+              <a href={pub.enableLink} target="_blank" rel="noreferrer noopener" data-testid="host-public-enable">
+                Allow Funnel on Tailscale's site
+              </a>
+            </>
+          ) : null}
+        </p>
       ) : null}
     </>
   );

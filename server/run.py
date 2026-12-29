@@ -180,6 +180,15 @@ def tailscale_address() -> str | None:
     return addresses[0] if addresses else None
 
 
+def guest_door() -> socket.socket:
+    """A loopback socket on a free port, for the guest door; see `serve`."""
+    door = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    door.bind(("127.0.0.1", 0))
+    door.set_inheritable(True)
+    return door
+
+
 def in_use(host: str, port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -230,6 +239,26 @@ async def serve(settings: Settings) -> None:
         )
         servers.append(_Server(config))
         urls.append(f"http://127.0.0.1:{settings.port}")
+
+    # The guest door: a second loopback listener, on a port the system
+    # picks, that answers guest links and nothing of the owner's. It is
+    # what a public address points at (nexttex/funnel.py), so it is opened
+    # whether or not that is on, and its port is handed to the app here,
+    # before either server starts.
+    door: socket.socket | None = None
+    door_server: uvicorn.Server | None = None
+    if settings.localhost:
+        door = guest_door()
+        import server.main as app_module
+
+        app_module.GUEST_DOOR["port"] = door.getsockname()[1]
+        config = uvicorn.Config(
+            "server.main:app", host="127.0.0.1", port=0,
+            log_level="warning", access_log=False, proxy_headers=False,
+            timeout_graceful_shutdown=GRACE,
+        )
+        door_server = _Server(config)
+        servers.append(door_server)
 
     remote = settings.lan_host or (tailscale_address() if settings.tailscale else "")
     if remote:
@@ -283,7 +312,9 @@ async def serve(settings: Settings) -> None:
     watching = asyncio.ensure_future(diag.watch())
     try:
         await asyncio.gather(
-            *(server.serve() for server in servers), say_when_answering(),
+            *(server.serve(sockets=[door] if server is door_server else None)
+              for server in servers),
+            say_when_answering(),
         )
     finally:
         beating.cancel()

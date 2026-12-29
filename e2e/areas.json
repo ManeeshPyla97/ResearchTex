@@ -64,7 +64,7 @@
     },
     {
       "name": "collaboration",
-      "sources": ["server/collab/**", "frontend/src/collab.ts", "frontend/src/panes/Collaborators.tsx", "frontend/src/panes/peer-standing.ts", "frontend/src/panes/HostSettings.tsx", "frontend/src/panes/EmailInvite.tsx", "frontend/src/mail-invite.ts"],
+      "sources": ["server/collab/**", "frontend/src/collab.ts", "frontend/src/panes/Collaborators.tsx", "frontend/src/panes/peer-standing.ts", "frontend/src/panes/HostSettings.tsx", "frontend/src/panes/EmailInvite.tsx", "frontend/src/mail-invite.ts", "frontend/src/public-address.ts"],
       "specs": ["share-panel", "share-from-list", "two-tabs", "comments", "moved-project", "merge-conflict", "host", "reopened-tab", "guest-link"]
     }
   ]

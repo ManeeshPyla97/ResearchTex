@@ -33,6 +33,7 @@ a **Tutorial** button at its foot, and the projects screen's app bar has an
   - [You can leave a note on the text](#you-can-leave-a-note-on-the-text)
   - [An always-on host](#an-always-on-host)
   - [Inviting somebody by a browser link](#inviting-somebody-by-a-browser-link)
+  - [A public address for guest links](#a-public-address-for-guest-links)
   - [A collaborator is a public key](#a-collaborator-is-a-public-key)
   - [Nobody owns it, and anyone can leave](#nobody-owns-it-and-anyone-can-leave)
   - [Losing your folder is not losing your place](#losing-your-folder-is-not-losing-your-place)
@@ -996,7 +997,8 @@ their email address under it and press *Email it*, which opens a draft in
 your own mail app with the link written in. ResearchTex sends no mail itself,
 and nothing goes until you press Send there. A link made on an install you
 reach at `localhost` opens only on that computer, and the drawer says so:
-set the host's public address under *Address for links* first.
+turn on *Public address* (below), or set the host's own public address
+under *Address for links*, first.
 
 Whoever opens it types their name and is in that one project, in the same
 editor you use: you see their cursor and their typing within a second, the
@@ -1017,6 +1019,102 @@ It commits in the host's own copy of the project, so give that copy its own
 clone and a deploy key for the one repository, and let only one machine push
 to your main branch: if your laptop and the host both push to it, their
 histories split.
+
+### A public address for guest links
+
+A guest link only works where the guest can open it, and a host at home, in
+a lab or on a compute node usually has no address the internet can reach.
+*Public address*, under *Guest links* on the host, gives it one through
+[Tailscale Funnel](https://tailscale.com/kb/1223/funnel): an address such as
+`https://node7.tail1234.ts.net`, with a real certificate and no port opened in
+any firewall, because the machine holds its own connection out to
+Tailscale. Only the host needs Tailscale. A guest opens the link in any
+browser, types their name and is in the project, with nothing installed.
+
+Turn it on with the switch; ResearchTex never turns it on by itself, and
+turning off guest links or host mode turns it off. From then on every new
+guest link starts with the public address. The address reaches only what a
+guest link reaches: it is served from a door of its own, a second port on
+the host's loopback, where your own password, sign-in and token are
+refused whatever is sent, so you keep using the host the way you did
+before. The first time, Tailscale may ask the tailnet's admin to allow
+Funnel for the machine; the setting shows Tailscale's page for that.
+
+Two things to know before you press it. The machine has to stay on, since
+guests reach this install and nothing else. And anyone holding a link can
+make a build read any file the account running ResearchTex can read, so run
+the host in an account or on a machine that holds the shared papers and
+nothing you would mind a guest seeing.
+
+#### On a cluster or compute node
+
+A node that is always on for your own jobs can be the host. Ask the
+cluster's admins first: many clusters do not allow a long-running service,
+a tunnel such as Tailscale, or a public address on their nodes, and login
+nodes often stop long processes. On a node where it is allowed, with your
+own account and no root:
+
+```bash
+# 1. ResearchTex, with the service it offers to write (say yes to it).
+curl -fsSL https://raw.githubusercontent.com/ManeeshPyla97/ResearchTex/master/scripts/install.sh | sh
+
+# 2. Keep your services running when you log out. If this is refused,
+#    ask the admins, since the host needs it.
+loginctl enable-linger "$USER"
+
+# 3. Tailscale without root, in userspace mode. Skip this step if the node
+#    already runs tailscaled. Take the static amd64 (or arm64) build from
+#    https://pkgs.tailscale.com/stable/ and put tailscale and tailscaled
+#    in ~/bin, then:
+mkdir -p ~/.tailscale ~/.config/systemd/user
+cat > ~/.config/systemd/user/tailscaled.service <<'UNIT'
+[Unit]
+Description=Tailscale, userspace, for ResearchTex
+[Service]
+ExecStart=%h/bin/tailscaled --tun=userspace-networking --statedir=%h/.tailscale --socket=%h/.tailscale/tailscaled.sock
+Restart=always
+[Install]
+WantedBy=default.target
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable --now tailscaled
+~/bin/tailscale --socket="$HOME/.tailscale/tailscaled.sock" up   # open the link it prints
+
+# 4. Tell ResearchTex where that tailscaled is, with it stopped so it does
+#    not write its settings back over yours, then start it again.
+systemctl --user stop nexttex
+python3 - <<'PY'
+import json, pathlib
+path = pathlib.Path.home() / ".local/share/nexttex/config.json"
+config = json.loads(path.read_text())
+config["tailscale_socket"] = str(pathlib.Path.home() / ".tailscale/tailscaled.sock")
+path.write_text(json.dumps(config, indent=2))
+PY
+systemctl --user start nexttex
+```
+
+Then open the node's ResearchTex from your own computer through SSH, at
+`localhost` so its sign-in does not mix with your own install's:
+
+```bash
+ssh -L 8460:127.0.0.1:8450 your-node      # leave this open
+# on the node, in the folder you installed to:
+.venv/bin/python server/run.py --print-url   # use its token with http://localhost:8460/
+```
+
+In *Settings*, *This install*, turn on *Always-on host*, then *Guest links*,
+then *Public address*. Clone the project you want to share onto the node
+(or share it to the node from your laptop as a host), open it there, and in
+the *People* drawer press *Invite by browser link*.
+
+#### A small cloud server instead
+
+A server of your own that stays up does the same job with nothing of yours
+on it but the papers: a small Linux machine from any cloud provider, the
+installer above, `sudo loginctl enable-linger` or *Start at boot*, the
+ordinary Tailscale package, and the same three switches. It costs a few
+dollars a month, and its account holds nothing a guest's build could read
+but the projects it keeps.
 
 ### A collaborator is a public key
 

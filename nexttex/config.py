@@ -101,6 +101,16 @@ class Settings:
     # The address a guest link is written with, such as the host's public
     # https name. Empty is whatever address the owner reached it by.
     guest_base_url: str = ""
+    # Whether guest links are served at a public https address through
+    # Tailscale Funnel (nexttex/funnel.py). Only ever turned on by the
+    # person's own switch in Settings.
+    public_link: bool = False
+    # The tailscaled socket, for a tailscaled run without root in userspace
+    # mode, as on a cluster node; empty is the system's own.
+    tailscale_socket: str = ""
+    # The guest door's port Funnel was last pointed at, so a restart, which
+    # gives the door a new port, may move Funnel off the old one.
+    public_door_port: int = 0
     # What collaborators see beside this peer's cursor and versions.  Asked
     # for on the same screen as the password, because that is the one moment
     # a person is already telling ResearchTex who they are.
