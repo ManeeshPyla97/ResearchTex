@@ -152,3 +152,25 @@ def test_a_figure_that_changes_outside_gets_no_text_version(client, opened, proj
     (project_dir / "figures" / "plot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     fold(client, project_id, "figures/plot.png")
     assert versions_of(client, project_id, "figures/plot.png") == []
+
+
+def test_two_folds_of_the_same_write_record_it_once(client, opened, project_dir):
+    """The watcher and a rescan can fold the same write at once. Each read
+    "no history yet" before either had recorded, so a file the two saw
+    together began its history with two creations. Folds of one project
+    take turns, so the second finds the first's version and records
+    nothing."""
+    import asyncio
+
+    project_id = opened["id"]
+    session = server_main.SESSIONS[project_id]
+    (project_dir / "notes.tex").write_text("New in the pull.\n", encoding="utf-8")
+
+    async def both() -> None:
+        await asyncio.gather(
+            server_main._fold_tick(session, {"notes.tex"}),
+            server_main._fold_tick(session, {"notes.tex"}),
+        )
+
+    client.portal.call(both)
+    assert [v["op"] for v in versions_of(client, project_id, "notes.tex")] == ["create"]

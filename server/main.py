@@ -25,6 +25,7 @@ import tempfile
 import threading
 import time
 import uuid
+import weakref
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -525,7 +526,26 @@ def _folders_in_tick(session: ProjectSession, paths: set[str]) -> set[str]:
     return out
 
 
+#: One lock per project session, so its folds take turns. The watcher's
+#: tick and the rescan both fold, and two folds of the same write each
+#: asked "has this file a history yet?" before either had recorded one,
+#: so the file's history began with two creations; on a loaded CI runner
+#: the watcher's own tick and a test's direct fold did exactly that
+#: (master, 29 December 2026). Weak, so a closed session takes its lock.
+_FOLD_LOCKS: "weakref.WeakKeyDictionary[ProjectSession, asyncio.Lock]" = weakref.WeakKeyDictionary()
+
+
 async def _fold_tick(session: ProjectSession, paths: set[str]) -> None:
+    """One watcher tick's changes, into the documents and the history,
+    one fold at a time per project; see `_fold_tick_now`."""
+    lock = _FOLD_LOCKS.get(session)
+    if lock is None:
+        lock = _FOLD_LOCKS[session] = asyncio.Lock()
+    async with lock:
+        await _fold_tick_now(session, paths)
+
+
+async def _fold_tick_now(session: ProjectSession, paths: set[str]) -> None:
     """One watcher tick's changes, into the documents and the history.
 
     Into the shared document first.  This is the only way an outside
